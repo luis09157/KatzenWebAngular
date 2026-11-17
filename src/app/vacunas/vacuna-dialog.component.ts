@@ -35,6 +35,9 @@ import {
   VacunaEsquemaConfirmData,
 } from './vacuna-esquema-confirm-dialog.component';
 
+/** Spec 121: la vacuna sí se guardó, pero el recordatorio de refuerzo no. */
+export const AVISO_REFUERZO_NO_CREADO = 'No se pudo crear el recordatorio de refuerzo. Créalo a mano en Recordatorios.';
+
 @Component({
   selector: 'app-vacuna-dialog',
   templateUrl: './vacuna-dialog.component.html',
@@ -780,7 +783,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         titulo: 'Vacuna guardada',
         detalle: detalle || undefined,
         linea: lineaCobroVacuna(vacunaData, {
-          clienteId: String(this.pacienteInfo?.cliente_id || this.pacienteInfo?.idCliente || this.data?.cliente_id || ''),
+          clienteId: String(
+            this.pacienteInfo?.cliente_id || this.pacienteInfo?.idCliente || this.data?.cliente_id || ''
+          ),
           paciente: vacunaData.pacienteDisplay || this.pacienteInfo?.nombre || this.data?.paciente,
         }),
       });
@@ -797,6 +802,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       text = `${base}\nSe actualizó el recordatorio de refuerzo (${refuerzo.fechaLabel}).`;
     } else if (refuerzo?.action === 'skipped' && refuerzo.reason === 'sin_fecha') {
       text = `${base}\nNo se agendó recordatorio de refuerzo.`;
+    } else if (!refuerzo) {
+      // Spec 121: el servicio devuelve undefined cuando el recordatorio falló; antes no se avisaba.
+      text = `${base}\n${AVISO_REFUERZO_NO_CREADO}`;
     }
     return text;
   }
@@ -809,6 +817,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       text = `${base}\nSe actualizó el recordatorio de refuerzo (${refuerzo.fechaLabel}).`;
     } else if (refuerzo?.action === 'skipped' && refuerzo.reason === 'sin_fecha') {
       text = `${base}\nNo se agendó recordatorio de refuerzo.`;
+    } else if (!refuerzo) {
+      // Spec 121: el servicio devuelve undefined cuando el recordatorio falló; antes no se avisaba.
+      text = `${base}\n${AVISO_REFUERZO_NO_CREADO}`;
     }
     const [titulo, ...resto] = text.split('\n');
     void avisoBreve(titulo, resto.join(' ') || undefined, resto.length ? 4500 : 2200);

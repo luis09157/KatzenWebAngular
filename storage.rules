@@ -1,63 +1,72 @@
 rules_version = '2';
+
+// Spec 122: solo el personal (claim role == 'staff', igual que database.rules.json desde la spec 115.3)
+// lee, sube o borra archivos. Antes bastaba con tener sesión: un cliente del portal podía leer,
+// subir o borrar fotos de historiales, clientes, mascotas e inventario de cualquiera.
+// El portal no muestra archivos de Storage (verificado 2026-11-16), así que no pierde nada.
+// Las fotos se siguen viendo por su URL de descarga (lleva su propio token).
 service firebase.storage {
   match /b/{bucket}/o {
+    function esPersonal() {
+      return request.auth != null && request.auth.token.role == 'staff';
+    }
+
     // Por defecto, denegar todo
     match /{allPaths=**} {
       allow read, write: if false;
     }
-    
-    // Historiales clínicos - solo usuarios autenticados
+
+    // Historiales clínicos (fotos y PDF de consultas)
     match /historiales_clinicos/{pacienteId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 10 * 1024 * 1024  // máximo 10MB
                    && request.resource.contentType.matches('image/.*|application/pdf');
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
-    
+
     // Imágenes de pacientes
     match /pacientes/{pacienteId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 5 * 1024 * 1024  // máximo 5MB
                    && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
-    
+
     // Documentos de clientes
     match /clientes/{clienteId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 10 * 1024 * 1024;
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
 
     // Imágenes de clientes (ruta en uso por la app: Clientes/{fileName})
     match /Clientes/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 10 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
 
     // Imágenes de mascotas/pacientes (ruta en uso por la app: Mascotas/{fileName})
     match /Mascotas/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
 
     // Fotos de productos de inventario (spec 043)
     match /Inventario/Productos/{productoId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
+      allow read: if esPersonal();
+      allow write: if esPersonal()
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*');
-      allow delete: if request.auth != null;
+      allow delete: if esPersonal();
     }
   }
 }
-

@@ -9,11 +9,12 @@ import {
   CITA_DURACION_DEFAULT_MIN,
   CITA_DURACION_MINIMA_MIN,
   findVeterinarioOverlap,
-  resolveDuracionMinutos
+  resolveDuracionMinutos,
 } from './cita-agenda.util';
+import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CitasService {
   constructor(
@@ -23,20 +24,24 @@ export class CitasService {
   ) {}
 
   getCitas(): Observable<any[]> {
-    return this.db.list('Katzen/Citas').snapshotChanges().pipe(
-      map(actions => actions
-        .map(a => ({
-          id: a.key,
-          ...a.payload.val() as any
-        }))
-        .filter(cita => cita.activo !== false)
-        .sort((a, b) => {
-          const fechaA = new Date(a.fecha || a.fecha_hora || a.created_at || 0);
-          const fechaB = new Date(b.fecha || b.fecha_hora || b.created_at || 0);
-          return fechaB.getTime() - fechaA.getTime();
-        })
-      )
-    );
+    return this.db
+      .list('Katzen/Citas')
+      .snapshotChanges()
+      .pipe(
+        map((actions) =>
+          actions
+            .map((a) => ({
+              id: a.key,
+              ...(a.payload.val() as any),
+            }))
+            .filter((cita) => cita.activo !== false)
+            .sort((a, b) => {
+              const fechaA = new Date(a.fecha || a.fecha_hora || a.created_at || 0);
+              const fechaB = new Date(b.fecha || b.fecha_hora || b.created_at || 0);
+              return fechaB.getTime() - fechaA.getTime();
+            })
+        )
+      );
   }
 
   /**
@@ -107,7 +112,11 @@ export class CitasService {
     const stamped = this.sucursalContext.stamp(payload);
 
     if (stamped.id) {
-      return this.db.object(`Katzen/Citas/${stamped.id}`).set(stamped);
+      // Spec 120: fusionar, no reemplazar. Con `set` se borraban el aviso enviado y la liga con el cobro.
+      // `domicilio` y `motivo_cancelacion` los quita el diálogo cuando ya no aplican: se borran con null.
+      return this.db
+        .object(`Katzen/Citas/${stamped.id}`)
+        .update(cambiosParaEditar(stamped, ['domicilio', 'motivo_cancelacion']));
     }
 
     const result: any = await this.db.list('Katzen/Citas').push(stamped);
@@ -118,7 +127,7 @@ export class CitasService {
   async bajaLogicaCita(id: string): Promise<any> {
     return this.db.object(`Katzen/Citas/${id}`).update({
       activo: false,
-      fecha_eliminacion: new Date().toISOString()
+      fecha_eliminacion: new Date().toISOString(),
     });
   }
 }
