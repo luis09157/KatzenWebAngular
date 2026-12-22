@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, catchError, throwError, firstValueFrom, of, combineLatest } from 'rxjs';
 import {
@@ -15,6 +17,8 @@ import { CurrentStaffService } from '../core/services/current-staff.service';
 import { AuthProfileService } from '../core/services/auth-profile.service';
 import { staffRoleIsVeterinarioOperativo } from '../core/config/staff-role.config';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
+import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
+import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
 
 import { alertaSigueVigente, requiereAlertaReorden, requiereAlertaStockBajo } from './inventario-alertas.util';
@@ -162,7 +166,9 @@ export class InventarioService {
       }
 
       cambios.updated_at = new Date().toISOString();
-      await this.db.object<Producto>(`${this.productosPath}/${id}`).update(cambios);
+      await this.db
+        .object<Producto>(`${this.productosPath}/${id}`)
+        .update(cambiosParaEditar(cambios as Record<string, unknown>));
       console.log('✅ Producto actualizado exitosamente');
     } catch (error) {
       console.error('❌ Error al actualizar producto:', error);
@@ -208,7 +214,7 @@ export class InventarioService {
       costo_unitario: costoUnitario,
       costo_total: cantidad * costoUnitario,
       motivo: motivo,
-      orden_compra_id: ordenCompraId,
+      ...(ordenCompraId ? { orden_compra_id: ordenCompraId } : {}),
       observaciones: observaciones || '',
       usuario_responsable_id: usuarioId,
       cantidad_anterior: 0,
@@ -316,9 +322,12 @@ export class InventarioService {
       let stockError: string | null = null;
 
       const txResult = await this.db.database.ref(productoPath).transaction((producto) => {
+        // Spec 127: `null` puede ser solo «aún no está en memoria». Se devuelve igual para que Firebase
+        // reintente con el dato del servidor; si de verdad no existe, queda este error.
+        stockError = null;
         if (!producto) {
           stockError = 'Producto no encontrado';
-          return undefined;
+          return producto;
         }
 
         const cantidadAnterior = producto.stock_actual ?? 0;
@@ -341,16 +350,71 @@ export class InventarioService {
         throw new Error('No se pudo actualizar el stock del producto');
       }
 
-      const ref = await this.db.list(this.movimientosPath).push(movimiento);
-      await stampRtdbIdAfterPush(this.db, this.movimientosPath, ref.key);
+      // Spec 127: el movimiento va en una sola escritura (con su `id`). Si no se guarda, se deshace el
+      // cambio de existencias para que no quede uno sin el otro.
+      const movimientoId = this.db.createPushId();
+      try {
+        await this.db
+          .object(`${this.movimientosPath}/${movimientoId}`)
+          .set(omitUndefinedRtdb({ ...movimiento, id: movimientoId }));
+      } catch (error) {
+        const delta = movimiento.cantidad_nueva - movimiento.cantidad_anterior;
+        await this.db.database
+          .ref(`${productoPath}/stock_actual`)
+          .transaction((actual) => (actual == null ? actual : Number(actual) - delta));
+        throw error;
+      }
       console.log('✅ Movimiento registrado en Firebase');
       await this.verificarYCrearAlertas(movimiento.producto_id);
       console.log('✅ Movimiento completado exitosamente');
-      return ref.key!;
+      return movimientoId;
     } catch (error) {
       console.error('❌ Error al registrar movimiento:', error);
       throw error;
     }
+  }
+
+  /**
+   * Spec 127 — regresa productos de un ticket (devolución o ticket borrado) en UNA sola escritura:
+   * existencias, movimientos y lo que mande el llamador en `junto` (caja, ticket). O quedan todos o ninguno.
+   * Devuelve los ids de productos que ya no existen en el inventario (no se pudieron regresar).
+   */
+  async regresarAlInventario(
+    items: { productoId: string; cantidad: number }[],
+    opts: { motivo: string; observaciones: string; visitaId?: string },
+    junto: Record<string, unknown> = {}
+  ): Promise<string[]> {
+    const usuarioId = await this.currentStaff.getStaffId();
+    const updates: Record<string, unknown> = { ...junto };
+    const noEncontrados: string[] = [];
+    for (const item of items) {
+      const ruta = `${this.productosPath}/${item.productoId}`;
+      const producto = (await this.db.database.ref(ruta).once('value')).val() as Producto | null;
+      if (!producto) {
+        noEncontrados.push(item.productoId);
+        continue;
+      }
+      const anterior = Number(producto.stock_actual) || 0;
+      const id = this.db.createPushId();
+      updates[`${ruta}/stock_actual`] = firebase.database.ServerValue.increment(item.cantidad);
+      updates[`${this.movimientosPath}/${id}`] = omitUndefinedRtdb({
+        id,
+        tipo: 'entrada',
+        producto_id: item.productoId,
+        cantidad: item.cantidad,
+        costo_unitario: 0,
+        costo_total: 0,
+        motivo: opts.motivo,
+        observaciones: opts.observaciones,
+        visitaId: opts.visitaId,
+        usuario_responsable_id: usuarioId,
+        cantidad_anterior: anterior,
+        cantidad_nueva: anterior + item.cantidad,
+        created_at: new Date().toISOString(),
+      });
+    }
+    if (Object.keys(updates).length) await this.db.database.ref().update(updates);
+    return noEncontrados;
   }
 
   async vincularMovimientoACaja(movimientoId: string, cajaMovimientoId: string): Promise<void> {

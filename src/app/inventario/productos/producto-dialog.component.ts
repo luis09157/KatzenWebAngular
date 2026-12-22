@@ -474,7 +474,8 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         proveedor_principal_id: raw.proveedor_principal_id,
         requiere_receta: raw.requiere_receta,
         controlado: raw.controlado,
-        stock_inicial: this.modoEdicion ? undefined : Number(raw.stock_inicial) || 0,
+        // Spec 127: al editar no viaja (RTDB rechaza `undefined` y no se tocan existencias).
+        ...(this.modoEdicion ? {} : { stock_inicial: Number(raw.stock_inicial) || 0 }),
       };
 
       if (formData.stock_maximo <= formData.stock_minimo) {
