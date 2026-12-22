@@ -10,7 +10,14 @@ import { ClientesService } from '../clientes/clientes.service';
 import { CajaService } from '../finanzas/caja.service';
 import { CajaMetodoPago, CajaMovimientoFormData } from '../finanzas/caja.models';
 import { InventarioService } from '../inventario/inventario.service';
-import { lineasADevolver, marcarLineasDevueltas, montoDevolucion, reintegrosInventario } from './pos-devolucion.util';
+import {
+  lineaDescontoInventario,
+  lineasADevolver,
+  montoDevolucion,
+  reintegrosInventario,
+  salidasDeLinea,
+} from './pos-devolucion.util';
+import { Producto } from '../shared/inventario.models';
 import { sanitizeVisitaLineaForRtdb, sanitizeVisitaLineasForRtdb } from './visita-linea-rtdb.util';
 import { Visita, VisitaFormData, VisitaLinea, VisitaLineaCategoria, VISITA_LINEA_A_CAJA } from './visitas.models';
 import { domicilioDeOrigen, domicilioYaEnLineas, lineaDomicilio } from '../domicilios/domicilio-linea.util';
@@ -232,7 +239,8 @@ export class VisitasService {
   /** Visita abierta/parcial del cliente en la fecha (sin crear). Spec 036. */
   async buscarVisitaAbiertaDelDia(clienteId: string, fecha?: string): Promise<Visita | null> {
     if (!clienteId) return null;
-    const fechaIso = fecha || hoyLocalIsoDate();
+    // Spec 127: algunas pantallas mandan «22/12/2026»; sin normalizar no encontraba el ticket abierto.
+    const fechaIso = normalizeFechaIso(fecha) || hoyLocalIsoDate();
     const lista = await firstValueFrom(this.getVisitasPorCliente(clienteId).pipe(take(1)));
     return (
       (lista || []).find(
@@ -251,7 +259,7 @@ export class VisitasService {
     paciente?: string;
     fecha?: string;
   }): Promise<Visita> {
-    const fecha = opts.fecha || hoyLocalIsoDate();
+    const fecha = normalizeFechaIso(opts.fecha) || hoyLocalIsoDate();
     const existing = await this.buscarVisitaAbiertaDelDia(opts.cliente_id, fecha);
     if (existing?.id) return existing;
 
@@ -528,9 +536,8 @@ export class VisitasService {
 
   /**
    * Spec 064 — devolución: egreso de caja + marca de línea + reintegro de stock.
-   * Spec 123: el egreso y la marca van en UNA escritura; el inventario se regresa después.
-   * Antes el inventario se regresaba primero y un fallo a la mitad permitía devolver dos veces.
-   * Si el inventario falla, la devolución ya quedó (no se puede repetir) y se avisa qué ajustar.
+   * Spec 123 y 127: el egreso, la marca y las existencias van en UNA escritura; si falla, no queda nada
+   * a medias y se puede reintentar. Solo se avisa si un producto ya no existe en el inventario.
    */
   async devolverLineas(visitaId: string, lineaIds: string[], metodoPago: CajaMetodoPago = 'efectivo'): Promise<void> {
     const visita = await this.getVisita(visitaId);
@@ -542,6 +549,7 @@ export class VisitasService {
     if (!sel.length) {
       throw new Error('No hay líneas para devolver');
     }
+    const productos = await this.productosARegresar(sel);
     const monto = montoDevolucion(sel);
     const egreso = await this.cajaService.armarMovimiento({
       tipo: 'egreso',
@@ -563,26 +571,12 @@ export class VisitasService {
       egreso,
       new Date().toISOString()
     );
-    await this.db.database.ref().update(r.updates);
-
-    const sinRegresar: string[] = [];
-    for (const x of reintegrosInventario(sel)) {
-      try {
-        await this.inventario.registrarEntrada(
-          x.productoId,
-          x.cantidad,
-          0,
-          'Devolución de venta',
-          undefined,
-          `Visita ${visitaId}`
-        );
-      } catch (e) {
-        console.error('Devolución: no se pudo regresar al inventario', x, e);
-        sinRegresar.push(
-          `${sel.find((l) => l.productoId === x.productoId)?.descripcion || x.productoId} × ${x.cantidad}`
-        );
-      }
-    }
+    // Spec 127: caja, ticket y existencias en una sola escritura (antes el inventario iba aparte).
+    const noEncontrados = await this.inventario.regresarAlInventario(
+      productos,
+      { motivo: 'Devolución de venta', observaciones: `Visita ${visitaId}`, visitaId },
+      r.updates
+    );
     try {
       if (r.estado === 'cerrada') {
         const v = await this.getVisita(visitaId);
@@ -592,17 +586,87 @@ export class VisitasService {
     } catch (e) {
       console.error('Devolución registrada; falló un paso posterior:', e);
     }
-    if (sinRegresar.length) {
+    if (noEncontrados.length) {
       throw new Error(
-        `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${sinRegresar.join(', ')}. Ajústalo a mano en Inventario.`
+        `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${this.nombresDeProductos(sel, noEncontrados)}. Ajústalo a mano en Inventario.`
       );
     }
   }
 
+  /**
+   * Borrar un ticket sin cobros. Spec 127: regresa sus productos al inventario una sola vez
+   * (antes se cancelaba y las existencias quedaban descontadas para siempre).
+   */
   async bajaLogicaVisita(id: string): Promise<void> {
-    const visita = await this.getVisita(id);
-    if (!visita) return;
-    await this.actualizarVisita(id, { activo: false, estado: 'cancelada', saldo: 0 });
+    // Solo quien logra cancelarla regresa el inventario (doble clic, dos computadoras).
+    let conCobros = false;
+    const tx = await this.db.database.ref(`${this.path}/${id}`).transaction((raw) => {
+      conCobros = false;
+      if (!raw) return raw;
+      if ((Number(raw.pagado) || 0) > 0.009) {
+        conCobros = true;
+        return undefined;
+      }
+      if (raw.activo === false || raw.estado === 'cancelada') return undefined;
+      return { ...raw, activo: false, estado: 'cancelada', saldo: 0, updated_at: new Date().toISOString() };
+    });
+    if (conCobros) throw new Error('Este ticket ya tiene cobros. Usa Devolver en cada línea antes de borrarlo.');
+    if (!tx.committed || !tx.snapshot.exists()) return;
+
+    const cancelada = this.normalize(id, tx.snapshot.val() as Visita);
+    let noEncontrados: string[] = [];
+    try {
+      const productos = cancelada.inventarioRegresadoEn ? [] : await this.productosARegresar(cancelada.lineas);
+      if (productos.length) {
+        noEncontrados = await this.inventario.regresarAlInventario(
+          productos,
+          { motivo: 'Ticket borrado', observaciones: `Visita ${id}`, visitaId: id },
+          { [`${this.path}/${id}/inventarioRegresadoEn`]: new Date().toISOString() }
+        );
+      }
+    } catch (error) {
+      // No se regresó nada (escritura única): el ticket vuelve a quedar abierto para reintentar.
+      const abierta = recalcularVisita({ lineas: cancelada.lineas, pagado: cancelada.pagado });
+      await this.db.object(`${this.path}/${id}`).update({
+        activo: true,
+        estado: abierta.estado,
+        saldo: abierta.saldo,
+        updated_at: new Date().toISOString(),
+      });
+      throw error;
+    }
+    await this.syncSaldoCliente(cancelada.cliente_id);
+    if (noEncontrados.length) {
+      throw new Error(
+        `El ticket se borró, pero no se pudo regresar al inventario: ${this.nombresDeProductos(cancelada.lineas, noEncontrados)}. Ajústalo a mano en Inventario.`
+      );
+    }
+  }
+
+  /** Spec 127 — lo que estas líneas descontaron del inventario, sumado por producto (kits = componentes). */
+  private async productosARegresar(lineas: VisitaLinea[]): Promise<{ productoId: string; cantidad: number }[]> {
+    const salidas: { productoId: string; cantidad: number }[] = [];
+    let catalogo: Producto[] | undefined;
+    for (const linea of (lineas || []).filter(lineaDescontoInventario)) {
+      const mov = (
+        await this.db.database.ref(`Katzen/Inventario/Movimientos/${linea.movimientoInventarioId}`).once('value')
+      ).val() as { producto_id?: string; cantidad?: number } | null;
+      const esKitAnterior =
+        !linea.salidasInventario?.length &&
+        !!mov?.producto_id &&
+        !!linea.productoId &&
+        mov.producto_id !== linea.productoId;
+      if (esKitAnterior && !catalogo) {
+        const val = (await this.db.database.ref('Katzen/Inventario/Productos').once('value')).val() || {};
+        catalogo = Object.entries(val as Record<string, Producto>).map(([id, p]) => ({ ...p, id }));
+      }
+      salidas.push(...salidasDeLinea(linea, mov, catalogo));
+    }
+    return reintegrosInventario(salidas);
+  }
+
+  private nombresDeProductos(lineas: VisitaLinea[], ids: string[]): string {
+    return ids.map((id) => lineas.find((l) => l.productoId === id)?.descripcion || id).join(', ');
   }
 
   async syncSaldoCliente(clienteId: string): Promise<number> {

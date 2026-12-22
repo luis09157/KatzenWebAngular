@@ -62,6 +62,8 @@ export interface VisitaLinea {
   pensionId?: string;
   historialId?: string;
   movimientoInventarioId?: string;
+  /** Spec 127 — kits: componentes que salieron del inventario, para regresarlos exactos (aditivo). */
+  salidasInventario?: { productoId: string; cantidad: number }[];
   /** Spec 056 — catálogo ServiciosClinica (aditivo). */
   servicioClinicaId?: string;
   /** Snapshot económico (aditivo; no rompe cobro). Totales de línea salvo precio_venta (unitario). */
@@ -102,6 +104,8 @@ export interface Visita {
   /** Spec 046 — venta de mostrador sin cliente real. */
   esMostrador?: boolean;
   activo: boolean;
+  /** Spec 127 — al borrar el ticket: cuándo se regresaron sus productos al inventario (aditivo). */
+  inventarioRegresadoEn?: string;
   created_at: string;
   updated_at?: string;
   created_by?: string;

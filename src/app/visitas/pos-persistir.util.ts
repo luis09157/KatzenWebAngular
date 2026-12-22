@@ -176,7 +176,12 @@ export async function asegurarSalidasProducto(
           });
           if (!firstId) firstId = movId;
         }
-        out.push({ ...linea, cantidad: qty, movimientoInventarioId: firstId });
+        out.push({
+          ...linea,
+          cantidad: qty,
+          movimientoInventarioId: firstId,
+          salidasInventario: kit.salidas.map((s) => ({ productoId: s.productoId, cantidad: s.cantidad })),
+        });
       } else {
         const movId = await deps.registrarSalida(
           linea.productoId,
