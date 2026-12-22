@@ -249,8 +249,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     },
     {
       icon: 'phone',
-      title: 'Teléfono',
-      content: '+52 81 3602 4090',
+      title: 'Teléfono del local',
+      content: '+52 81 3675 2633',
       color: '#0284c7',
     },
     {
