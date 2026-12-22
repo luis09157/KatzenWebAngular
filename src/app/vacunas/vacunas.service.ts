@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
+import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 import { queryRowsPorPaciente } from '../core/utils/rtdb-paciente-query.util';
 import { AsegurarRefuerzoResultado, RecordatoriosService } from '../recordatorios/recordatorios.service';
 import {
@@ -167,7 +168,8 @@ export class VacunasService {
     if (enriquecida.agendarRefuerzo === false) {
       enriquecida.recordatorio = false;
     }
-    await this.db.object(`Katzen/Vacunas/${id}`).update(enriquecida);
+    // Spec 127: RTDB rechaza `undefined` (p. ej. `nombreVacunaLabel` de un tipo fuera del catálogo).
+    await this.db.object(`Katzen/Vacunas/${id}`).update(cambiosParaEditar(enriquecida));
     const refuerzo = await this.sincronizarRecordatorioRefuerzo({
       ...enriquecida,
       id,

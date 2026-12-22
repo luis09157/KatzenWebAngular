@@ -12,6 +12,7 @@ import { takeUntil } from 'rxjs/operators';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
+import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
 import { CurrentStaffService } from '../core/services/current-staff.service';
 import { ClientePacientePickerFields, ClientePacienteSelection } from '../shared/admin/cliente-paciente-picker.models';
 import { StaffPickerFields } from '../shared/admin/staff-picker.models';
@@ -97,6 +98,9 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
       'Paso 3: escribe el motivo y una nota. Lo demás es opcional.'
     );
   }
+
+  /** Fecha con la que abrió el formulario al editar (spec 127). */
+  private fechaCargada: Date | null = null;
 
   // Opciones para hora y minuto
   horas: number[] = Array.from({ length: 24 }, (_, i) => i);
@@ -200,28 +204,14 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
       }
 
       // Manejar fecha y hora por separado (sin conversión de zona horaria)
-      if (this.data.historial?.fecha_registro) {
-        // Parsear la fecha string manualmente para evitar conversiones de zona horaria
-        const fechaStr = this.data.historial.fecha_registro; // Formato: "YYYY-MM-DD HH:MM:SS"
-        const partes = fechaStr.split(' ');
-        const fechaPartes = partes[0].split('-');
-        const horaPartes = partes[1] ? partes[1].split(':') : ['0', '0', '0'];
-
-        const año = parseInt(fechaPartes[0], 10);
-        const mes = parseInt(fechaPartes[1], 10) - 1; // Mes es 0-indexed
-        const dia = parseInt(fechaPartes[2], 10);
-        const hora = parseInt(horaPartes[0], 10);
-        const minuto = parseInt(horaPartes[1], 10);
-
-        // Crear fecha usando la zona horaria local
-        const fechaLocal = new Date(año, mes, dia);
-
-        this.logger.log('Fecha cargada:', fechaStr, fechaLocal, hora, minuto);
-
+      // Spec 127: acepta todos los formatos guardados; si no se reconoce, se conserva la original.
+      const fechaGuardada = fechaParaFormulario(this.data.historial?.fecha_registro);
+      if (fechaGuardada) {
+        this.fechaCargada = fechaGuardada;
         this.historialForm.patchValue({
-          fecha_registro: fechaLocal,
-          hora: hora,
-          minuto: minuto,
+          fecha_registro: new Date(fechaGuardada.getFullYear(), fechaGuardada.getMonth(), fechaGuardada.getDate()),
+          hora: fechaGuardada.getHours(),
+          minuto: fechaGuardada.getMinutes(),
         });
       } else {
         const ahora = new Date();
@@ -230,6 +220,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
           hora: ahora.getHours(),
           minuto: ahora.getMinutes(),
         });
+        this.fechaCargada = ahora;
       }
     }
   }
@@ -271,6 +262,23 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
     return partes.length ? partes.join(' · ') : '—';
   }
 
+  /**
+   * Spec 127 — al editar, el formulario no carga dueño ni nombre de la mascota (van vacíos) y la fecha
+   * solo cuenta si la cambiaron. Esos campos no viajan: el `update` conserva lo guardado.
+   */
+  private conservarLoQueElFormularioNoTrae(datos: Record<string, unknown>): void {
+    for (const campo of ['paciente_id', 'cliente_id', 'cliente', 'paciente_nombre']) {
+      if (!datos[campo]) delete datos[campo];
+    }
+    const hora = Number(this.historialForm.get('hora')?.value) || 0;
+    const minuto = Number(this.historialForm.get('minuto')?.value) || 0;
+    const dia = this.historialForm.get('fecha_registro')?.value;
+    if (dia instanceof Date) {
+      const actual = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), hora, minuto);
+      if (mismaFechaMinuto(actual, this.fechaCargada)) delete datos['fecha_registro'];
+    }
+  }
+
   onClientePacienteSelected(sel: ClientePacienteSelection): void {
     this.pacienteInfo = sel.pacienteData || null;
   }
@@ -287,7 +295,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
       this.loadingService.show(LOADING_MESSAGES.saving);
 
       try {
-        const historialData = this.historialForm.value;
+        const historialData = { ...this.historialForm.value };
 
         // Combinar fecha con hora y minuto seleccionados (sin conversión de zona horaria)
         if (historialData.fecha_registro instanceof Date) {
@@ -310,6 +318,8 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
         // Eliminar los campos temporales de hora y minuto
         delete historialData.hora;
         delete historialData.minuto;
+
+        if (this.isEditMode) this.conservarLoQueElFormularioNoTrae(historialData);
 
         // Spec 116.1 — las fotos que ya tenía + las nuevas. Si alguna no sube, no se guarda
         // (la consulta sigue abierta para reintentar y no se pierde nada).

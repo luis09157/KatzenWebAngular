@@ -390,7 +390,8 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
       const dialogRef = this.dialog.open(RecordatorioDialogComponent, {
         ...ADMIN_DIALOG_FORM,
         panelClass: ['admin-dialog-panel', 'recordatorio-dialog-container'],
-        data: recordatorio,
+        // Spec 127: la fila trae fecha y mascota ya formateadas para la tabla; se edita el original.
+        data: { ...(this.recordatoriosCrudos.find((r) => r['id'] === recordatorio.id) || recordatorio) },
       });
 
       dialogRef

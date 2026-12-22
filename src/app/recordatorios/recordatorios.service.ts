@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
+import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { queryRowsPorPaciente } from '../core/utils/rtdb-paciente-query.util';
 import {
   VacunaRefuerzoInput,
@@ -215,6 +216,19 @@ export class RecordatoriosService {
       skipPushOnCreate: true,
       notas: `Generado automáticamente desde vacuna${vacuna.dosis ? ` (${vacuna.dosis})` : ''}.`,
     };
+
+    // Spec 127: si el refuerzo de esta vacuna y ese día ya se completó, editarla no crea otro.
+    const yaCompletado =
+      !equivalente &&
+      !!vacunaId &&
+      existentes.some(
+        (r) =>
+          r['activo'] !== false &&
+          String(r['estado'] || '').toLowerCase() === 'completado' &&
+          (r['vacunaId'] === vacunaId || r['vacuna_relacionada_id'] === vacunaId) &&
+          normalizeFechaIso(String(r['fecha_hora_recordatorio'] || r['fecha_recordatorio'] || '')) === fecha.dayKey
+      );
+    if (yaCompletado) return { action: 'skipped', reason: 'equivalente' };
 
     if (equivalente?.id) {
       const sameDay =

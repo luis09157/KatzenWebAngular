@@ -8,7 +8,7 @@ import { AsegurarRefuerzoResultado, RecordatoriosService } from './recordatorios
 import { PacientesService } from '../pacientes/pacientes.service';
 import Swal from 'sweetalert2';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
-import { CurrentStaffService } from '../core/services/current-staff.service';
+import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
 import { ClientePacientePickerFields, ClientePacienteSelection } from '../shared/admin/cliente-paciente-picker.models';
 import { mensajeHintClientePaciente } from '../shared/components/flow-hint/flow-hint.util';
@@ -62,6 +62,9 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Fecha con la que abrió el formulario al editar (spec 127). */
+  private fechaCargada: Date | null = null;
+
   // Tipos de recordatorios predefinidos
   tiposRecordatorio = [
     { value: 'vacuna', label: 'Vacuna' },
@@ -87,7 +90,6 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
     private dialogRef: MatDialogRef<RecordatorioDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private loadingService: LoadingService,
-    private currentStaff: CurrentStaffService,
     private matDialog: MatDialog
   ) {
     this.recordatorioForm = this.fb.group({
@@ -156,9 +158,10 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
         let fecha: Date | null = null;
         let hora = '';
         if (this.data.fecha_hora_recordatorio || this.data.fecha_recordatorio) {
-          const fechaObj = new Date(this.data.fecha_hora_recordatorio || this.data.fecha_recordatorio);
-          if (!isNaN(fechaObj.getTime())) {
+          const fechaObj = fechaParaFormulario(this.data.fecha_hora_recordatorio || this.data.fecha_recordatorio);
+          if (fechaObj) {
             fecha = fechaObj;
+            this.fechaCargada = fechaObj;
             hora = fechaObj.toTimeString().slice(0, 5);
           }
         }
@@ -267,7 +270,10 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
       let proxima: AsegurarRefuerzoResultado | undefined;
 
       if (this.isEditMode && this.data.id) {
-        await this.recordatoriosService.actualizarRecordatorio(this.data.id, recordatorioData);
+        await this.recordatoriosService.actualizarRecordatorio(
+          this.data.id,
+          this.cambiosDeEdicion(recordatorioData, fechaObj)
+        );
         if (recordatorioData.paciente_id) {
           await this.registrarRecordatorioEnLog(recordatorioData, 'editado');
         }
@@ -314,6 +320,23 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
       this.loadingService.hide();
       this.loading = false;
     }
+  }
+
+  /**
+   * Spec 127 — al editar, el formulario no carga dueño ni nombre de la mascota (van vacíos) y la fecha
+   * solo se manda si la cambiaron. Lo que no viaja se conserva tal como estaba.
+   */
+  private cambiosDeEdicion(datos: Record<string, unknown>, fecha: Date | null): Record<string, unknown> {
+    const cambios = { ...datos };
+    for (const campo of ['paciente_id', 'cliente_id', 'cliente', 'paciente']) {
+      if (!cambios[campo]) delete cambios[campo];
+    }
+    if (this.fechaCargada && mismaFechaMinuto(fecha, this.fechaCargada)) {
+      for (const campo of ['fecha_material', 'hora_material', 'fecha_hora_recordatorio', 'fecha_recordatorio']) {
+        delete cambios[campo];
+      }
+    }
+    return cambios;
   }
 
   private tituloDesparasitacion(kind: TipoDesparasitacion): string {
@@ -471,25 +494,8 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
   // Registrar recordatorio en log de actividades
   private async registrarRecordatorioEnLog(recordatorioData: any, accion: string): Promise<void> {
     try {
-      const datosLog = {
-        tipo: 'recordatorio',
-        accion: accion,
-        fecha: new Date().toISOString().replace('T', ' ').substring(0, 19),
-        datos: {
-          id: recordatorioData.id,
-          titulo: recordatorioData.titulo,
-          descripcion: recordatorioData.descripcion,
-          tipo: recordatorioData.tipo,
-          fecha_hora_recordatorio: recordatorioData.fecha_hora_recordatorio,
-          estado: recordatorioData.estado,
-          prioridad: recordatorioData.prioridad,
-          notas: recordatorioData.notas,
-        },
-        usuario: await this.currentStaff.getStaffLabel(),
-        paciente_id: recordatorioData.paciente_id,
-      };
-
-      await this.pacientesService.registrarRecordatorio(recordatorioData.paciente_id, datosLog);
+      // Spec 127: iba envuelto en otro objeto, la fecha llegaba `undefined` y RTDB rechazaba la bitácora.
+      await this.pacientesService.registrarRecordatorio(recordatorioData.paciente_id, recordatorioData);
       console.log(`Recordatorio ${accion} registrado en log exitosamente`);
     } catch (error) {
       console.error('Error al registrar recordatorio en log:', error);

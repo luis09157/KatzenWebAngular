@@ -18,6 +18,7 @@ import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
+import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
 import { CurrentStaffService } from '../core/services/current-staff.service';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
 import { ClientePacientePickerFields, ClientePacienteSelection } from '../shared/admin/cliente-paciente-picker.models';
@@ -100,6 +101,13 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     { value: '0.25ml', label: '0.25ml' },
     { value: '0.75ml', label: '0.75ml' },
   ];
+
+  /** Fechas con las que abrió el formulario al editar (spec 127). */
+  private fechasCargadas: Record<'fechaAplicacion' | 'fechaRecordatorio' | 'proximaAplicacion', Date | null> = {
+    fechaAplicacion: null,
+    fechaRecordatorio: null,
+    proximaAplicacion: null,
+  };
 
   // Estados de la vacuna
   estados = [
@@ -240,6 +248,11 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
 
     if (this.data && this.data.id) {
       this.isEditMode = true;
+      this.fechasCargadas = {
+        fechaAplicacion: fechaParaFormulario(this.data.fechaAplicacion || this.data.fecha),
+        fechaRecordatorio: fechaParaFormulario(this.data.fechaRecordatorio),
+        proximaAplicacion: fechaParaFormulario(this.data.proximaAplicacion),
+      };
       this.vacunaForm.get('idPaciente')?.clearValidators();
       this.vacunaForm.get('idCliente')?.clearValidators();
       this.vacunaForm.get('idPaciente')?.updateValueAndValidity({ emitEvent: false });
@@ -249,9 +262,10 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         idVacuna: this.data.idVacuna || '',
         dosis: this.data.dosis || '',
         lote: this.data.lote || '',
-        fechaAplicacion: this.data.fechaAplicacion || this.data.fecha || '',
-        fechaRecordatorio: this.data.fechaRecordatorio || '',
-        proximaAplicacion: this.data.proximaAplicacion || '',
+        // Spec 127: `Date` local; el datepicker no lee «2027-12-22 12:00:00» y no dejaba guardar.
+        fechaAplicacion: this.fechasCargadas.fechaAplicacion || '',
+        fechaRecordatorio: this.fechasCargadas.fechaRecordatorio || '',
+        proximaAplicacion: this.fechasCargadas.proximaAplicacion || '',
         intervalo: this.data.intervalo || 0,
         observaciones: this.data.observaciones || '',
         reaccion: this.data.reaccion || '',
@@ -361,7 +375,10 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         delete vacunaData.dosisPersonalizada;
 
         // Convertir fechas a formato ISO string si son objetos Date
-        if (vacunaData.fechaAplicacion instanceof Date) {
+        if (this.isEditMode && this.sinCambiarFecha('fechaAplicacion')) {
+          // Spec 127: no se tocó; se conserva como estaba guardada.
+          vacunaData.fechaAplicacion = this.data.fechaAplicacion || this.data.fecha;
+        } else if (vacunaData.fechaAplicacion instanceof Date) {
           vacunaData.fechaAplicacion = vacunaData.fechaAplicacion.toISOString();
         }
         if (vacunaData.fechaRecordatorio instanceof Date) {
@@ -462,6 +479,11 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     }
   }
 
+  private sinCambiarFecha(campo: 'fechaAplicacion' | 'fechaRecordatorio'): boolean {
+    const actual = this.vacunaForm.get(campo)?.value;
+    return actual instanceof Date && mismaFechaMinuto(actual, this.fechasCargadas[campo]);
+  }
+
   // Validar datos del formulario con reglas de negocio
   validarDatosFormulario(): string | null {
     const formValue = this.vacunaForm.value;
@@ -501,7 +523,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     }
 
     // 3. Validar que la fecha de recordatorio sea futura si el recordatorio está activo
-    if (formValue.recordatorio && formValue.fechaRecordatorio) {
+    // (al editar una vacuna vieja sin mover esa fecha, no se bloquea: spec 127)
+    const recordatorioSinCambios = this.isEditMode && this.sinCambiarFecha('fechaRecordatorio');
+    if (formValue.recordatorio && formValue.fechaRecordatorio && !recordatorioSinCambios) {
       const fechaRecordatorio = new Date(formValue.fechaRecordatorio);
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
