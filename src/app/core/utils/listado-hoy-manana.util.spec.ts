@@ -75,6 +75,12 @@ describe('listado-hoy-manana.util (085 / 061)', () => {
     ).toEqual(['Scooby']);
   });
 
+  it('coincidenciaTextoListado ignora acentos y junta palabras de varios campos', () => {
+    expect(coincidenciaTextoListado(['María Pérez', 'Luna'], 'maria perez')).toBeTrue();
+    expect(coincidenciaTextoListado(['María Pérez', 'Luna'], 'luna maria')).toBeTrue();
+    expect(coincidenciaTextoListado(['María Pérez'], 'lopez')).toBeFalse();
+  });
+
   it('metaListadoHoyManana copy', () => {
     expect(metaListadoHoyManana({ visiblesHoy: 3, visiblesManana: 1, totales: 189, query: '' })).toBe(
       'Hoy · 3 · Mañana · 1'

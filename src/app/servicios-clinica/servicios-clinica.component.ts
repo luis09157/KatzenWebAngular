@@ -20,6 +20,7 @@ import {
   tipoEfectivoServicioClinica,
 } from './servicios-clinica.util';
 import { desglosarPrecioIvaIncluido } from '../core/utils/precio-margen.util';
+import { textoCoincide } from '../core/utils/text-search.util';
 
 @Component({
   selector: 'app-servicios-clinica',
@@ -52,12 +53,11 @@ export class ServiciosClinicaComponent implements OnInit, AfterViewInit, OnDestr
     private logger: LoggerService
   ) {
     this.dataSource.filterPredicate = (row, filter) => {
-      const q = (filter || '').trim().toLowerCase();
+      const q = (filter || '').trim();
       if (!q) return true;
       const tipo = labelTipoServicioClinica(tipoEfectivoServicioClinica(row));
       const modalidad = esServicioDomicilio(row) ? 'domicilio a domicilio' : '';
-      const blob = `${row.nombre || ''} ${tipo} ${modalidad} ${row.notas || ''}`.toLowerCase();
-      return blob.includes(q);
+      return textoCoincide(`${row.nombre || ''} ${tipo} ${modalidad} ${row.notas || ''}`, q);
     };
   }
 
