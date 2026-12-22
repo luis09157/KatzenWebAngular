@@ -292,4 +292,75 @@ describe('pos-orquestacion (spec 079)', () => {
     expect(CTX_ERROR_GUARDAR_VISITA).toBe('guardar visita');
     expect(CTX_ERROR_COBRAR_VISITA).toBe('cobrar visita');
   });
+
+  describe('spec 123: cobro todo o nada', () => {
+    const ctx = {
+      partes: [
+        { metodo: 'efectivo', monto: 300 },
+        { metodo: 'tarjeta', monto: 200 },
+      ],
+      montoPago: 500,
+      saldoAntes: 500,
+      lineas: [{ categoria: 'banio' }],
+      fecha: '2026-11-17',
+      cliente: 'Ana',
+      clienteId: 'c1',
+      modoMostrador: false,
+    } as unknown as Parameters<typeof ejecutarFlujoCobro>[0];
+
+    it('con registrarCobro no usa los pasos sueltos (caja → ticket)', async () => {
+      const llamadas: string[] = [];
+      let recibidos: unknown[] = [];
+      const r = await ejecutarFlujoCobro(ctx, {
+        persistir: async () => 'v1',
+        getVisita: async () => ({ cajaMovimientoIds: ['m0'], pagado: 0 }),
+        crearMovimiento: async () => {
+          llamadas.push('crearMovimiento');
+          return 'x';
+        },
+        actualizarVisita: async () => {
+          llamadas.push('actualizarVisita');
+        },
+        asignarFolioSiFalta: async () => 'KV-1',
+        registrarCobro: async (_id, movs) => {
+          recibidos = movs;
+          return { movIds: ['m0', 'm1', 'm2'], pagado: 500 };
+        },
+      });
+      expect(llamadas).toEqual([]);
+      expect(recibidos.length).toBe(2);
+      expect(r.pagadoAcc).toBe(500);
+      expect(r.folio).toBe('KV-1');
+    });
+
+    it('si el folio falla después de cobrar, el cobro NO se reporta como fallido', async () => {
+      const r = await ejecutarFlujoCobro(ctx, {
+        persistir: async () => 'v1',
+        getVisita: async () => ({ cajaMovimientoIds: [], pagado: 0 }),
+        crearMovimiento: async () => 'x',
+        actualizarVisita: async () => undefined,
+        asignarFolioSiFalta: async () => {
+          throw new Error('folio');
+        },
+        registrarCobro: async () => ({ movIds: ['m1'], pagado: 500 }),
+      });
+      expect(r.folio).toBe('');
+      expect(r.pagadoAcc).toBe(500);
+    });
+
+    it('si el cobro falla, se reporta el error (no quedó nada a medias)', async () => {
+      await expectAsync(
+        ejecutarFlujoCobro(ctx, {
+          persistir: async () => 'v1',
+          getVisita: async () => ({ cajaMovimientoIds: [], pagado: 0 }),
+          crearMovimiento: async () => 'x',
+          actualizarVisita: async () => undefined,
+          asignarFolioSiFalta: async () => 'KV-1',
+          registrarCobro: async () => {
+            throw new Error('Sin conexión');
+          },
+        })
+      ).toBeRejectedWithError('Sin conexión');
+    });
+  });
 });

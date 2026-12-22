@@ -45,13 +45,28 @@ console.log('Personal');
 await t('lee clientes', assertSucceeds(get(ref(staff, 'Katzen/Cliente'))));
 await t('escribe un cliente', assertSucceeds(update(ref(staff, 'Katzen/Cliente/c2'), { nota: 'x' })));
 await t('lee caja', assertSucceeds(get(ref(staff, 'Katzen/Caja'))));
+await t(
+  'escribe contador de folios del día (spec 124)',
+  assertSucceeds(set(ref(staff, 'Katzen/Caja/FoliosTicket/20261117'), 1))
+);
+await t(
+  'aparta ticket del día (spec 124)',
+  assertSucceeds(set(ref(staff, 'Katzen/Caja/TicketDelDia/2026-11-17/c1'), 'v1'))
+);
 
 console.log('Cliente del portal');
 await t('NO lee todos los clientes', assertFails(get(ref(client, 'Katzen/Cliente'))));
 await t('lee su propia ficha', assertSucceeds(get(ref(client, 'Katzen/Cliente/c1'))));
 await t('NO lee la ficha de otro', assertFails(get(ref(client, 'Katzen/Cliente/c2'))));
-await t('lee sus mascotas por consulta', assertSucceeds(get(query(ref(client, 'Katzen/Mascota'), orderByChild('idCliente'), equalTo('c1')))));
+await t(
+  'lee sus mascotas por consulta',
+  assertSucceeds(get(query(ref(client, 'Katzen/Mascota'), orderByChild('idCliente'), equalTo('c1'))))
+);
 await t('NO escribe mascotas', assertFails(update(ref(client, 'Katzen/Mascota/m1'), { nombre: 'X' })));
+await t(
+  'NO toca contadores de caja (spec 124)',
+  assertFails(set(ref(client, 'Katzen/Caja/FoliosTicket/20261117'), 99))
+);
 
 for (const [quien, db] of [
   ['Personal dado de baja (role none)', none],

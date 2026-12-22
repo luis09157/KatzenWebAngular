@@ -18,16 +18,36 @@ export function siguienteFolioTicketDia(
 ): string {
   const ymd = ymdDesdeFechaIso(fecha);
   if (!ymd) return '';
-  const prefix = `KV-${ymd}-`;
+  return folioTicketDesdeNumero(ymd, maxFolioDelDia(ymd, foliosExistentes) + 1);
+}
+
+/** Número más alto ya usado ese día (0 si ninguno). */
+export function maxFolioDelDia(
+  ymd: string,
+  foliosExistentes: Array<string | null | undefined> | null | undefined
+): number {
   let max = 0;
   for (const raw of foliosExistentes || []) {
-    const f = String(raw || '').trim();
-    const m = FOLIO_RE.exec(f);
+    const m = FOLIO_RE.exec(String(raw || '').trim());
     if (!m || m[1] !== ymd) continue;
     const n = parseInt(m[2], 10);
     if (Number.isFinite(n) && n > max) max = n;
   }
-  return `${prefix}${String(max + 1).padStart(3, '0')}`;
+  return max;
+}
+
+export function folioTicketDesdeNumero(ymd: string, n: number): string {
+  return `KV-${ymd}-${String(n).padStart(3, '0')}`;
+}
+
+/**
+ * Spec 124 — contador de folios por día (`Katzen/Caja/FoliosTicket/{YYYYMMDD}`), dentro de una
+ * transacción: dos cobros al mismo tiempo ya no sacan el mismo folio. `semilla` = folio más alto
+ * que ya existía ese día (tickets de antes del contador).
+ */
+export function siguienteContadorFolio(actual: unknown, semilla: number): number {
+  const n = Number(actual);
+  return Math.max(Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, Math.max(0, Math.floor(semilla) || 0)) + 1;
 }
 
 /** Folio persistido o vacío (el WhatsApp/print cae al folio corto del id). */

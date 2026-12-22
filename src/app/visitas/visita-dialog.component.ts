@@ -190,6 +190,8 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
   esEdicion = false;
   soloLectura = false;
   visitaId: string | null = null;
+  /** Spec 123 — ids de las líneas tal como vinieron del servidor (para no pisar las de otros al guardar). */
+  private lineasCargadasIds: string[] = [];
   lineas: VisitaLinea[] = [];
   pagado = 0;
   estadoLabel = VISITA_ESTADO_LABELS.abierta;
@@ -626,6 +628,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       this.visitaId = this.data.visita.id;
       const v = this.data.visita;
       this.lineas = [...(v.lineas || [])];
+      this.lineasCargadasIds = this.lineas.map((l) => l.id);
       this.pagado = Number(v.pagado) || 0;
       this.folioTicket = String(v.folio || '').trim();
       this.estadoLabel = VISITA_ESTADO_LABELS[v.estado] || v.estado;
@@ -1634,6 +1637,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
           crearMovimiento: (data) => this.cajaService.crearMovimiento(data),
           actualizarVisita: (id, patch) => this.visitasService.actualizarVisita(id, patch),
           asignarFolioSiFalta: (id) => this.visitasService.asignarFolioSiFalta(id),
+          registrarCobro: (id, movimientos) => this.visitasService.registrarCobro(id, movimientos),
         }
       );
       const recibido = Number(this.cobroForm.get('recibidoEfectivo')?.value) || this.montoEfectivoCobro;
@@ -1711,6 +1715,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       const v = await this.visitasService.getVisita(this.visitaId);
       if (v) {
         this.lineas = [...(v.lineas || [])];
+        this.lineasCargadasIds = this.lineas.map((l) => l.id);
         this.pagado = Number(v.pagado) || 0;
         this.estadoLabel = VISITA_ESTADO_LABELS[v.estado] || v.estado;
       }
@@ -2092,7 +2097,10 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     // Spec 107 — baño a domicilio: su línea «Domicilio» aparte (una vez).
     const origenDom = { tipo: 'banio' as const, id: p.id };
     if (p.domicilio && !domicilioYaEnLineas(this.lineas, origenDom)) {
-      this.lineas = [...this.lineas, lineaDomicilio(nuevaLineaId(), p.domicilio, { paciente: p.paciente, origen: origenDom })];
+      this.lineas = [
+        ...this.lineas,
+        lineaDomicilio(nuevaLineaId(), p.domicilio, { paciente: p.paciente, origen: origenDom }),
+      ];
     }
     this.pendientesBanio = this.pendientesBanio.filter((x) => x.id !== p.id);
     const nota = String(p.observaciones || '').trim();
@@ -2166,6 +2174,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
         productosCatalogo: this.productosCatalogo,
         form: raw,
         pagado: this.pagado,
+        lineasCargadasIds: this.lineasCargadasIds,
       },
       {
         buscarVisitaAbiertaDelDia: (clienteId, fecha) =>
@@ -2184,6 +2193,16 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
         actualizarVisita: (id, patch) => this.visitasService.actualizarVisita(id, patch),
         crearVisita: (data) => this.visitasService.crearVisita(data),
         vincularOrigenesDesdeLineas: (id, lineas) => this.visitasService.vincularOrigenesDesdeLineas(id, lineas),
+        getLineasActuales: async (id) => (await this.visitasService.getVisita(id))?.lineas || [],
+        revertirSalida: (productoId, cantidad, nota) =>
+          this.inventarioService.registrarEntrada(
+            productoId,
+            cantidad,
+            0,
+            'Reverso de venta no guardada',
+            undefined,
+            nota
+          ),
         registrarSalida: (productoId, cantidad, motivo, pacienteId, historialId, ventaId, observaciones, visitaId) =>
           this.inventarioService.registrarSalida(
             productoId,
@@ -2200,6 +2219,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     this.visitaId = result.visitaId;
     this.esEdicion = result.esEdicion;
     this.lineas = result.lineas;
+    this.lineasCargadasIds = this.lineas.map((l) => l.id);
     if (result.adoptadoTicketExistente) {
       this.pagado = result.pagado;
       if (result.estadoLabel) {

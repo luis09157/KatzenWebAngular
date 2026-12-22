@@ -67,6 +67,34 @@ export class CajaService {
   async crearMovimiento(data: CajaMovimientoFormData): Promise<string> {
     const now = new Date().toISOString();
     const createdBy = await this.currentStaff.getStaffId();
+    const movimiento = this.construirMovimiento(data, now, createdBy);
+
+    const ref = await this.db.list<CajaMovimiento>(this.movimientosPath).push(sinUndefined(movimiento));
+    await stampRtdbIdAfterPush(this.db, this.movimientosPath, ref.key);
+    if (data.tipo === 'ingreso') {
+      try {
+        await this.asegurarTurnoDelDia(data.fecha);
+      } catch (err) {
+        console.error('Turno de caja no se pudo abrir (el cobro sí quedó):', err);
+      }
+    }
+    return ref.key!;
+  }
+
+  /**
+   * Spec 123 — arma el movimiento con su clave ya reservada, SIN guardarlo, para escribirlo
+   * junto con el ticket en una sola actualización (cobro/devolución «todo o nada»).
+   */
+  async armarMovimiento(data: CajaMovimientoFormData): Promise<{ id: string; row: CajaMovimiento }> {
+    const now = new Date().toISOString();
+    const createdBy = await this.currentStaff.getStaffId();
+    const id = this.db.createPushId();
+    if (!id) throw new Error('No se pudo preparar el movimiento de caja');
+    return { id, row: sinUndefined({ ...this.construirMovimiento(data, now, createdBy), id }) };
+  }
+
+  /** Mismo objeto que se guardaba antes en `crearMovimiento`. */
+  private construirMovimiento(data: CajaMovimientoFormData, now: string, createdBy: string): CajaMovimiento {
     const monto = Number(data.monto);
     const costo =
       data.costoAsociado != null && !Number.isNaN(Number(data.costoAsociado)) ? Number(data.costoAsociado) : undefined;
@@ -114,17 +142,7 @@ export class CajaService {
     if (data.movimientoInventarioIds?.length) {
       movimiento.movimientoInventarioIds = [...data.movimientoInventarioIds];
     }
-
-    const ref = await this.db.list<CajaMovimiento>(this.movimientosPath).push(sinUndefined(movimiento));
-    await stampRtdbIdAfterPush(this.db, this.movimientosPath, ref.key);
-    if (data.tipo === 'ingreso') {
-      try {
-        await this.asegurarTurnoDelDia(data.fecha);
-      } catch (err) {
-        console.error('Turno de caja no se pudo abrir (el cobro sí quedó):', err);
-      }
-    }
-    return ref.key!;
+    return movimiento;
   }
 
   async bajaLogicaMovimiento(id: string): Promise<void> {

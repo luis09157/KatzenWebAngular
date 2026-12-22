@@ -16,7 +16,21 @@ import { Visita, VisitaFormData, VisitaLinea, VisitaLineaCategoria, VISITA_LINEA
 import { domicilioDeOrigen, domicilioYaEnLineas, lineaDomicilio } from '../domicilios/domicilio-linea.util';
 import { agregarSaldoCliente, hoyLocalIsoDate, nuevaLineaId, recalcularVisita, roundMoney } from './visitas.util';
 import { esClienteMostrador } from './visita-mostrador.util';
-import { siguienteFolioTicketDia } from './folio-ticket-visita.util';
+import {
+  folioTicketDesdeNumero,
+  maxFolioDelDia,
+  siguienteContadorFolio,
+  ymdDesdeFechaIso,
+} from './folio-ticket-visita.util';
+import {
+  agregarLineaAlTicket,
+  apartarTicketDelDia,
+  armarCobroAtomico,
+  armarDevolucionAtomica,
+  errorTicketGuardado,
+  RUTA_FOLIOS_TICKET,
+  RUTA_TICKET_DEL_DIA,
+} from './ticket-atomico.util';
 
 @Injectable({ providedIn: 'root' })
 export class VisitasService {
@@ -68,7 +82,8 @@ export class VisitasService {
     return this.normalize(id, val);
   }
 
-  async crearVisita(data: VisitaFormData): Promise<string> {
+  /** `idFijo` (spec 124): crea el ticket con una clave ya apartada (ticket del día). */
+  async crearVisita(data: VisitaFormData, idFijo?: string): Promise<string> {
     const staffId = await this.currentStaff.getStaffId();
     const now = new Date().toISOString();
     const lineas = sanitizeVisitaLineasForRtdb(Array.isArray(data.lineas) ? data.lineas : []);
@@ -94,13 +109,27 @@ export class VisitasService {
       updated_at: now,
       created_by: staffId || 'system',
     };
-    const ref = await this.db
-      .list<Visita>(this.path)
-      .push(omitUndefinedRtdb(payload as unknown as Record<string, unknown>) as unknown as Visita);
-    await stampRtdbIdAfterPush(this.db, this.path, ref.key);
-    await this.vincularOrigenesDesdeLineas(ref.key!, lineas);
-    await this.syncSaldoCliente(data.cliente_id);
-    return ref.key!;
+    let key: string;
+    if (idFijo) {
+      await this.db
+        .object(`${this.path}/${idFijo}`)
+        .set({ ...omitUndefinedRtdb(payload as unknown as Record<string, unknown>), id: idFijo });
+      key = idFijo;
+    } else {
+      const ref = await this.db
+        .list<Visita>(this.path)
+        .push(omitUndefinedRtdb(payload as unknown as Record<string, unknown>) as unknown as Visita);
+      key = ref.key!;
+    }
+    // Spec 123: desde aquí el ticket YA existe; un fallo posterior no debe deshacer el inventario.
+    try {
+      if (!idFijo) await stampRtdbIdAfterPush(this.db, this.path, key);
+      await this.vincularOrigenesDesdeLineas(key, lineas);
+      await this.syncSaldoCliente(data.cliente_id);
+    } catch (e) {
+      throw errorTicketGuardado(e);
+    }
+    return key;
   }
 
   async actualizarVisita(id: string, patch: Partial<Visita>): Promise<void> {
@@ -129,26 +158,31 @@ export class VisitasService {
       } as Record<string, unknown>)
     );
 
-    if (patch.lineas != null) {
-      await this.vincularOrigenesDesdeLineas(id, mergedLineas);
-    }
+    // Spec 123: el ticket ya se guardó; un fallo posterior no debe deshacer el inventario.
+    try {
+      if (patch.lineas != null) {
+        await this.vincularOrigenesDesdeLineas(id, mergedLineas);
+      }
 
-    if (nuevoEstado === 'cerrada') {
-      await this.propagarCobroServiciosOrigen({
-        ...current,
-        ...patch,
-        id,
-        lineas: mergedLineas,
-        estado: nuevoEstado,
-        pagado: calc.pagado,
-        saldo: calc.saldo,
-        total: calc.total,
-      });
-    }
+      if (nuevoEstado === 'cerrada') {
+        await this.propagarCobroServiciosOrigen({
+          ...current,
+          ...patch,
+          id,
+          lineas: mergedLineas,
+          estado: nuevoEstado,
+          pagado: calc.pagado,
+          saldo: calc.saldo,
+          total: calc.total,
+        });
+      }
 
-    await this.syncSaldoCliente(patch.cliente_id != null ? String(patch.cliente_id) : current.cliente_id);
-    if (patch.cliente_id != null && patch.cliente_id !== current.cliente_id) {
-      await this.syncSaldoCliente(current.cliente_id);
+      await this.syncSaldoCliente(patch.cliente_id != null ? String(patch.cliente_id) : current.cliente_id);
+      if (patch.cliente_id != null && patch.cliente_id !== current.cliente_id) {
+        await this.syncSaldoCliente(current.cliente_id);
+      }
+    } catch (e) {
+      throw errorTicketGuardado(e);
     }
   }
 
@@ -156,9 +190,12 @@ export class VisitasService {
     await this.actualizarVisita(id, { lineas });
   }
 
+  /**
+   * Spec 123: se agrega sobre el ticket TAL COMO ESTÁ en el servidor (transacción). Antes se leía,
+   * se agregaba y se reescribía la lista completa: si otra persona agregaba algo al mismo tiempo,
+   * una de las dos líneas se perdía (servicio sin cobrar).
+   */
   async agregarLinea(id: string, linea: Omit<VisitaLinea, 'id'> & { id?: string }): Promise<void> {
-    const visita = await this.getVisita(id);
-    if (!visita) throw new Error('Visita no encontrada');
     const next = sanitizeVisitaLineaForRtdb({
       id: linea.id || nuevaLineaId(),
       descripcion: String(linea.descripcion || '').trim(),
@@ -182,7 +219,14 @@ export class VisitasService {
       domicilio: linea.domicilio,
       domicilioDe: linea.domicilioDe,
     });
-    await this.setLineas(id, [...(visita.lineas || []), next]);
+    const res = await this.db.database
+      .ref(`${this.path}/${id}`)
+      .transaction((raw) => agregarLineaAlTicket(raw, next, new Date().toISOString()));
+    if (!res.committed || !res.snapshot.exists()) throw new Error('Visita no encontrada');
+    const guardada = this.normalize(id, res.snapshot.val() as Visita);
+    await this.vincularOrigenesDesdeLineas(id, [next]);
+    if (guardada.estado === 'cerrada') await this.propagarCobroServiciosOrigen(guardada);
+    await this.syncSaldoCliente(guardada.cliente_id);
   }
 
   /** Visita abierta/parcial del cliente en la fecha (sin crear). Spec 036. */
@@ -211,13 +255,38 @@ export class VisitasService {
     const existing = await this.buscarVisitaAbiertaDelDia(opts.cliente_id, fecha);
     if (existing?.id) return existing;
 
-    const id = await this.crearVisita({
-      cliente_id: opts.cliente_id,
-      cliente: opts.cliente,
-      paciente_id: opts.paciente_id,
-      paciente: opts.paciente,
-      fecha,
-    });
+    // Spec 124: aparta el ticket del día antes de crearlo. Dos «mandar a cobrar» al mismo tiempo
+    // (p. ej. peluquería y consultorio) creaban dos tickets abiertos para el mismo cliente.
+    const abierta = (v: Visita | null): v is Visita =>
+      !!v && v.activo !== false && (v.estado === 'abierta' || v.estado === 'parcial');
+    const apartado = this.db.database.ref(`${RUTA_TICKET_DEL_DIA}/${fecha}/${opts.cliente_id}`);
+    const previo = ((await apartado.once('value')).val() as string | null) || null;
+    if (previo) {
+      const v = await this.getVisita(previo);
+      if (abierta(v)) return v;
+    }
+    const nuevoId = this.db.createPushId();
+    const tx = await apartado.transaction((actual) => apartarTicketDelDia(actual, previo, nuevoId));
+    const ganador = String(tx.snapshot.val() || '');
+    if (ganador && ganador !== nuevoId) {
+      // Otra persona lo apartó primero: se usa su ticket (puede tardar un instante en existir).
+      for (let intento = 0; intento < 3; intento++) {
+        const v = await this.getVisita(ganador);
+        if (abierta(v)) return v;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+
+    const id = await this.crearVisita(
+      {
+        cliente_id: opts.cliente_id,
+        cliente: opts.cliente,
+        paciente_id: opts.paciente_id,
+        paciente: opts.paciente,
+        fecha,
+      },
+      ganador === nuevoId ? nuevoId : undefined
+    );
     const created = await this.getVisita(id);
     if (!created) throw new Error('No se pudo crear la visita');
     return created;
@@ -383,15 +452,51 @@ export class VisitasService {
       categoria: VISITA_LINEA_A_CAJA[categoria] || 'otro',
     };
 
-    const movId = await this.cajaService.crearMovimiento(form);
-    const ids = [...(visita.cajaMovimientoIds || []), movId];
-    const nuevoPagado = roundMoney(visita.pagado + monto);
-    await this.actualizarVisita(visitaId, {
-      pagado: nuevoPagado,
-      cajaMovimientoIds: ids,
-    });
-    await this.asignarFolioSiFalta(visitaId);
-    return movId;
+    const { movIds } = await this.registrarCobro(visitaId, [form]);
+    try {
+      await this.asignarFolioSiFalta(visitaId);
+    } catch (e) {
+      console.error('Cobro registrado; no se pudo asignar el folio:', e);
+    }
+    return movIds[movIds.length - 1];
+  }
+
+  /**
+   * Spec 123 — cobro «todo o nada»: los ingresos de caja y el ticket (pagado, saldo, estado)
+   * se guardan en UNA sola escritura. Antes eran pasos sueltos y un fallo a la mitad dejaba el
+   * dinero en caja con el ticket «por cobrar» (se podía cobrar dos veces).
+   * Lo que sigue al cobro (turno, servicios cobrados, saldo del cliente) nunca hace fallar el cobro.
+   */
+  async registrarCobro(
+    visitaId: string,
+    movimientos: CajaMovimientoFormData[]
+  ): Promise<{ movIds: string[]; pagado: number }> {
+    const visita = await this.getVisita(visitaId);
+    if (!visita) throw new Error('Visita no encontrada');
+    const armados = [];
+    for (const m of movimientos.filter((x) => (Number(x.monto) || 0) > 0)) {
+      armados.push(await this.cajaService.armarMovimiento({ ...m, visitaId }));
+    }
+    const r = armarCobroAtomico(visitaId, visita, armados, new Date().toISOString());
+    await this.db.database.ref().update(r.updates);
+
+    for (const a of armados) {
+      try {
+        await this.cajaService.asegurarTurnoDelDia(a.row.fecha);
+      } catch (e) {
+        console.error('Turno de caja no se pudo abrir (el cobro sí quedó):', e);
+      }
+    }
+    try {
+      if (r.estado === 'cerrada') {
+        const v = await this.getVisita(visitaId);
+        if (v) await this.propagarCobroServiciosOrigen(v);
+      }
+      await this.syncSaldoCliente(visita.cliente_id);
+    } catch (e) {
+      console.error('Cobro registrado; falló un paso posterior:', e);
+    }
+    return { movIds: r.movIds, pagado: r.pagado };
   }
 
   /** Spec 071 — folio KV-YYYYMMDD-NNN al primer cobro. */
@@ -401,18 +506,32 @@ export class VisitasService {
     const ya = String(visita.folio || '').trim();
     if (ya) return ya;
     const fecha = visita.fecha || hoyLocalIsoDate();
-    const todas = await firstValueFrom(this.getVisitas().pipe(take(1)));
-    const existentes = (todas || [])
-      .filter((v) => String(v.fecha || '') === fecha && String(v.folio || '').trim())
-      .map((v) => String(v.folio));
-    const folio = siguienteFolioTicketDia(fecha, existentes);
-    if (folio) {
-      await this.actualizarVisita(visitaId, { folio });
-    }
-    return folio;
+    const ymd = ymdDesdeFechaIso(fecha);
+    if (!ymd) return '';
+    // Spec 124: contador del día en transacción (antes se bajaban TODOS los tickets y dos cobros
+    // simultáneos podían sacar el mismo folio). La semilla son los folios que ya existían ese día.
+    const delDia = await this.db.database.ref(this.path).orderByChild('fecha').equalTo(fecha).once('value');
+    const folios = Object.values((delDia.val() || {}) as Record<string, { folio?: string }>).map((v) => v?.folio);
+    const semilla = maxFolioDelDia(ymd, folios);
+    const tx = await this.db.database
+      .ref(`${RUTA_FOLIOS_TICKET}/${ymd}`)
+      .transaction((actual) => siguienteContadorFolio(actual, semilla));
+    const n = Number(tx.snapshot.val());
+    if (!tx.committed || !Number.isFinite(n) || n <= 0) throw new Error('No se pudo asignar el folio');
+    const propuesto = folioTicketDesdeNumero(ymd, n);
+    // Solo si el ticket aún no tiene folio (otro cobro pudo ponérselo mientras tanto).
+    const asignado = await this.db.database
+      .ref(`${this.path}/${visitaId}/folio`)
+      .transaction((actual) => (String(actual || '').trim() ? undefined : propuesto));
+    return String(asignado.snapshot.val() || propuesto).trim();
   }
 
-  /** Spec 064 — devolución: egreso de caja + reintegro de stock + marca de línea. */
+  /**
+   * Spec 064 — devolución: egreso de caja + marca de línea + reintegro de stock.
+   * Spec 123: el egreso y la marca van en UNA escritura; el inventario se regresa después.
+   * Antes el inventario se regresaba primero y un fallo a la mitad permitía devolver dos veces.
+   * Si el inventario falla, la devolución ya quedó (no se puede repetir) y se avisa qué ajustar.
+   */
   async devolverLineas(visitaId: string, lineaIds: string[], metodoPago: CajaMetodoPago = 'efectivo'): Promise<void> {
     const visita = await this.getVisita(visitaId);
     if (!visita) throw new Error('Visita no encontrada');
@@ -424,18 +543,7 @@ export class VisitasService {
       throw new Error('No hay líneas para devolver');
     }
     const monto = montoDevolucion(sel);
-    const now = new Date().toISOString();
-    for (const r of reintegrosInventario(sel)) {
-      await this.inventario.registrarEntrada(
-        r.productoId,
-        r.cantidad,
-        0,
-        'Devolución de venta',
-        undefined,
-        `Visita ${visitaId}`
-      );
-    }
-    const movId = await this.cajaService.crearMovimiento({
+    const egreso = await this.cajaService.armarMovimiento({
       tipo: 'egreso',
       monto,
       metodoPago,
@@ -448,18 +556,47 @@ export class VisitasService {
       categoria: 'otro',
       notas: `Líneas: ${sel.map((l) => l.descripcion).join(', ')}`,
     });
-    const lineas = marcarLineasDevueltas(
-      visita.lineas || [],
+    const r = armarDevolucionAtomica(
+      visitaId,
+      visita,
       sel.map((l) => l.id),
-      now
+      egreso,
+      new Date().toISOString()
     );
-    const ids = [...(visita.cajaMovimientoIds || []), movId];
-    const nuevoPagado = roundMoney(Math.max(0, (visita.pagado || 0) - monto));
-    await this.actualizarVisita(visitaId, {
-      lineas,
-      pagado: nuevoPagado,
-      cajaMovimientoIds: ids,
-    });
+    await this.db.database.ref().update(r.updates);
+
+    const sinRegresar: string[] = [];
+    for (const x of reintegrosInventario(sel)) {
+      try {
+        await this.inventario.registrarEntrada(
+          x.productoId,
+          x.cantidad,
+          0,
+          'Devolución de venta',
+          undefined,
+          `Visita ${visitaId}`
+        );
+      } catch (e) {
+        console.error('Devolución: no se pudo regresar al inventario', x, e);
+        sinRegresar.push(
+          `${sel.find((l) => l.productoId === x.productoId)?.descripcion || x.productoId} × ${x.cantidad}`
+        );
+      }
+    }
+    try {
+      if (r.estado === 'cerrada') {
+        const v = await this.getVisita(visitaId);
+        if (v) await this.propagarCobroServiciosOrigen(v);
+      }
+      await this.syncSaldoCliente(visita.cliente_id);
+    } catch (e) {
+      console.error('Devolución registrada; falló un paso posterior:', e);
+    }
+    if (sinRegresar.length) {
+      throw new Error(
+        `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${sinRegresar.join(', ')}. Ajústalo a mano en Inventario.`
+      );
+    }
   }
 
   async bajaLogicaVisita(id: string): Promise<void> {
