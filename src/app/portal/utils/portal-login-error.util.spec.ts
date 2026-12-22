@@ -21,7 +21,7 @@ describe('portal-login-error.util', () => {
   });
 
   it('estados de perfil son humanos', () => {
-    expect(mensajeEstadoLoginPortal('inactive')).toContain('81 3602 4090');
+    expect(mensajeEstadoLoginPortal('inactive')).toContain('81 3675 2633');
     expect(mensajeEstadoLoginPortal('staff')).toContain('personal');
     expect(mensajeEstadoLoginPortal('none')).toContain('perfil');
   });

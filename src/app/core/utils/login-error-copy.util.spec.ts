@@ -11,7 +11,7 @@ describe('login-error-copy.util (076)', () => {
 
   it('estado portal', () => {
     expect(mensajeEstadoLoginPortal('staff')).toContain('personal');
-    expect(mensajeEstadoLoginPortal('inactive')).toContain('81 3602');
+    expect(mensajeEstadoLoginPortal('inactive')).toContain('81 3675 2633');
   });
 
   it('staff copy', () => {
