@@ -264,8 +264,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'email',
       title: 'Email',
-      content: 'info&#64;katzenvet.com',
-      link: 'mailto:info&#64;katzenvet.com',
+      content: 'info@katzenvet.com',
+      link: 'mailto:info@katzenvet.com',
       linkText: 'Enviar email',
       color: '#16a34a',
     },
