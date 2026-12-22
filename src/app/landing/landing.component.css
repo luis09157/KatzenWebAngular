@@ -1525,42 +1525,6 @@
   background: var(--soft-bg);
 }
 
-.urgency-inline {
-  margin-bottom: 40px;
-  border-radius: var(--radius-lg) !important;
-  background: rgba(var(--brand-teal-rgb), 0.08) !important;
-  color: var(--text-main) !important;
-  box-shadow: var(--shadow-premium) !important;
-  border: none !important;
-}
-
-.urgency-content {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 12px;
-}
-
-.urgency-icon {
-  color: var(--primary-teal);
-  flex-shrink: 0;
-}
-
-.urgency-text strong {
-  display: block;
-  font-size: 0.9375rem;
-  color: var(--text-main);
-}
-
-.urgency-text span {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-.urgency-close {
-  margin-left: auto;
-}
-
 .contact-redes-destacadas {
   text-align: center;
   margin-bottom: 40px;

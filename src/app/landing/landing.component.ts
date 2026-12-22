@@ -63,10 +63,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   // Propiedad para detectar si es móvil
   isMobile = false;
 
-  // Banner de urgencia (solo en sección contacto, no flotante)
-  showUrgencyBanner = true;
-  citasDisponibles = 3;
-
   showPortalLoginModal = false;
   showPortalRegisterModal = false;
   portalLoginError = '';
@@ -248,7 +244,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'location_on',
       title: 'Dirección',
-      content: 'C. Zinc 318, Los Cristales 1er Sector, 67117 Guadalupe, N.L., México',
+      content: 'Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L., México',
       color: '#dc2626',
     },
     {
@@ -757,14 +753,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   trackServicio(servicio: string): void {
     this.analytics.trackServiceClick(servicio);
-  }
-
-  closeUrgencyBanner(): void {
-    this.showUrgencyBanner = false;
-    this.analytics.trackEvent('urgency_banner_closed', {
-      event_category: 'user_interaction',
-      event_label: 'banner_dismissed',
-    });
   }
 
   async loginPortal(): Promise<void> {

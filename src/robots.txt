@@ -40,5 +40,5 @@ Crawl-delay: 1
 # Website: https://katzen-a0e3e.web.app
 # Contact: info@katzenvet.com
 # Telephone: +52 81 3602 4090
-# Address: C. Zinc 318, Los Cristales 1er Sector, 67117 Guadalupe, N.L., México
+# Address: Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L., México
 
