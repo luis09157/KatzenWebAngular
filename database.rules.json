@@ -17,7 +17,7 @@
       "Mascota": {
         ".read": "auth != null && (auth.token.role == 'staff' || (query.orderByChild == 'idCliente' && query.equalTo == auth.token.clienteId) || (query.orderByChild == 'cliente_id' && query.equalTo == auth.token.clienteId))",
         ".write": "auth != null && auth.token.role == 'staff'",
-        ".indexOn": ["idCliente", "cliente_id", "activo", "sucursalId"],
+        ".indexOn": ["idCliente", "cliente_id", "activo", "sucursalId", "expediente"],
         "$mascotaId": {
           ".read": "auth != null && (auth.token.role == 'staff' || ((data.child('idCliente').val() == auth.token.clienteId || data.child('cliente_id').val() == auth.token.clienteId) && data.child('activo').val() != false))",
           ".write": "auth != null && auth.token.role == 'staff'"
