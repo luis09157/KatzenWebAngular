@@ -192,7 +192,13 @@ export class VacunasService {
       });
 
       try {
-        await this.recordatoriosService.cancelarPendientesPorVacuna(id);
+        // Spec 125: con el paciente se buscan solo sus recordatorios.
+        const v = ((await this.db.database.ref(`Katzen/Vacunas/${id}`).once('value')).val() || {}) as Record<
+          string,
+          unknown
+        >;
+        const pacienteId = String(v['idPaciente'] || v['paciente_id'] || '');
+        await this.recordatoriosService.cancelarPendientesPorVacuna(id, pacienteId);
       } catch (e) {
         console.warn('VacunasService - no se pudieron cancelar recordatorios de refuerzo:', e);
       }
@@ -223,7 +229,10 @@ export class VacunasService {
       if (esPacienteFallecido(vacuna.pacienteEstado)) {
         if (id) {
           try {
-            await this.recordatoriosService.cancelarPendientesPorVacuna(String(id));
+            await this.recordatoriosService.cancelarPendientesPorVacuna(
+              String(id),
+              String(vacuna.idPaciente || vacuna.paciente_id || '')
+            );
           } catch (e) {
             console.warn('VacunasService - no se cancelaron recordatorios (fallecido):', e);
           }
@@ -233,7 +242,10 @@ export class VacunasService {
       if (vacuna.agendarRefuerzo === false) {
         if (id) {
           try {
-            await this.recordatoriosService.cancelarPendientesPorVacuna(String(id));
+            await this.recordatoriosService.cancelarPendientesPorVacuna(
+              String(id),
+              String(vacuna.idPaciente || vacuna.paciente_id || '')
+            );
           } catch (e) {
             console.warn('VacunasService - no se cancelaron recordatorios (no agendar):', e);
           }

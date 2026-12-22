@@ -10,6 +10,8 @@ import {
   CITA_DURACION_MINIMA_MIN,
   findVeterinarioOverlap,
   resolveDuracionMinutos,
+  rangoBusquedaEmpalme,
+  resolveCitaStartMs,
 } from './cita-agenda.util';
 import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 
@@ -99,7 +101,7 @@ export class CitasService {
       }
     }
 
-    const existentes = await firstValueFrom(this.getCitas().pipe(take(1)));
+    const existentes = await this.citasCercanas(payload);
     const conflicto = findVeterinarioOverlap(payload, existentes || []);
     if (conflicto) {
       throw new Error('El veterinario ya tiene una cita en ese horario.');
@@ -129,5 +131,23 @@ export class CitasService {
       activo: false,
       fecha_eliminacion: new Date().toISOString(),
     });
+  }
+
+  /** Spec 125: citas activas alrededor de la candidata (índice `fecha`); si no se puede ubicar, todas. */
+  private async citasCercanas(cita: any): Promise<any[]> {
+    const inicio = resolveCitaStartMs(cita);
+    if (inicio == null) {
+      return (await firstValueFrom(this.getCitas().pipe(take(1)))) || [];
+    }
+    const { desde, hasta } = rangoBusquedaEmpalme(inicio);
+    const snap = await this.db.database
+      .ref('Katzen/Citas')
+      .orderByChild('fecha')
+      .startAt(desde)
+      .endAt(hasta)
+      .once('value');
+    return Object.entries((snap.val() || {}) as Record<string, object>)
+      .map(([id, v]) => ({ id, ...v }) as any)
+      .filter((c) => c.activo !== false);
   }
 }
