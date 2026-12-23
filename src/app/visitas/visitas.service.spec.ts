@@ -57,7 +57,15 @@ describe('VisitasService (spec 039/042 integridad cobro)', () => {
     movimientoUpdate = jasmine.createSpy('movimientoUpdate').and.returnValue(Promise.resolve());
     visitaUpdate = jasmine.createSpy('visitaUpdate').and.returnValue(Promise.resolve());
 
-    dbSpy = jasmine.createSpyObj('AngularFireDatabase', ['list', 'object']);
+    // Spec 132: el ticket se guarda con una transacción.
+    const transaction = async (fn: (v: unknown) => unknown) => {
+      const guardado = fn({ ...visitaBase });
+      visitaUpdate(guardado);
+      return { committed: true, snapshot: { exists: () => true, val: () => guardado } };
+    };
+    dbSpy = jasmine.createSpyObj('AngularFireDatabase', ['list', 'object'], {
+      database: { ref: () => ({ transaction }) }
+    });
     dbSpy.object.and.callFake((path: string) => {
       if (path === 'Katzen/Visitas/vis-1') {
         return {

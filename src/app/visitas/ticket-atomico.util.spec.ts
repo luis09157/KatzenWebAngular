@@ -1,10 +1,13 @@
 import {
   agregarLineaAlTicket,
   apartarTicketDelDia,
-  armarCobroAtomico,
-  armarDevolucionAtomica,
+  cobrarEnTicket,
+  devolverEnTicket,
   errorTicketGuardado,
   fueTicketGuardado,
+  guardarEnTicket,
+  MENSAJE_COBRO_DE_OTRO,
+  MENSAJE_YA_DEVUELTO,
   MovimientoArmado,
 } from './ticket-atomico.util';
 import { VisitaLinea } from './visitas.models';
@@ -28,82 +31,90 @@ const mov = (id: string, monto: number, tipo: 'ingreso' | 'egreso' = 'ingreso'):
   }) as MovimientoArmado;
 
 describe('ticket-atomico (spec 123)', () => {
-  describe('armarCobroAtomico', () => {
-    const visita = {
-      lineas: [linea('a', 300), linea('b', 200)],
-      pagado: 0,
-      saldo: 500,
-      estado: 'abierta' as const,
-      cajaMovimientoIds: [],
-    };
+  describe('cobrarEnTicket (spec 132)', () => {
+    const raw = { lineas: [linea('a', 300), linea('b', 200)], pagado: 0, estado: 'abierta', activo: true };
+    const visto = { pagado: 0, movimientos: 0 };
 
-    it('caja y ticket van en la misma escritura; pago completo cierra el ticket', () => {
-      const r = armarCobroAtomico('v1', visita, [mov('m1', 300), mov('m2', 200)], AHORA);
-      expect(r.updates['Katzen/Caja/Movimientos/m1']).toBeTruthy();
-      expect(r.updates['Katzen/Caja/Movimientos/m2']).toBeTruthy();
-      expect(r.updates['Katzen/Visitas/v1/pagado']).toBe(500);
-      expect(r.updates['Katzen/Visitas/v1/saldo']).toBe(0);
-      expect(r.updates['Katzen/Visitas/v1/estado']).toBe('cerrada');
-      expect(r.updates['Katzen/Visitas/v1/cajaMovimientoIds']).toEqual(['m1', 'm2']);
-      expect(r.estado).toBe('cerrada');
+    it('pago mixto completo cierra el ticket y deja apuntados los ingresos de caja', () => {
+      const t = cobrarEnTicket(raw, visto, [mov('m1', 300), mov('m2', 200)], AHORA).ticket!;
+      expect(t).toEqual(jasmine.objectContaining({ pagado: 500, saldo: 0, estado: 'cerrada' }));
+      expect(t['cajaMovimientoIds']).toEqual(['m1', 'm2']);
+      expect(Object.keys((t['pendientesDeGuardar'] as any).caja)).toEqual(['m1', 'm2']);
     });
 
-    it('pago parcial deja saldo y acumula ids previos', () => {
-      const r = armarCobroAtomico(
-        'v1',
-        { ...visita, pagado: 100, saldo: 400, estado: 'parcial', cajaMovimientoIds: ['m0'] },
-        [mov('m1', 150)],
+    it('pago parcial deja saldo y conserva el orden: el primer pago sigue primero', () => {
+      const t = cobrarEnTicket(
+        { ...raw, pagado: 100, estado: 'parcial', cajaMovimientoIds: ['z0'] },
+        { pagado: 100, movimientos: 1 },
+        [mov('a1', 150)],
         AHORA
-      );
-      expect(r.pagado).toBe(250);
-      expect(r.saldo).toBe(250);
-      expect(r.estado).toBe('parcial');
-      expect(r.movIds).toEqual(['m0', 'm1']);
+      ).ticket!;
+      expect(t).toEqual(jasmine.objectContaining({ pagado: 250, saldo: 250, estado: 'parcial' }));
+      expect(t['cajaMovimientoIds']).toEqual(['z0', 'a1']);
     });
 
-    it('no deja cobrar más que el saldo, ni en $0, ni un ticket cerrado o cancelado', () => {
-      expect(() => armarCobroAtomico('v1', visita, [mov('m1', 600)], AHORA)).toThrowError(/saldo pendiente/);
-      expect(() => armarCobroAtomico('v1', visita, [], AHORA)).toThrowError(/mayor a 0/);
-      expect(() => armarCobroAtomico('v1', { ...visita, estado: 'cerrada' }, [mov('m1', 10)], AHORA)).toThrowError(
+    it('si otro equipo ya cobró, no cobra y lo dice', () => {
+      const pagado = { ...raw, pagado: 500, estado: 'cerrada', cajaMovimientoIds: ['m0'] };
+      expect(cobrarEnTicket(pagado, visto, [mov('m1', 500)], AHORA).error).toBe(MENSAJE_COBRO_DE_OTRO);
+    });
+
+    it('no deja cobrar más que el saldo, ni en $0, ni un ticket cerrado o borrado', () => {
+      expect(cobrarEnTicket(raw, visto, [mov('m1', 600)], AHORA).error).toMatch(/saldo pendiente/);
+      expect(cobrarEnTicket(raw, visto, [], AHORA).error).toMatch(/mayor a 0/);
+      const cerrada = { ...raw, pagado: 500 };
+      expect(cobrarEnTicket(cerrada, { pagado: 500, movimientos: 0 }, [mov('m1', 1)], AHORA).error).toMatch(
         /no admite/
       );
-      expect(() => armarCobroAtomico('v1', { ...visita, estado: 'cancelada' }, [mov('m1', 10)], AHORA)).toThrowError(
-        /no admite/
-      );
+      expect(cobrarEnTicket({ ...raw, activo: false }, visto, [mov('m1', 10)], AHORA).error).toMatch(/se borró/);
     });
 
     it('tolera redondeo de centavos', () => {
-      expect(() => armarCobroAtomico('v1', { ...visita, saldo: 99.99 }, [mov('m1', 100)], AHORA)).not.toThrow();
+      const r = { ...raw, lineas: [linea('a', 99.99)] };
+      expect(cobrarEnTicket(r, visto, [mov('m1', 100)], AHORA).error).toBeUndefined();
     });
   });
 
-  describe('armarDevolucionAtomica', () => {
-    it('egreso de caja + línea marcada + pagado menor, todo junto', () => {
-      const v = {
-        lineas: [linea('a', 300), linea('b', 200)],
-        pagado: 500,
-        saldo: 0,
-        estado: 'cerrada' as const,
-        cajaMovimientoIds: ['m1'],
-      };
-      const r = armarDevolucionAtomica('v1', v, ['b'], mov('e1', 200, 'egreso'), AHORA);
-      expect(r.updates['Katzen/Caja/Movimientos/e1']).toBeTruthy();
-      const lineas = r.updates['Katzen/Visitas/v1/lineas'] as VisitaLinea[];
-      expect(lineas.find((l) => l.id === 'b')?.fueDevuelto).toBeTrue();
-      expect(lineas.find((l) => l.id === 'a')?.fueDevuelto).toBeFalsy();
-      expect(r.updates['Katzen/Visitas/v1/pagado']).toBe(300);
-      expect(r.updates['Katzen/Visitas/v1/cajaMovimientoIds']).toEqual(['m1', 'e1']);
+  describe('devolverEnTicket (spec 132)', () => {
+    const raw = {
+      lineas: [linea('a', 300), linea('b', 200)],
+      pagado: 500,
+      estado: 'cerrada',
+      cajaMovimientoIds: ['m1'],
+    };
+
+    it('marca la línea, baja lo pagado y apunta el egreso al final', () => {
+      const t = devolverEnTicket(raw, ['b'], mov('e1', 200, 'egreso'), {}, AHORA).ticket!;
+      const lineas = t['lineas'] as VisitaLinea[];
+      expect(lineas.map((l) => !!l.fueDevuelto)).toEqual([false, true]);
+      expect(t['pagado']).toBe(300);
+      expect(t['cajaMovimientoIds']).toEqual(['m1', 'e1']);
+      expect((t['pendientesDeGuardar'] as any).caja.e1.tipo).toBe('egreso');
     });
 
-    it('no permite devolver en un ticket cancelado', () => {
-      const v = {
-        lineas: [linea('a', 300)],
-        pagado: 300,
-        saldo: 0,
-        estado: 'cancelada' as const,
-        cajaMovimientoIds: [],
-      };
-      expect(() => armarDevolucionAtomica('v1', v, ['a'], mov('e1', 300, 'egreso'), AHORA)).toThrowError(/cancelada/);
+    it('no devuelve dos veces la misma línea ni en un ticket borrado', () => {
+      const ya = { ...raw, lineas: [linea('a', 300), linea('b', 200, { fueDevuelto: true })] };
+      expect(devolverEnTicket(ya, ['b'], mov('e1', 200, 'egreso'), {}, AHORA).error).toBe(MENSAJE_YA_DEVUELTO);
+      const borrado = { ...raw, estado: 'cancelada' };
+      expect(devolverEnTicket(borrado, ['b'], mov('e1', 200, 'egreso'), {}, AHORA).error).toMatch(/se borró/);
+    });
+  });
+
+  describe('guardarEnTicket (spec 132)', () => {
+    const raw = { lineas: [linea('a', 300)], pagado: 300, estado: 'cerrada', cajaMovimientoIds: ['m1'] };
+
+    it('guardar desde una pantalla vieja no borra el cobro ni la devolución de otro equipo', () => {
+      const t = guardarEnTicket(raw, { lineas: [linea('a', 300)], notas: 'x' }, AHORA).ticket!;
+      expect(t).toEqual(jasmine.objectContaining({ pagado: 300, estado: 'cerrada', notas: 'x' }));
+      const devuelto = { ...raw, pagado: 0, lineas: [linea('a', 300, { fueDevuelto: true, devueltaEn: AHORA })] };
+      const l = guardarEnTicket(devuelto, { lineas: [linea('a', 300)] }, AHORA).ticket!['lineas'] as VisitaLinea[];
+      expect(l[0].fueDevuelto).toBeTrue();
+    });
+
+    it('no deja el ticket por debajo de lo ya pagado ni revive uno borrado', () => {
+      expect(guardarEnTicket(raw, { lineas: [linea('a', 50)] }, AHORA).error).toBe(MENSAJE_COBRO_DE_OTRO);
+      expect(guardarEnTicket({ ...raw, estado: 'cancelada' }, { lineas: [linea('a', 300)] }, AHORA).error).toMatch(
+        /se borró/
+      );
     });
   });
 

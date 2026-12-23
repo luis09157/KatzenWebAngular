@@ -200,7 +200,7 @@
                 type="button"
                 matTooltip="Más acciones"
                 [matMenuTriggerFor]="citaMenu"
-                (click)="menuContext = cita; $event.stopPropagation()"
+                (click)="abrirMenu(cita); $event.stopPropagation()"
               >
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -211,7 +211,7 @@
               class="show-mobile-only"
               matTooltip="Acciones"
               [matMenuTriggerFor]="citaMenu"
-              (click)="menuContext = cita; $event.stopPropagation()"
+              (click)="abrirMenu(cita); $event.stopPropagation()"
               (dblclick)="$event.stopPropagation()"
             >
               <mat-icon>more_vert</mat-icon>
@@ -268,7 +268,7 @@
             class="cita-card__mas"
             aria-label="Más acciones"
             [matMenuTriggerFor]="citaMenu"
-            (click)="menuContext = cita; $event.stopPropagation()"
+            (click)="abrirMenu(cita); $event.stopPropagation()"
           >
             <mat-icon>more_vert</mat-icon>
           </button>

@@ -200,7 +200,7 @@
                 matTooltip="Más acciones"
                 aria-label="Más acciones"
                 [matMenuTriggerFor]="historialMenu"
-                (click)="menuContext = historial; $event.stopPropagation()"
+                (click)="abrirMenu(historial); $event.stopPropagation()"
               >
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -211,7 +211,7 @@
               class="show-mobile-only"
               matTooltip="Acciones"
               [matMenuTriggerFor]="historialMenu"
-              (click)="menuContext = historial; $event.stopPropagation()"
+              (click)="abrirMenu(historial); $event.stopPropagation()"
               (dblclick)="$event.stopPropagation()"
             >
               <mat-icon>more_vert</mat-icon>
@@ -258,7 +258,7 @@
             class="hist-card__mas"
             aria-label="Más acciones"
             [matMenuTriggerFor]="historialMenu"
-            (click)="menuContext = historial; $event.stopPropagation()"
+            (click)="abrirMenu(historial); $event.stopPropagation()"
           >
             <mat-icon>more_vert</mat-icon>
           </button>

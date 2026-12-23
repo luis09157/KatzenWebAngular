@@ -4,11 +4,14 @@
  * Antes cada operación eran varios pasos sueltos (caja → ticket, o inventario → caja → ticket).
  * Si fallaba uno a la mitad quedaba dinero en caja con el ticket «por cobrar» (se podía cobrar
  * dos veces) o un servicio agregado se perdía porque otra persona guardó el ticket al mismo tiempo.
- * Aquí se arman las escrituras para que vayan juntas en una sola actualización de RTDB.
+ * Spec 132: además, con dos equipos a la vez solo uno gana. El cambio se hace con una transacción sobre
+ * el ticket, que deja apuntado lo que falta en caja e inventario; quien siga lo termina una sola vez.
  * Funciones puras: no tocan Firebase.
  */
+import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
+import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { CajaMovimiento } from '../finanzas/caja.models';
-import { marcarLineasDevueltas } from './pos-devolucion.util';
+import { lineasADevolver, marcarLineasDevueltas, montoDevolucion } from './pos-devolucion.util';
 import { sanitizeVisitaLineasForRtdb } from './visita-linea-rtdb.util';
 import { Visita, VisitaEstado, VisitaLinea } from './visitas.models';
 import { recalcularVisita, roundMoney } from './visitas.util';
@@ -22,98 +25,191 @@ export interface MovimientoArmado {
   row: CajaMovimiento;
 }
 
-type VisitaParaCobro = Pick<Visita, 'lineas' | 'pagado' | 'saldo' | 'estado' | 'cajaMovimientoIds'>;
+/** Regreso de producto apuntado en el ticket, aún sin aplicar al inventario (spec 132). */
+export interface EntradaPendiente {
+  productoId: string;
+  cantidad: number;
+  motivo: string;
+  observaciones: string;
+  visitaId: string;
+  usuario_responsable_id: string;
+  created_at: string;
+}
 
-export interface EscrituraTicket {
-  /** Rutas completas → valor, para `ref().update(updates)` en la raíz. */
-  updates: Record<string, unknown>;
+/**
+ * Spec 132 — lo que el ticket ya decidió y falta escribir en caja e inventario. Se guarda en la misma
+ * transacción del ticket, con ids reservados; terminarlo dos veces no duplica nada.
+ */
+export interface PendientesTicket {
+  caja?: Record<string, CajaMovimiento>;
+  entradas?: Record<string, EntradaPendiente>;
+}
+
+type TicketRaw = Record<string, unknown>;
+
+/** Resultado de aplicar un cambio al ticket tal como está en el servidor. */
+export type CambioTicket = { ticket: TicketRaw; error?: undefined } | { ticket?: undefined; error: string };
+
+/** Lo que este equipo vio al empezar a cobrar; si el servidor ya no coincide, otro equipo cobró. */
+export interface TicketVisto {
   pagado: number;
-  saldo: number;
-  estado: VisitaEstado;
-  movIds: string[];
+  movimientos: number;
 }
 
-function camposVisita(visitaId: string, valores: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(valores)) out[`${RUTA_VISITAS}/${visitaId}/${k}`] = v;
-  return out;
+export const MENSAJE_COBRO_DE_OTRO =
+  'Otro equipo acaba de mover el dinero de este ticket. Este cobro no se guardó: ciérralo y vuelve a abrirlo para ver cuánto falta.';
+export const MENSAJE_YA_DEVUELTO =
+  'Esta devolución ya se hizo en otro equipo. No se devolvió otra vez: cierra el ticket y vuelve a abrirlo.';
+export const MENSAJE_TICKET_BORRADO = 'Este ticket se borró en otro equipo. No se guardaron los cambios.';
+
+export function lineasDeTicket(raw: TicketRaw): VisitaLinea[] {
+  const l = raw['lineas'];
+  if (Array.isArray(l)) return (l as VisitaLinea[]).filter(Boolean);
+  return l && typeof l === 'object' ? Object.values(l as Record<string, VisitaLinea>).filter(Boolean) : [];
 }
 
-function idsConNuevos(previos: string[] | null | undefined, nuevos: string[]): string[] {
-  const ids = [...(previos || [])];
-  for (const id of nuevos) if (!ids.includes(id)) ids.push(id);
-  return ids;
+function idsCaja(raw: TicketRaw): string[] {
+  const ids = raw['cajaMovimientoIds'];
+  return Array.isArray(ids) ? (ids as string[]).filter(Boolean) : [];
 }
 
-/** Cobro: los ingresos de caja y el ticket (pagado, saldo, estado) en una sola escritura. */
-export function armarCobroAtomico(
-  visitaId: string,
-  visita: VisitaParaCobro,
+function apuntar(raw: TicketRaw, caja: MovimientoArmado[], entradas: Record<string, EntradaPendiente> = {}) {
+  const previos = (raw['pendientesDeGuardar'] || {}) as PendientesTicket;
+  return {
+    caja: { ...(previos.caja || {}), ...Object.fromEntries(caja.map((m) => [m.id, m.row])) },
+    entradas: { ...(previos.entradas || {}), ...entradas },
+  };
+}
+
+/** Cobro sobre el ticket del servidor. Los movimientos nuevos van al final: el primer pago sigue primero. */
+export function cobrarEnTicket(
+  raw: TicketRaw,
+  visto: TicketVisto,
   movimientos: MovimientoArmado[],
   ahoraIso: string
-): EscrituraTicket {
-  if (visita.estado === 'cancelada' || visita.estado === 'cerrada') {
-    throw new Error('La visita no admite más cobros');
-  }
-  const monto = roundMoney(movimientos.reduce((s, m) => s + (Number(m.row.monto) || 0), 0));
-  if (!movimientos.length || monto <= 0) throw new Error('El monto debe ser mayor a 0');
-  if (monto > roundMoney(Number(visita.saldo) || 0) + 0.01) {
-    throw new Error('El monto no puede superar el saldo pendiente');
-  }
-  const lineas = sanitizeVisitaLineasForRtdb(visita.lineas || []);
-  const calc = recalcularVisita({
+): CambioTicket {
+  const lineas = lineasDeTicket(raw);
+  const actual = recalcularVisita({
     lineas,
-    pagado: roundMoney((Number(visita.pagado) || 0) + monto),
-    estado: visita.estado,
+    pagado: Number(raw['pagado']) || 0,
+    estado: raw['estado'] as VisitaEstado | undefined,
   });
-  const movIds = idsConNuevos(
-    visita.cajaMovimientoIds,
-    movimientos.map((m) => m.id)
-  );
-  const updates: Record<string, unknown> = {};
-  for (const m of movimientos) updates[`${RUTA_MOVIMIENTOS_CAJA}/${m.id}`] = m.row;
-  Object.assign(
-    updates,
-    camposVisita(visitaId, {
+  const ids = idsCaja(raw);
+  if (raw['activo'] === false || actual.estado === 'cancelada') return { error: MENSAJE_TICKET_BORRADO };
+  if (roundMoney(visto.pagado) !== actual.pagado || visto.movimientos !== ids.length) {
+    return { error: MENSAJE_COBRO_DE_OTRO };
+  }
+  if (actual.estado === 'cerrada') return { error: 'La visita no admite más cobros' };
+  const monto = roundMoney(movimientos.reduce((s, m) => s + (Number(m.row.monto) || 0), 0));
+  if (!movimientos.length || monto <= 0) return { error: 'El monto debe ser mayor a 0' };
+  if (monto > actual.saldo + 0.01) return { error: 'El monto no puede superar el saldo pendiente' };
+  const calc = recalcularVisita({ lineas, pagado: roundMoney(actual.pagado + monto), estado: actual.estado });
+  return {
+    ticket: {
+      ...raw,
       pagado: calc.pagado,
       saldo: calc.saldo,
       total: calc.total,
       estado: calc.estado,
-      cajaMovimientoIds: movIds,
+      cajaMovimientoIds: [...ids, ...movimientos.map((m) => m.id)],
+      pendientesDeGuardar: apuntar(raw, movimientos),
       updated_at: ahoraIso,
-    })
-  );
-  return { updates, pagado: calc.pagado, saldo: calc.saldo, estado: calc.estado, movIds };
+    },
+  };
 }
 
-/** Devolución: el egreso de caja y las líneas marcadas como devueltas en una sola escritura. */
-export function armarDevolucionAtomica(
-  visitaId: string,
-  visita: VisitaParaCobro,
+/** Devolución sobre el ticket del servidor: solo si TODAS las líneas siguen sin devolverse. */
+export function devolverEnTicket(
+  raw: TicketRaw,
   lineaIds: string[],
   egreso: MovimientoArmado,
+  entradas: Record<string, EntradaPendiente>,
   ahoraIso: string
-): EscrituraTicket {
-  if (visita.estado === 'cancelada') throw new Error('La visita cancelada no admite devoluciones');
+): CambioTicket {
+  if (raw['activo'] === false || raw['estado'] === 'cancelada') return { error: MENSAJE_TICKET_BORRADO };
+  const previas = lineasDeTicket(raw);
+  const sel = lineasADevolver(previas, lineaIds);
   const monto = roundMoney(Number(egreso.row.monto) || 0);
-  const lineas = sanitizeVisitaLineasForRtdb(marcarLineasDevueltas(visita.lineas || [], lineaIds, ahoraIso));
-  const pagado = roundMoney(Math.max(0, (Number(visita.pagado) || 0) - monto));
-  const calc = recalcularVisita({ lineas, pagado, estado: visita.estado });
-  const movIds = idsConNuevos(visita.cajaMovimientoIds, [egreso.id]);
-  const updates: Record<string, unknown> = { [`${RUTA_MOVIMIENTOS_CAJA}/${egreso.id}`]: egreso.row };
-  Object.assign(
-    updates,
-    camposVisita(visitaId, {
+  if (!sel.length || sel.length !== new Set(lineaIds).size || montoDevolucion(sel) !== monto) {
+    return { error: MENSAJE_YA_DEVUELTO };
+  }
+  const lineas = sanitizeVisitaLineasForRtdb(marcarLineasDevueltas(previas, lineaIds, ahoraIso));
+  const pagado = roundMoney(Math.max(0, (Number(raw['pagado']) || 0) - monto));
+  const calc = recalcularVisita({ lineas, pagado, estado: raw['estado'] as VisitaEstado | undefined });
+  return {
+    ticket: {
+      ...raw,
       lineas,
       pagado: calc.pagado,
       saldo: calc.saldo,
       total: calc.total,
       estado: calc.estado,
-      cajaMovimientoIds: movIds,
+      cajaMovimientoIds: [...idsCaja(raw), egreso.id],
+      pendientesDeGuardar: apuntar(raw, [egreso], entradas),
       updated_at: ahoraIso,
+    },
+  };
+}
+
+/**
+ * Guardar el ticket desde una pantalla sin pisar lo que otro equipo cobró o devolvió mientras tanto
+ * (antes se leía `pagado`, y se reescribía: un cobro hecho en medio se borraba y se podía repetir).
+ */
+export function guardarEnTicket(raw: TicketRaw, patch: Partial<Visita>, ahoraIso: string): CambioTicket {
+  const previas = lineasDeTicket(raw);
+  const pagadoActual = roundMoney(Number(raw['pagado']) || 0);
+  if (patch.lineas != null && patch.estado == null && raw['estado'] === 'cancelada') {
+    return { error: MENSAJE_TICKET_BORRADO };
+  }
+  const devueltas = new Map(previas.filter((l) => l.fueDevuelto).map((l) => [l.id, l]));
+  const lineas = sanitizeVisitaLineasForRtdb(
+    (patch.lineas ?? previas).map((l) => {
+      const d = devueltas.get(l.id);
+      return d && !l.fueDevuelto ? { ...l, fueDevuelto: true, devueltaEn: d.devueltaEn } : l;
     })
   );
-  return { updates, pagado: calc.pagado, saldo: calc.saldo, estado: calc.estado, movIds };
+  const pagado = patch.pagado != null ? patch.pagado : pagadoActual;
+  const calc = recalcularVisita({ lineas, pagado, estado: patch.estado ?? (raw['estado'] as VisitaEstado) });
+  if (patch.lineas != null && patch.pagado == null && calc.total + 0.01 < pagadoActual) {
+    return { error: MENSAJE_COBRO_DE_OTRO };
+  }
+  return {
+    ticket: {
+      ...raw,
+      ...omitUndefinedRtdb({
+        ...patch,
+        ...(patch.fecha != null ? { fecha: normalizeFechaIso(patch.fecha) || patch.fecha } : {}),
+      } as Record<string, unknown>),
+      lineas,
+      total: calc.total,
+      pagado: calc.pagado,
+      saldo: calc.saldo,
+      estado: patch.estado === 'cancelada' ? 'cancelada' : calc.estado,
+      updated_at: ahoraIso,
+    },
+  };
+}
+
+/** Nodos de origen (baño, cita, pensión, vacuna, consulta) que una línea manda a cobrar. */
+export function rutasDeOrigen(linea: VisitaLinea): string[] {
+  const r: string[] = [];
+  if (linea.banioId) r.push(`Katzen/Banios/${linea.banioId}`);
+  if (linea.citaId) r.push(`Katzen/Citas/${linea.citaId}`);
+  if (linea.pensionId) r.push(`Katzen/Pension/Estancias/${linea.pensionId}`);
+  if (linea.vacunaId) r.push(`Katzen/Vacunas/${linea.vacunaId}`);
+  if (linea.historialId) r.push(`Katzen/Historiales_Clinicos/${linea.historialId}`);
+  return r;
+}
+
+export function origenTieneCobro(o: Record<string, unknown>): boolean {
+  return !!(o['cajaMovimientoId'] || o['cobradaEnVisitaId'] || o['pagado'] === true || o['cobrada'] === true);
+}
+
+/** Transacción sobre el origen: lo suelta solo si seguía ligado a ESE ticket y no tiene cobro. */
+export function soltarOrigen(raw: TicketRaw | null, visitaId: string, ahoraIso: string): TicketRaw | null | undefined {
+  if (!raw) return raw;
+  if (raw['visitaId'] !== visitaId || origenTieneCobro(raw)) return undefined;
+  return { ...raw, visitaId: null, updated_at: ahoraIso };
 }
 
 /**
@@ -127,12 +223,7 @@ export function agregarLineaAlTicket(
   ahoraIso: string
 ): Record<string, unknown> | null {
   if (!raw) return raw;
-  const previas = Array.isArray(raw['lineas'])
-    ? (raw['lineas'] as VisitaLinea[])
-    : raw['lineas'] && typeof raw['lineas'] === 'object'
-      ? (Object.values(raw['lineas'] as Record<string, VisitaLinea>) as VisitaLinea[])
-      : [];
-  const lineas = sanitizeVisitaLineasForRtdb([...previas.filter(Boolean), linea]);
+  const lineas = sanitizeVisitaLineasForRtdb([...lineasDeTicket(raw), linea]);
   const estadoPrevio = raw['estado'] as VisitaEstado | undefined;
   const calc = recalcularVisita({ lineas, pagado: Number(raw['pagado']) || 0, estado: estadoPrevio });
   return {

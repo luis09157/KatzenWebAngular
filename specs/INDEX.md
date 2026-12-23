@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **125** specs · `done`: 87 · `in_progress`: 17 · `sin`: 13 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **126** specs · `done`: 87 · `in_progress`: 17 · `sin`: 14 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -133,3 +133,4 @@ Total: **125** specs · `done`: 87 · `in_progress`: 17 · `sin`: 13 · `impleme
 | 125 | [lecturas-ligeras](125-lecturas-ligeras/spec.md) | Spec 125 — Guardar sin bajar toda la historia y consola limpia en producción | sin Estado |
 | 126 | [indice-expediente](126-indice-expediente/spec.md) | Spec 126 — Índice de expediente en Mascota | sin Estado |
 | 127 | [editar-sin-perder-y-ticket-sin-fugas](127-editar-sin-perder-y-ticket-sin-fugas/spec.md) | Spec 127 — Editar sin perder datos, inventario completo y un solo ticket | sin Estado |
+| 132 | [cobro-dos-equipos-y-ticket-borrado](132-cobro-dos-equipos-y-ticket-borrado/spec.md) | Spec 132 — Cobro con dos equipos, ticket borrado y folio con tickets viejos | sin Estado |

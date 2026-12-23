@@ -346,7 +346,7 @@
                 matTooltip="Más acciones"
                 aria-label="Más acciones"
                 [matMenuTriggerFor]="banioMenu"
-                (click)="menuContext = banio; $event.stopPropagation()"
+                (click)="abrirMenu(banio); $event.stopPropagation()"
               >
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -357,7 +357,7 @@
               class="show-mobile-only"
               matTooltip="Acciones"
               [matMenuTriggerFor]="banioMenu"
-              (click)="menuContext = banio; $event.stopPropagation()"
+              (click)="abrirMenu(banio); $event.stopPropagation()"
               (dblclick)="$event.stopPropagation()"
             >
               <mat-icon>more_vert</mat-icon>
@@ -418,7 +418,7 @@
             class="banio-card__mas"
             aria-label="Más acciones"
             [matMenuTriggerFor]="banioMenu"
-            (click)="menuContext = banio; $event.stopPropagation()"
+            (click)="abrirMenu(banio); $event.stopPropagation()"
           >
             <mat-icon>more_vert</mat-icon>
           </button>

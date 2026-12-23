@@ -205,12 +205,16 @@ describe('Devolución de ticket con producto (spec 127)', () => {
     expect(db.leer('Katzen/Caja/Movimientos/caja-1/monto')).toBe(100);
   });
 
-  it('si el inventario no se puede guardar, tampoco queda el egreso ni la línea devuelta', async () => {
-    const { db, stock, service } = preparar(cobrado(), SALIDA_P1);
+  it('si el inventario falla a la mitad queda apuntado y se termina una sola vez (spec 132)', async () => {
+    const { db, stock, entradas, service } = preparar(cobrado(), SALIDA_P1);
     db.fallarAlEscribir = /Inventario\/Movimientos/;
-    await expectAsync(service.devolverLineas('v1', ['l1'])).toBeRejected();
-    expect(stock('p1')).toBe(8);
-    expect(db.leer('Katzen/Caja/Movimientos')).toBeNull();
-    expect(db.leer('Katzen/Visitas/v1/lineas')[0].fueDevuelto).toBeUndefined();
+    await service.devolverLineas('v1', ['l1']);
+    expect(db.leer('Katzen/Caja/Movimientos/caja-1/monto')).toBe(100);
+    db.fallarAlEscribir = null;
+    await service.terminarPendientes('v1');
+    await service.terminarPendientes('v1');
+    expect(stock('p1')).toBe(10);
+    expect(entradas().length).toBe(1);
+    expect(db.leer('Katzen/Visitas/v1/pendientesDeGuardar')).toBeNull();
   });
 });

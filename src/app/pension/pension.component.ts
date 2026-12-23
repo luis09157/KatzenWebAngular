@@ -140,6 +140,12 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     private visitasService: VisitasService
   ) {}
 
+  /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
+  abrirMenu(fila: PensionEstancia): void {
+    this.menuContext = fila;
+    void this.visitasService.olvidarTicketBorrado(fila);
+  }
+
   ngOnInit(): void {
     this.cargar();
   }

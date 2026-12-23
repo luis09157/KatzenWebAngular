@@ -38,7 +38,7 @@ export class RtdbMemoria {
 
   leer(ruta: string): any {
     const v = this.partes(ruta).reduce((n: any, k) => (n == null ? null : n[k]), this.datos);
-    return v == null ? null : JSON.parse(JSON.stringify(v));
+    return v == null ? null : limpiar(JSON.parse(JSON.stringify(v)));
   }
 
   private partes(ruta: string): string[] {
@@ -65,17 +65,25 @@ export class RtdbMemoria {
     return { key, val: () => valor, exists: () => valor != null };
   }
 
-  private referencia(ruta: string, filtro?: { campo: string; valor?: unknown }): any {
+  private referencia(ruta: string, filtro?: { campo: string; valor?: unknown; desde?: string; hasta?: string }): any {
     const leer = () => {
       const val = this.leer(ruta);
-      if (!filtro || filtro.valor === undefined || !val) return val;
-      const filas = Object.entries(val).filter(([, r]: any) => r?.[filtro.campo] === filtro.valor);
+      if (!filtro || !val) return val;
+      const { campo, valor, desde, hasta } = filtro;
+      if (valor === undefined && desde === undefined && hasta === undefined) return val;
+      const filas = Object.entries(val).filter(([, r]: any) => {
+        const x = r?.[campo];
+        if (valor !== undefined) return x === valor;
+        return typeof x === 'string' && (desde === undefined || x >= desde) && (hasta === undefined || x <= hasta);
+      });
       return filas.length ? Object.fromEntries(filas) : null;
     };
     return {
       leer,
       orderByChild: (campo: string) => this.referencia(ruta, { campo }),
       equalTo: (valor: unknown) => this.referencia(ruta, { campo: filtro?.campo || '', valor }),
+      startAt: (desde: string) => this.referencia(ruta, { ...filtro, campo: filtro?.campo || '', desde }),
+      endAt: (hasta: string) => this.referencia(ruta, { ...filtro, campo: filtro?.campo || '', hasta }),
       once: async () => this.foto(leer()),
       set: async (v: unknown) => this.escribir([[ruta, v]]),
       update: async (v: Nodo) => this.escribir(Object.entries(v).map(([k, x]) => [`${ruta}/${k}`, x])),

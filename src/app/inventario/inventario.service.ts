@@ -19,6 +19,7 @@ import { staffRoleIsVeterinarioOperativo } from '../core/config/staff-role.confi
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
 import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
 import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
+import type { EntradaPendiente } from '../visitas/ticket-atomico.util';
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
 
 import { alertaSigueVigente, requiereAlertaReorden, requiereAlertaStockBajo } from './inventario-alertas.util';
@@ -415,6 +416,47 @@ export class InventarioService {
     }
     if (Object.keys(updates).length) await this.db.database.ref().update(updates);
     return noEncontrados;
+  }
+
+  /**
+   * Spec 132 — regresa producto de una devolución UNA sola vez, aunque la terminen dos equipos o se
+   * reintente: el producto recuerda los últimos regresos aplicados (`regresosAplicados`).
+   * `false` si el producto ya no existe.
+   */
+  async aplicarEntradaUnaVez(movimientoId: string, e: EntradaPendiente): Promise<boolean> {
+    const cantidad = Number(e.cantidad) || 0;
+    const tx = await this.db.database.ref(`${this.productosPath}/${e.productoId}`).transaction((p) => {
+      if (!p) return p;
+      const previos = (p.regresosAplicados || {}) as Record<string, boolean>;
+      if (previos[movimientoId]) return undefined;
+      const ultimos = Object.keys(previos).sort().slice(-19);
+      return {
+        ...p,
+        stock_actual: (Number(p.stock_actual) || 0) + cantidad,
+        regresosAplicados: Object.fromEntries([...ultimos, movimientoId].map((k) => [k, true])),
+      };
+    });
+    if (!tx.snapshot.exists()) return false;
+    const nueva = Number(tx.snapshot.val().stock_actual) || 0;
+    const movimiento = omitUndefinedRtdb({
+      id: movimientoId,
+      tipo: 'entrada',
+      producto_id: e.productoId,
+      cantidad,
+      costo_unitario: 0,
+      costo_total: 0,
+      motivo: e.motivo,
+      observaciones: e.observaciones,
+      visitaId: e.visitaId,
+      usuario_responsable_id: e.usuario_responsable_id,
+      cantidad_anterior: nueva - cantidad,
+      cantidad_nueva: nueva,
+      created_at: e.created_at,
+    });
+    await this.db.database
+      .ref(`${this.movimientosPath}/${movimientoId}`)
+      .transaction((actual) => (actual ? undefined : movimiento));
+    return true;
   }
 
   async vincularMovimientoACaja(movimientoId: string, cajaMovimientoId: string): Promise<void> {

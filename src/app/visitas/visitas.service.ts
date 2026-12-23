@@ -2,7 +2,7 @@ import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, firstValueFrom } from 'rxjs';
-import { map, take } from 'rxjs/operators';
+import { map, take, tap } from 'rxjs/operators';
 import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
 import { CurrentStaffService } from '../core/services/current-staff.service';
@@ -26,17 +26,26 @@ import { esClienteMostrador } from './visita-mostrador.util';
 import {
   folioTicketDesdeNumero,
   maxFolioDelDia,
+  prefijosFechaGuardada,
   siguienteContadorFolio,
   ymdDesdeFechaIso,
 } from './folio-ticket-visita.util';
 import {
   agregarLineaAlTicket,
   apartarTicketDelDia,
-  armarCobroAtomico,
-  armarDevolucionAtomica,
+  CambioTicket,
+  cobrarEnTicket,
+  devolverEnTicket,
+  EntradaPendiente,
   errorTicketGuardado,
+  guardarEnTicket,
+  lineasDeTicket,
+  origenTieneCobro,
   RUTA_FOLIOS_TICKET,
+  RUTA_MOVIMIENTOS_CAJA,
   RUTA_TICKET_DEL_DIA,
+  rutasDeOrigen,
+  soltarOrigen,
 } from './ticket-atomico.util';
 
 @Injectable({ providedIn: 'root' })
@@ -56,6 +65,11 @@ export class VisitasService {
       .list<Visita>(this.path)
       .snapshotChanges()
       .pipe(
+        tap((changes) => {
+          for (const c of changes) {
+            if ((c.payload.val() as Visita | null)?.pendientesDeGuardar) this.programarTerminar(c.payload.key!);
+          }
+        }),
         map((changes) =>
           changes
             .map((c) => this.normalize(c.payload.key!, c.payload.val() as Visita))
@@ -140,53 +154,26 @@ export class VisitasService {
   }
 
   async actualizarVisita(id: string, patch: Partial<Visita>): Promise<void> {
-    const current = await this.getVisita(id);
-    if (!current) throw new Error('Visita no encontrada');
-
-    const mergedLineas = sanitizeVisitaLineasForRtdb(patch.lineas != null ? patch.lineas : current.lineas);
-    const mergedPagado = patch.pagado != null ? patch.pagado : current.pagado;
-    const calc = recalcularVisita({
-      lineas: mergedLineas,
-      pagado: mergedPagado,
-      estado: patch.estado ?? current.estado,
+    // Spec 132: sobre el ticket del servidor, para no pisar un cobro o devolución de otro equipo.
+    let clientePrevio = '';
+    const guardada = await this.cambiarTicket(id, (raw) => {
+      clientePrevio = String(raw['cliente_id'] || '');
+      return guardarEnTicket(raw, patch, new Date().toISOString());
     });
-
-    const nuevoEstado = patch.estado === 'cancelada' ? 'cancelada' : calc.estado;
-    await this.db.object(`${this.path}/${id}`).update(
-      omitUndefinedRtdb({
-        ...patch,
-        ...(patch.fecha != null ? { fecha: normalizeFechaIso(patch.fecha) || patch.fecha } : {}),
-        lineas: mergedLineas,
-        total: calc.total,
-        pagado: calc.pagado,
-        saldo: calc.saldo,
-        estado: nuevoEstado,
-        updated_at: new Date().toISOString(),
-      } as Record<string, unknown>)
-    );
 
     // Spec 123: el ticket ya se guardó; un fallo posterior no debe deshacer el inventario.
     try {
       if (patch.lineas != null) {
-        await this.vincularOrigenesDesdeLineas(id, mergedLineas);
+        await this.vincularOrigenesDesdeLineas(id, guardada.lineas);
       }
 
-      if (nuevoEstado === 'cerrada') {
-        await this.propagarCobroServiciosOrigen({
-          ...current,
-          ...patch,
-          id,
-          lineas: mergedLineas,
-          estado: nuevoEstado,
-          pagado: calc.pagado,
-          saldo: calc.saldo,
-          total: calc.total,
-        });
+      if (guardada.estado === 'cerrada') {
+        await this.propagarCobroServiciosOrigen(guardada);
       }
 
-      await this.syncSaldoCliente(patch.cliente_id != null ? String(patch.cliente_id) : current.cliente_id);
-      if (patch.cliente_id != null && patch.cliente_id !== current.cliente_id) {
-        await this.syncSaldoCliente(current.cliente_id);
+      await this.syncSaldoCliente(guardada.cliente_id);
+      if (clientePrevio !== guardada.cliente_id) {
+        await this.syncSaldoCliente(clientePrevio);
       }
     } catch (e) {
       throw errorTicketGuardado(e);
@@ -203,28 +190,12 @@ export class VisitasService {
    * una de las dos líneas se perdía (servicio sin cobrar).
    */
   async agregarLinea(id: string, linea: Omit<VisitaLinea, 'id'> & { id?: string }): Promise<void> {
+    // Se copia la línea completa: así viajan campos que este código no conoce (p. ej. descuentos).
     const next = sanitizeVisitaLineaForRtdb({
+      ...linea,
       id: linea.id || nuevaLineaId(),
       descripcion: String(linea.descripcion || '').trim(),
       monto: roundMoney(linea.monto),
-      categoria: linea.categoria,
-      citaId: linea.citaId,
-      banioId: linea.banioId,
-      vacunaId: linea.vacunaId,
-      productoId: linea.productoId,
-      cantidad: linea.cantidad,
-      pensionId: linea.pensionId,
-      historialId: linea.historialId,
-      movimientoInventarioId: linea.movimientoInventarioId,
-      servicioClinicaId: linea.servicioClinicaId,
-      costo: linea.costo,
-      precio_venta: linea.precio_venta,
-      iva: linea.iva,
-      ganancia: linea.ganancia,
-      aplicaIva: linea.aplicaIva,
-      tasaIva: linea.tasaIva,
-      domicilio: linea.domicilio,
-      domicilioDe: linea.domicilioDe,
     });
     const res = await this.db.database
       .ref(`${this.path}/${id}`)
@@ -470,9 +441,8 @@ export class VisitasService {
   }
 
   /**
-   * Spec 123 — cobro «todo o nada»: los ingresos de caja y el ticket (pagado, saldo, estado)
-   * se guardan en UNA sola escritura. Antes eran pasos sueltos y un fallo a la mitad dejaba el
-   * dinero en caja con el ticket «por cobrar» (se podía cobrar dos veces).
+   * Spec 123 — cobro «todo o nada». Spec 132: transacción sobre el ticket, así dos equipos no cobran
+   * lo mismo; en ella quedan apuntados los ingresos de caja y `terminarPendientes` los escribe.
    * Lo que sigue al cobro (turno, servicios cobrados, saldo del cliente) nunca hace fallar el cobro.
    */
   async registrarCobro(
@@ -485,26 +455,18 @@ export class VisitasService {
     for (const m of movimientos.filter((x) => (Number(x.monto) || 0) > 0)) {
       armados.push(await this.cajaService.armarMovimiento({ ...m, visitaId }));
     }
-    const r = armarCobroAtomico(visitaId, visita, armados, new Date().toISOString());
-    await this.db.database.ref().update(r.updates);
-
-    for (const a of armados) {
-      try {
-        await this.cajaService.asegurarTurnoDelDia(a.row.fecha);
-      } catch (e) {
-        console.error('Turno de caja no se pudo abrir (el cobro sí quedó):', e);
-      }
-    }
+    const visto = { pagado: visita.pagado, movimientos: (visita.cajaMovimientoIds || []).length };
+    const cobrada = await this.cambiarTicket(visitaId, (raw) =>
+      cobrarEnTicket(raw, visto, armados, new Date().toISOString())
+    );
+    // Desde aquí el cobro YA quedó en el ticket: nada de lo que sigue debe hacer creer que falló.
     try {
-      if (r.estado === 'cerrada') {
-        const v = await this.getVisita(visitaId);
-        if (v) await this.propagarCobroServiciosOrigen(v);
-      }
-      await this.syncSaldoCliente(visita.cliente_id);
+      await this.terminarPendientes(visitaId);
     } catch (e) {
-      console.error('Cobro registrado; falló un paso posterior:', e);
+      console.error('Cobro registrado; falta terminar de guardarlo:', e);
+      this.programarTerminar(visitaId);
     }
-    return { movIds: r.movIds, pagado: r.pagado };
+    return { movIds: cobrada.cajaMovimientoIds || [], pagado: cobrada.pagado };
   }
 
   /** Spec 071 — folio KV-YYYYMMDD-NNN al primer cobro. */
@@ -518,8 +480,15 @@ export class VisitasService {
     if (!ymd) return '';
     // Spec 124: contador del día en transacción (antes se bajaban TODOS los tickets y dos cobros
     // simultáneos podían sacar el mismo folio). La semilla son los folios que ya existían ese día.
-    const delDia = await this.db.database.ref(this.path).orderByChild('fecha').equalTo(fecha).once('value');
-    const folios = Object.values((delDia.val() || {}) as Record<string, { folio?: string }>).map((v) => v?.folio);
+    // Spec 132: también los tickets viejos guardados como «23/12/2026» (sacaban un folio repetido).
+    const delDia = await Promise.all(
+      prefijosFechaGuardada(fecha).map((p) =>
+        this.db.database.ref(this.path).orderByChild('fecha').startAt(p).endAt(`${p}\uf8ff`).once('value')
+      )
+    );
+    const folios = delDia.flatMap((s) =>
+      Object.values((s.val() || {}) as Record<string, { folio?: string }>).map((v) => v?.folio)
+    );
     const semilla = maxFolioDelDia(ymd, folios);
     const tx = await this.db.database
       .ref(`${RUTA_FOLIOS_TICKET}/${ymd}`)
@@ -536,8 +505,9 @@ export class VisitasService {
 
   /**
    * Spec 064 — devolución: egreso de caja + marca de línea + reintegro de stock.
-   * Spec 123 y 127: el egreso, la marca y las existencias van en UNA escritura; si falla, no queda nada
-   * a medias y se puede reintentar. Solo se avisa si un producto ya no existe en el inventario.
+   * Spec 132: transacción sobre el ticket (dos equipos no devuelven lo mismo); el egreso y las
+   * existencias quedan apuntados ahí y se escriben una sola vez, aunque se cierre el navegador.
+   * Solo se avisa si un producto ya no existe en el inventario.
    */
   async devolverLineas(visitaId: string, lineaIds: string[], metodoPago: CajaMetodoPago = 'efectivo'): Promise<void> {
     const visita = await this.getVisita(visitaId);
@@ -564,27 +534,27 @@ export class VisitasService {
       categoria: 'otro',
       notas: `Líneas: ${sel.map((l) => l.descripcion).join(', ')}`,
     });
-    const r = armarDevolucionAtomica(
-      visitaId,
-      visita,
-      sel.map((l) => l.id),
-      egreso,
-      new Date().toISOString()
-    );
-    // Spec 127: caja, ticket y existencias en una sola escritura (antes el inventario iba aparte).
-    const noEncontrados = await this.inventario.regresarAlInventario(
-      productos,
-      { motivo: 'Devolución de venta', observaciones: `Visita ${visitaId}`, visitaId },
-      r.updates
-    );
+    const ahora = new Date().toISOString();
+    const usuario = await this.currentStaff.getStaffId();
+    const entradas: Record<string, EntradaPendiente> = {};
+    for (const p of productos) {
+      entradas[this.db.createPushId()!] = {
+        ...p,
+        motivo: 'Devolución de venta',
+        observaciones: `Visita ${visitaId}`,
+        visitaId,
+        usuario_responsable_id: usuario || 'system',
+        created_at: ahora,
+      };
+    }
+    const ids = sel.map((l) => l.id);
+    await this.cambiarTicket(visitaId, (raw) => devolverEnTicket(raw, ids, egreso, entradas, ahora));
+    let noEncontrados: string[] = [];
     try {
-      if (r.estado === 'cerrada') {
-        const v = await this.getVisita(visitaId);
-        if (v) await this.propagarCobroServiciosOrigen(v);
-      }
-      await this.syncSaldoCliente(visita.cliente_id);
+      noEncontrados = await this.terminarPendientes(visitaId);
     } catch (e) {
-      console.error('Devolución registrada; falló un paso posterior:', e);
+      console.error('Devolución registrada; falta terminar de guardarla:', e);
+      this.programarTerminar(visitaId);
     }
     if (noEncontrados.length) {
       throw new Error(
@@ -611,7 +581,12 @@ export class VisitasService {
       return { ...raw, activo: false, estado: 'cancelada', saldo: 0, updated_at: new Date().toISOString() };
     });
     if (conCobros) throw new Error('Este ticket ya tiene cobros. Usa Devolver en cada línea antes de borrarlo.');
-    if (!tx.committed || !tx.snapshot.exists()) return;
+    if (!tx.snapshot.exists()) return;
+    if (!tx.committed) {
+      // Ya estaba borrado: no se repite el inventario, pero sí se suelta lo que siguiera ligado.
+      await this.soltarOrigenes(id, lineasDeTicket(tx.snapshot.val()));
+      return;
+    }
 
     const cancelada = this.normalize(id, tx.snapshot.val() as Visita);
     let noEncontrados: string[] = [];
@@ -635,12 +610,109 @@ export class VisitasService {
       });
       throw error;
     }
+    await this.soltarOrigenes(id, cancelada.lineas);
     await this.syncSaldoCliente(cancelada.cliente_id);
     if (noEncontrados.length) {
       throw new Error(
         `El ticket se borró, pero no se pudo regresar al inventario: ${this.nombresDeProductos(cancelada.lineas, noEncontrados)}. Ajústalo a mano en Inventario.`
       );
     }
+  }
+
+  /**
+   * Spec 132 — la consulta, baño, cita, vacuna o pensión del ticket borrado puede volver a cobrarse.
+   * Se puede repetir. Si algo falla, el menú del servicio lo resuelve con `olvidarTicketBorrado`.
+   */
+  private async soltarOrigenes(visitaId: string, lineas: VisitaLinea[]): Promise<void> {
+    for (const ruta of new Set((lineas || []).flatMap(rutasDeOrigen))) {
+      try {
+        await this.db.database.ref(ruta).transaction((raw) => soltarOrigen(raw, visitaId, new Date().toISOString()));
+      } catch (e) {
+        console.error('Ticket borrado; no se pudo soltar el servicio ligado:', e);
+      }
+    }
+  }
+
+  /**
+   * Spec 132 — si la fila sigue ligada a un ticket que ya se borró (y no tiene cobro), le quita la liga
+   * SOLO en pantalla para que se pueda mandar a cobrar; al hacerlo se guarda la liga con el ticket nuevo.
+   */
+  async olvidarTicketBorrado(fila: object | null | undefined): Promise<void> {
+    const r = fila as Record<string, unknown> | null | undefined;
+    const visitaId = String(r?.['visitaId'] || '');
+    if (!r || !visitaId || origenTieneCobro(r)) return;
+    try {
+      const t = (await this.db.database.ref(`${this.path}/${visitaId}`).once('value')).val();
+      const borrado = !t || t.activo === false || t.estado === 'cancelada';
+      if (borrado && r['visitaId'] === visitaId) delete r['visitaId'];
+    } catch (e) {
+      console.error('No se pudo revisar el ticket ligado:', e);
+    }
+  }
+
+  /** Cambia el ticket con una transacción; si no procede, lanza el motivo y no se escribe nada. */
+  private async cambiarTicket(id: string, cambio: (raw: Record<string, unknown>) => CambioTicket): Promise<Visita> {
+    let error: string | null = null;
+    const tx = await this.db.database.ref(`${this.path}/${id}`).transaction((raw) => {
+      error = null;
+      if (!raw) return raw; // aún sin copia local: Firebase reintenta con el dato del servidor
+      const r = cambio(raw);
+      if (r.error !== undefined) {
+        error = r.error;
+        return undefined;
+      }
+      return r.ticket;
+    });
+    if (error) throw new Error(error);
+    if (!tx.committed || !tx.snapshot.exists()) throw new Error('Visita no encontrada');
+    return this.normalize(id, tx.snapshot.val() as Visita);
+  }
+
+  /**
+   * Spec 132 — escribe en caja e inventario lo que el ticket dejó apuntado. Lo puede llamar cualquier
+   * equipo, las veces que sea: cada movimiento tiene su id reservado y solo se crea si no existe.
+   * Devuelve los productos que ya no existen en el inventario.
+   */
+  async terminarPendientes(visitaId: string): Promise<string[]> {
+    const raw = (await this.db.database.ref(`${this.path}/${visitaId}`).once('value')).val() as Visita | null;
+    if (!raw) return [];
+    const base = `${this.path}/${visitaId}/pendientesDeGuardar`;
+    const noEncontrados: string[] = [];
+    for (const [id, row] of Object.entries(raw.pendientesDeGuardar?.caja || {})) {
+      await this.db.database.ref(`${RUTA_MOVIMIENTOS_CAJA}/${id}`).transaction((actual) => (actual ? undefined : row));
+      await this.db.database.ref(`${base}/caja/${id}`).set(null);
+      if (row.tipo !== 'ingreso') continue;
+      try {
+        await this.cajaService.asegurarTurnoDelDia(row.fecha);
+      } catch (e) {
+        console.error('Turno de caja no se pudo abrir (el cobro sí quedó):', e);
+      }
+    }
+    for (const [id, e] of Object.entries(raw.pendientesDeGuardar?.entradas || {})) {
+      if (!(await this.inventario.aplicarEntradaUnaVez(id, e))) noEncontrados.push(e.productoId);
+      await this.db.database.ref(`${base}/entradas/${id}`).set(null);
+    }
+    try {
+      const v = this.normalize(visitaId, raw);
+      if (v.estado === 'cerrada') await this.propagarCobroServiciosOrigen(v);
+      await this.syncSaldoCliente(v.cliente_id);
+    } catch (e) {
+      console.error('Ticket guardado; falló un paso posterior:', e);
+    }
+    return noEncontrados;
+  }
+
+  private readonly porTerminar = new Set<string>();
+
+  /** Termina en un rato lo que quedó a medias (navegador cerrado, internet caído). */
+  private programarTerminar(visitaId: string): void {
+    if (this.porTerminar.has(visitaId)) return;
+    this.porTerminar.add(visitaId);
+    setTimeout(() => {
+      this.terminarPendientes(visitaId)
+        .catch((e) => console.error('No se pudo terminar el ticket pendiente:', e))
+        .finally(() => this.porTerminar.delete(visitaId));
+    }, 15000);
   }
 
   /** Spec 127 — lo que estas líneas descontaron del inventario, sumado por producto (kits = componentes). */

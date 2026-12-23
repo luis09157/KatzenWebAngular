@@ -54,3 +54,14 @@ export function siguienteContadorFolio(actual: unknown, semilla: number): number
 export function folioVisibleTicket(folio: string | null | undefined): string {
   return String(folio || '').trim();
 }
+
+/**
+ * Spec 132 — formas en que un ticket pudo guardar ese día: `2026-12-23` y, los viejos, `23/12/2026`
+ * (con o sin ceros). Sirven de prefijo para buscar por `fecha`.
+ */
+export function prefijosFechaGuardada(fechaIso: string): string[] {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(fechaIso || ''));
+  if (!m) return [];
+  const [, y, mes, d] = m;
+  return [...new Set([`${y}-${mes}-${d}`, `${d}/${mes}/${y}`, `${Number(d)}/${Number(mes)}/${y}`])];
+}

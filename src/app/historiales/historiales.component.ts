@@ -121,6 +121,12 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
     private authProfileService: AuthProfileService
   ) {}
 
+  /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
+  abrirMenu(fila: any): void {
+    this.menuContext = fila;
+    void this.visitasService.olvidarTicketBorrado(fila);
+  }
+
   ngOnInit(): void {
     this.loading = true;
     this.authProfileService.getAccessibleModules().then((modules) => {

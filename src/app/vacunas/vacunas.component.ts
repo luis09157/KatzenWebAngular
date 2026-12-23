@@ -110,6 +110,12 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
     private visitasService: VisitasService
   ) {}
 
+  /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
+  abrirMenu(fila: any): void {
+    this.menuContext = fila;
+    void this.visitasService.olvidarTicketBorrado(fila);
+  }
+
   ngOnInit(): void {
     this.pacientesService
       .getPacientes()

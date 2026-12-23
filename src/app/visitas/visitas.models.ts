@@ -1,6 +1,7 @@
 /** Ticket unificado por visita + CxC. Spec 032. */
 import { CajaCategoria } from '../finanzas/caja.models';
 import { DomicilioDatos } from '../domicilios/domicilio.models';
+import type { PendientesTicket } from './ticket-atomico.util';
 
 export type VisitaEstado = 'abierta' | 'parcial' | 'cerrada' | 'cancelada';
 
@@ -106,6 +107,8 @@ export interface Visita {
   activo: boolean;
   /** Spec 127 — al borrar el ticket: cuándo se regresaron sus productos al inventario (aditivo). */
   inventarioRegresadoEn?: string;
+  /** Spec 132 — cobro o devolución ya decididos; falta escribirlos en caja o inventario (aditivo, se vacía solo). */
+  pendientesDeGuardar?: PendientesTicket;
   created_at: string;
   updated_at?: string;
   created_by?: string;

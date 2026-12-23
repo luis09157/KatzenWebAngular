@@ -162,6 +162,12 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     void this.router.navigate(['/admin/paciente'], { queryParams: { id } });
   }
 
+  /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
+  abrirMenu(fila: any): void {
+    this.menuContext = fila;
+    void this.visitasService.olvidarTicketBorrado(fila);
+  }
+
   ngOnInit(): void {
     this.authProfile
       .getEffectiveStaffRole()

@@ -219,7 +219,7 @@
                 matTooltip="Más acciones"
                 aria-label="Más acciones"
                 [matMenuTriggerFor]="vacunaMenu"
-                (click)="menuContext = vacuna; $event.stopPropagation()"
+                (click)="abrirMenu(vacuna); $event.stopPropagation()"
               >
                 <mat-icon>more_vert</mat-icon>
               </button>
@@ -230,7 +230,7 @@
               class="show-mobile-only"
               matTooltip="Acciones"
               [matMenuTriggerFor]="vacunaMenu"
-              (click)="menuContext = vacuna; $event.stopPropagation()"
+              (click)="abrirMenu(vacuna); $event.stopPropagation()"
               (dblclick)="$event.stopPropagation()"
             >
               <mat-icon>more_vert</mat-icon>
@@ -277,7 +277,7 @@
             class="vac-card__mas"
             aria-label="Más acciones"
             [matMenuTriggerFor]="vacunaMenu"
-            (click)="menuContext = vacuna; $event.stopPropagation()"
+            (click)="abrirMenu(vacuna); $event.stopPropagation()"
           >
             <mat-icon>more_vert</mat-icon>
           </button>

@@ -225,6 +225,12 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     return this.agenda.visibles;
   }
 
+  /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
+  abrirMenu(fila: any): void {
+    this.menuContext = fila;
+    void this.visitasService.olvidarTicketBorrado(fila);
+  }
+
   ngAfterViewInit(): void {
     // Paginador solo en modo búsqueda; se enlaza en aplicarVistaListado.
     setTimeout(() => {
