@@ -1,10 +1,6 @@
-import {
-  Visita,
-  VisitaEstado,
-  VisitaKpis,
-  VisitaLinea
-} from './visitas.models';
+import { Visita, VisitaEstado, VisitaKpis, VisitaLinea } from './visitas.models';
 import { snapshotEconomiaLinea } from '../core/utils/precio-margen.util';
+import { conservarDescuento, quitarDescuentoLinea } from './descuento.util';
 
 export function roundMoney(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
@@ -12,9 +8,7 @@ export function roundMoney(n: number): number {
 
 export function sumLineas(lineas: VisitaLinea[] | undefined | null): number {
   if (!Array.isArray(lineas) || !lineas.length) return 0;
-  return roundMoney(
-    lineas.reduce((s, l) => (l?.fueDevuelto ? s : s + (Number(l?.monto) || 0)), 0)
-  );
+  return roundMoney(lineas.reduce((s, l) => (l?.fueDevuelto ? s : s + (Number(l?.monto) || 0)), 0));
 }
 
 export function deriveEstado(total: number, pagado: number, cancelada = false): VisitaEstado {
@@ -28,9 +22,12 @@ export function deriveEstado(total: number, pagado: number, cancelada = false): 
   return 'abierta';
 }
 
-export function recalcularVisita(
-  visita: Pick<Visita, 'lineas' | 'pagado'> & { estado?: VisitaEstado }
-): { total: number; pagado: number; saldo: number; estado: VisitaEstado } {
+export function recalcularVisita(visita: Pick<Visita, 'lineas' | 'pagado'> & { estado?: VisitaEstado }): {
+  total: number;
+  pagado: number;
+  saldo: number;
+  estado: VisitaEstado;
+} {
   const total = sumLineas(visita.lineas);
   const pagado = roundMoney(Math.max(0, Number(visita.pagado) || 0));
   const saldo = roundMoney(Math.max(0, total - pagado));
@@ -39,7 +36,7 @@ export function recalcularVisita(
     total,
     pagado: Math.min(pagado, total),
     saldo: cancelada ? 0 : saldo,
-    estado: deriveEstado(total, Math.min(pagado, total), cancelada)
+    estado: deriveEstado(total, Math.min(pagado, total), cancelada),
   };
 }
 
@@ -66,7 +63,7 @@ export function calcularVisitaKpis(visitas: Visita[], hoyIso: string): VisitaKpi
     abiertas: activas.filter((v) => v.estado === 'abierta').length,
     parciales: activas.filter((v) => v.estado === 'parcial').length,
     saldoPorCobrar: agregarSaldoCliente(activas),
-    cerradasHoy: hoy.filter((v) => v.estado === 'cerrada').length
+    cerradasHoy: hoy.filter((v) => v.estado === 'cerrada').length,
   };
 }
 
@@ -96,9 +93,7 @@ export function nombreBaseLinea(descripcion: string | null | undefined): string 
     .trim();
 }
 
-export function precioUnitarioLinea(
-  linea: Pick<VisitaLinea, 'monto' | 'cantidad'> | null | undefined
-): number {
+export function precioUnitarioLinea(linea: Pick<VisitaLinea, 'monto' | 'cantidad'> | null | undefined): number {
   if (!linea) return 0;
   return roundMoney((Number(linea.monto) || 0) / cantidadLinea(linea));
 }
@@ -106,32 +101,33 @@ export function precioUnitarioLinea(
 /**
  * Ajusta cantidad y monto. `null` = hay que quitar la línea (cantidad menor a 1).
  */
-export function ajustarCantidadLinea(linea: VisitaLinea, delta: number): VisitaLinea | null {
-  const next = cantidadLinea(linea) + delta;
+export function ajustarCantidadLinea(lineaActual: VisitaLinea, delta: number): VisitaLinea | null {
+  const next = cantidadLinea(lineaActual) + delta;
   if (next < 1) return null;
+  // Spec 147: se recalcula sobre el precio normal y después se vuelve a poner el descuento.
+  const linea = quitarDescuentoLinea(lineaActual);
   const unit = precioUnitarioLinea(linea);
   const base = nombreBaseLinea(linea.descripcion);
   const esProducto = linea.categoria === 'venta_producto';
   const qtyPrev = cantidadLinea(linea);
   const unitCosto = (Number(linea.costo) || 0) / qtyPrev;
-  const tieneEconomia =
-    linea.costo != null || linea.iva != null || linea.ganancia != null || linea.aplicaIva != null;
+  const tieneEconomia = linea.costo != null || linea.iva != null || linea.ganancia != null || linea.aplicaIva != null;
   const eco = tieneEconomia
     ? snapshotEconomiaLinea({
         precioVenta: linea.precio_venta ?? unit,
         costo: unitCosto,
         aplicaIva: linea.aplicaIva === true,
         tasaIva: linea.tasaIva,
-        cantidad: next
+        cantidad: next,
       })
     : {};
-  return {
+  return conservarDescuento(lineaActual, {
     ...linea,
     cantidad: next,
     monto: roundMoney(unit * next),
     descripcion: esProducto ? `${base} × ${next}` : linea.descripcion,
-    ...eco
-  };
+    ...eco,
+  });
 }
 
 export function contarArticulos(lineas: VisitaLinea[] | null | undefined): number {

@@ -29,17 +29,23 @@ export class CajaCorteBannerComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.fecha = this.caja.hoyLocalIsoDate();
-    combineLatest([this.caja.getTurno(this.fecha), this.caja.getCortes(), this.caja.getMovimientos()])
+    combineLatest([
+      this.caja.getTurno(this.fecha),
+      this.caja.getCortes(),
+      this.caja.getMovimientos(),
+      this.caja.getEfectivoDelDia(this.fecha),
+    ])
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ([turno, cortes, movs]) => {
+        next: ([turno, cortes, movs, efectivo]) => {
           this.movimientos = movs || [];
           const hayCorteHoy = yaHayCorteDelDia(cortes, this.fecha);
           const huboVentasHoy = (movs || []).some(
             (m) => m.activo !== false && m.tipo === 'ingreso' && String(m.fecha || '') === this.fecha
           );
           const pendientesTrasCorte = hayCorteHoy
-            ? movimientosPendientesDeCorte(movs || [], cortes || [], this.fecha).length
+            ? movimientosPendientesDeCorte(movs || [], cortes || [], this.fecha).length +
+              movimientosPendientesDeCorte(efectivo, cortes || [], this.fecha).length
             : 0;
           this.complementario = hayCorteHoy && pendientesTrasCorte > 0;
           this.visible =

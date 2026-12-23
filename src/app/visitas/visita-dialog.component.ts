@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -13,7 +13,9 @@ import {
   productoStockBajo,
   productoDescuentaInventarioPos,
 } from '../core/utils/producto-search.util';
-import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
+import { ADMIN_DIALOG_CONFIRM, ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
+import { AuthProfileService } from '../core/services/auth-profile.service';
+import { CurrentStaffService } from '../core/services/current-staff.service';
 import { Cliente, Paciente } from '../core/models';
 import { getClienteNombreCompleto } from '../core/utils/cliente-search.util';
 import { ClientesService } from '../clientes/clientes.service';
@@ -89,6 +91,8 @@ import {
   recalcularVisita,
   roundMoney,
 } from './visitas.util';
+import { DescuentoDialogComponent } from './descuento-dialog.component';
+import { montoSinDescuento, totalDescuento } from './descuento.util';
 import { snapshotEconomiaLinea } from '../core/utils/precio-margen.util';
 import { MENSAJE_KIT_SIN_BOM, productoEsKit, resolverVentaKit, stockReservadoEnCarrito } from './pos-kit-bom.util';
 import {
@@ -399,7 +403,9 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       cliente: esMostrador ? '' : String(raw.cliente || ''),
       esMostrador,
       paciente: esMostrador ? '' : String(raw.paciente || ''),
-      lineas: this.lineas,
+      // El ticket enseña el precio normal y el descuento aparte; lo devuelto va a lo que de verdad se regresó.
+      lineas: this.lineas.map((l) => (l.fueDevuelto ? l : { ...l, monto: montoSinDescuento(l) })),
+      descuento: this.descuentoTotal,
       pagos: this.ultimoPago?.partes || [],
       recibido,
       cambio,
@@ -544,6 +550,11 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     return partesDescripcionLineaTicket(descripcion);
   }
 
+  /** Spec 147 — solo quien autoriza la caja da descuentos. */
+  autorizaCaja = false;
+  private readonly authProfile = inject(AuthProfileService);
+  private readonly currentStaff = inject(CurrentStaffService);
+
   constructor(
     private fb: FormBuilder,
     private visitasService: VisitasService,
@@ -609,7 +620,37 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     });
   }
 
+  get descuentoTotal(): number {
+    return totalDescuento(this.lineas);
+  }
+
+  precioNormal(l: VisitaLinea): number {
+    return montoSinDescuento(l);
+  }
+
+  /** Con un pago ya hecho no se cambia el precio: primero habría que devolver. */
+  get puedeDarDescuento(): boolean {
+    return this.autorizaCaja && !this.soloLectura && !this.loading && this.lineas.length > 0 && this.pagado <= 0;
+  }
+
+  async abrirDescuento(): Promise<void> {
+    if (!this.puedeDarDescuento) return;
+    const [uid, nombre] = await Promise.all([this.currentStaff.getStaffId(), this.cajaService.nombreDeQuienOpera()]);
+    const lineas = await firstValueFrom(
+      this.dialog
+        .open(DescuentoDialogComponent, {
+          ...ADMIN_DIALOG_CONFIRM,
+          data: { lineas: this.lineas, autor: { uid, nombre } },
+        })
+        .afterClosed()
+    );
+    if (!lineas) return;
+    this.lineas = lineas;
+    this.cobroForm.patchValue({ monto: this.totales.saldo, recibidoEfectivo: this.totales.saldo, mixto: false });
+  }
+
   ngOnInit(): void {
+    void this.authProfile.puedeAutorizarCaja().then((si) => (this.autorizaCaja = si));
     this.clinicConfig
       .nombreClinica$()
       .pipe(takeUntil(this.destroy$))

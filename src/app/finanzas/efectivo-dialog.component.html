@@ -1,0 +1,108 @@
+<div class="admin-dialog-shell">
+  <header class="admin-dialog-header">
+    <div class="admin-dialog-header__text">
+      <h2 class="admin-dialog-title">Sacar o meter efectivo</h2>
+      <p class="admin-dialog-subtitle" data-cy="efectivo-en-caja">
+        {{
+          enCaja == null
+            ? 'Lo que entra o sale de la caja sin ser una venta.'
+            : 'En la caja debe haber ' + dinero(enCaja) + '.'
+        }}
+      </p>
+    </div>
+    <button mat-icon-button type="button" class="admin-dialog-close" (click)="cerrar()" aria-label="Cerrar">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <mat-dialog-content class="admin-dialog-body">
+    <form [formGroup]="form" class="admin-dialog-form admin-dialog-form--padded" (ngSubmit)="guardar()">
+      <div class="caja-opciones" role="group" aria-label="Qué vas a hacer">
+        <button
+          type="button"
+          *ngFor="let a of acciones"
+          [class.is-on]="accion === a.id"
+          [attr.aria-pressed]="accion === a.id"
+          [attr.data-cy]="'efectivo-' + a.id"
+          (click)="elegir(a.id)"
+        >
+          {{ a.label }}
+        </button>
+      </div>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width" floatLabel="always">
+        <mat-label>Monto</mat-label>
+        <input
+          matInput
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          formControlName="monto"
+          data-cy="efectivo-monto"
+        />
+        <span matTextPrefix>$&nbsp;</span>
+        <mat-error>Escribe cuánto dinero es</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>{{ etiquetaMotivo }}</mat-label>
+        <input
+          matInput
+          formControlName="motivo"
+          maxlength="120"
+          autocomplete="off"
+          [placeholder]="ejemploMotivo"
+          data-cy="efectivo-motivo"
+        />
+        <mat-error>Escribe el motivo</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width" *ngIf="accion === 'gasto'">
+        <mat-label>Tipo de gasto</mat-label>
+        <mat-select formControlName="categoria">
+          <mat-option *ngFor="let c of categorias" [value]="c">{{ categoriaLabels[c] }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <p class="corte-nota" *ngIf="accion !== 'gasto'">
+        No cuenta como gasto ni como venta. Sí se toma en cuenta en el corte.
+      </p>
+    </form>
+
+    <section *ngIf="renglones.length" class="efectivo-hoy">
+      <h3 class="corte-seccion">Hoy, sin corte todavía</h3>
+      <ul class="cortes-lista">
+        <li *ngFor="let r of renglones" class="cortes-lista__fila cortes-lista__fila--fija">
+          <span class="cortes-lista__txt">
+            <strong>{{ r.titulo }}</strong>
+            <span>{{ r.detalle }}</span>
+          </span>
+          <strong class="efectivo-hoy__monto">{{ r.monto }}</strong>
+          <button
+            mat-button
+            type="button"
+            [attr.aria-label]="'Borrar ' + r.titulo + ' ' + r.detalle"
+            (click)="borrar(r)"
+          >
+            Borrar
+          </button>
+        </li>
+      </ul>
+    </section>
+  </mat-dialog-content>
+
+  <div class="admin-dialog-actions">
+    <button mat-button type="button" (click)="cerrar()">Cancelar</button>
+    <button
+      mat-raised-button
+      color="primary"
+      class="btn-primary-teal"
+      type="button"
+      data-cy="efectivo-guardar"
+      [disabled]="guardando"
+      (click)="guardar()"
+    >
+      {{ textoGuardar }}
+    </button>
+  </div>
+</div>

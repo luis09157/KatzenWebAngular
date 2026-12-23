@@ -12,6 +12,7 @@ import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { CajaMovimientoDialogComponent } from './caja-movimiento-dialog.component';
 import { CajaCorteDialogComponent } from './caja-corte-dialog.component';
+import { CortesAnterioresDialogComponent } from './cortes-anteriores-dialog.component';
 import { PlantillaCostoDialogComponent } from './plantilla-costo-dialog.component';
 import { CajaService } from './caja.service';
 import { PlantillaCostoService } from './plantilla-costo.service';
@@ -352,14 +353,31 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Periodo en palabras: «Hoy, lunes 26 de octubre», «Semana del 19 al 25 de octubre», «Octubre 2026». */
   get periodoLabel(): string {
-    const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const MESES = [
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre',
+    ];
     const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
     const parse = (iso: string) => {
-      const [y, m, d] = String(iso || '').split('-').map(Number);
+      const [y, m, d] = String(iso || '')
+        .split('-')
+        .map(Number);
       return y && m && d ? new Date(y, m - 1, d) : null;
     };
     if (this.periodoModo === 'mes') {
-      const [y, m] = String(this.mesFiltro || '').split('-').map(Number);
+      const [y, m] = String(this.mesFiltro || '')
+        .split('-')
+        .map(Number);
       const mes = MESES.at((m || 1) - 1) || '';
       return y ? `${mes.charAt(0).toUpperCase()}${mes.slice(1)} ${y}` : `Mes ${this.mesFiltro}`;
     }
@@ -377,7 +395,9 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     const d = parse(this.fechaFiltro);
     if (!d) return `Día ${this.fechaFiltro}`;
     const texto = `${DIAS.at(d.getDay())} ${d.getDate()} de ${MESES.at(d.getMonth())}`;
-    return this.fechaFiltro === this.cajaService.hoyLocalIsoDate() ? `Hoy, ${texto}` : texto.charAt(0).toUpperCase() + texto.slice(1);
+    return this.fechaFiltro === this.cajaService.hoyLocalIsoDate()
+      ? `Hoy, ${texto}`
+      : texto.charAt(0).toUpperCase() + texto.slice(1);
   }
 
   aplicarFiltroPeriodo(): void {
@@ -443,6 +463,10 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   formatChartFecha(iso: string): string {
     if (!iso || iso.length < 10) return iso;
     return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  }
+
+  verCortesAnteriores(): void {
+    this.dialog.open(CortesAnterioresDialogComponent, { ...ADMIN_DIALOG_CONFIG, width: '560px' });
   }
 
   abrirCorteCaja(): void {

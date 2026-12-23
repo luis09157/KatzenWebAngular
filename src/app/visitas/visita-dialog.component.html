@@ -401,7 +401,13 @@
               </article>
               <!-- Spec 107 — domicilio suelto -->
               <article class="pos-card pos-card--svc">
-                <button type="button" class="pos-card__hit" (click)="agregarDomicilioEnTicket()" aria-label="Domicilio" data-cy="pos-domicilio">
+                <button
+                  type="button"
+                  class="pos-card__hit"
+                  (click)="agregarDomicilioEnTicket()"
+                  aria-label="Domicilio"
+                  data-cy="pos-domicilio"
+                >
                   <div class="pos-card__foto pos-card__foto--ph" aria-hidden="true">
                     <mat-icon>local_shipping</mat-icon>
                   </div>
@@ -599,7 +605,13 @@
               </article>
               <!-- Spec 107 — domicilio suelto -->
               <article class="pos-card pos-card--svc">
-                <button type="button" class="pos-card__hit" (click)="agregarDomicilioEnTicket()" aria-label="Domicilio" data-cy="pos-domicilio">
+                <button
+                  type="button"
+                  class="pos-card__hit"
+                  (click)="agregarDomicilioEnTicket()"
+                  aria-label="Domicilio"
+                  data-cy="pos-domicilio"
+                >
                   <div class="pos-card__foto pos-card__foto--ph" aria-hidden="true">
                     <mat-icon>local_shipping</mat-icon>
                   </div>
@@ -806,6 +818,9 @@
               <div>
                 <span class="lbl">Subtotal</span><strong>{{ formatMoney(totales.total) }}</strong>
               </div>
+              <div *ngIf="descuentoTotal">
+                <span class="lbl">Descuento incluido</span><strong>{{ formatMoney(descuentoTotal) }}</strong>
+              </div>
               <div>
                 <span class="lbl">Pagado</span><strong>{{ formatMoney(totales.pagado) }}</strong>
               </div>
@@ -832,6 +847,19 @@
         </aside>
       </div>
 
+      <ng-template #botonDescuento>
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          data-cy="pos-descuento"
+          *ngIf="puedeDarDescuento"
+          (click)="abrirDescuento()"
+        >
+          Descuento
+        </button>
+      </ng-template>
+
       <!-- Paso 3: cobrar -->
       <div class="pos-step pos-step--cobro no-print" *ngIf="pasoWizard === 3 || soloLectura">
         <ul class="pos-cobro-lines">
@@ -843,8 +871,15 @@
             <span class="pos-cobro-lines__desc">
               {{ l.descripcion }}
               <small *ngIf="l.fueDevuelto" class="pos-devuelto">Devuelto</small>
+              <small *ngIf="l.descuento" class="pos-descuento-nota">
+                Descuento de {{ formatMoney(l.descuento) }}: {{ l.descuentoMotivo
+                }}<ng-container *ngIf="l.descuentoPorNombre"> ({{ l.descuentoPorNombre }})</ng-container>
+              </small>
             </span>
-            <strong class="pos-cobro-lines__monto">{{ formatMoney(l.monto) }}</strong>
+            <strong class="pos-cobro-lines__monto"
+              ><s class="pos-precio-normal" *ngIf="l.descuento">{{ formatMoney(precioNormal(l)) }}</s
+              >{{ formatMoney(l.monto) }}</strong
+            >
             <button *ngIf="puedeDevolver(l)" mat-button type="button" class="pos-devolver" (click)="devolverLinea(l)">
               Devolver
             </button>
@@ -856,6 +891,10 @@
           <p class="hint-empty" *ngIf="totales.pagado > 0">
             Ya pagado {{ formatMoney(totales.pagado) }} · saldo {{ formatMoney(totales.saldo) }}
           </p>
+          <p class="hint-empty" *ngIf="descuentoTotal" data-cy="pos-descuento-total">
+            Incluye {{ formatMoney(descuentoTotal) }} de descuento
+          </p>
+          <ng-container [ngTemplateOutlet]="botonDescuento"></ng-container>
         </div>
 
         <form [formGroup]="cobroForm" class="pos-cobro-form" *ngIf="!soloLectura && totales.saldo > 0">

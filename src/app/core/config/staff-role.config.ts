@@ -115,6 +115,15 @@ export function staffRoleSeesOwnerDashboard(staffRole: string | undefined | null
   return staffRoleIsAdminOperativo(staffRole);
 }
 
+/**
+ * Spec 147 — quién da descuentos, saca o mete efectivo, ve los cortes anteriores y anula un corte.
+ * Es el único lugar que lo decide en pantalla: para abrirlo a otro rol, se cambia aquí
+ * (y en `Katzen/Caja/Efectivo` de `database.rules.json`).
+ */
+export function staffRoleAutorizaCaja(staffRole: string | undefined | null): boolean {
+  return staffRoleIsAdminOperativo(staffRole);
+}
+
 export function modulesForStaffRole(staffRole: string): StaffModule[] {
   const role = normalizeStaffRole(staffRole);
   const access = STAFF_MODULE_ACCESS[role];

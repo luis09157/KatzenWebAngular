@@ -24,6 +24,7 @@ await env.withSecurityRulesDisabled(async (ctx) => {
 });
 
 const staff = env.authenticatedContext('uStaff', { role: 'staff', staffRole: 'doctor' }).database();
+const admin = env.authenticatedContext('uAdmin', { role: 'staff', staffRole: 'administrador' }).database();
 const client = env.authenticatedContext('uClient', { role: 'client', clienteId: 'c1' }).database();
 const none = env.authenticatedContext('uNone', { role: 'none' }).database();
 const sinRol = env.authenticatedContext('uSinRol', {}).database();
@@ -53,12 +54,49 @@ await t(
   'aparta ticket del día (spec 124)',
   assertSucceeds(set(ref(staff, 'Katzen/Caja/TicketDelDia/2026-11-17/c1'), 'v1'))
 );
-await t('registra un error (spec 134)', assertSucceeds(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
-await t('NO cambia un error ya guardado (spec 134)', assertFails(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
-await t('NO guarda un error sin mensaje (spec 134)', assertFails(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e2'), { tipo: 'x' })));
-await t('suma uso del día (spec 134)', assertSucceeds(update(ref(staff, 'Katzen/Diagnostico/Uso/2026-12-23'), { 'pantallas/admin_inicio': 3 })));
+await t(
+  'registra un error (spec 134)',
+  assertSucceeds(
+    set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), {
+      tipo: 'no_controlado',
+      mensaje: 'x',
+      firma: 'e1',
+      fecha: '2026-12-23T00:00:00Z',
+    })
+  )
+);
+await t(
+  'NO cambia un error ya guardado (spec 134)',
+  assertFails(
+    set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), {
+      tipo: 'no_controlado',
+      mensaje: 'x',
+      firma: 'e1',
+      fecha: '2026-12-23T00:00:00Z',
+    })
+  )
+);
+await t(
+  'NO guarda un error sin mensaje (spec 134)',
+  assertFails(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e2'), { tipo: 'x' }))
+);
+await t(
+  'suma uso del día (spec 134)',
+  assertSucceeds(update(ref(staff, 'Katzen/Diagnostico/Uso/2026-12-23'), { 'pantallas/admin_inicio': 3 }))
+);
 await t('lee diagnóstico (spec 134)', assertSucceeds(get(ref(staff, 'Katzen/Diagnostico'))));
-await t('borra un día viejo de errores (spec 134)', assertSucceeds(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23'), null)));
+await t(
+  'borra un día viejo de errores (spec 134)',
+  assertSucceeds(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23'), null))
+);
+
+const retiro = { tipo: 'retiro', monto: 100, motivo: 'Banco', fecha: '2026-12-23', activo: true };
+await t('administrador saca efectivo (spec 147)', assertSucceeds(set(ref(admin, 'Katzen/Caja/Efectivo/e1'), retiro)));
+await t('veterinario NO saca efectivo (spec 147)', assertFails(set(ref(staff, 'Katzen/Caja/Efectivo/e2'), retiro)));
+await t(
+  'veterinario NO borra un retiro (spec 147)',
+  assertFails(update(ref(staff, 'Katzen/Caja/Efectivo/e1'), { activo: false }))
+);
 
 console.log('Cliente del portal');
 await t('NO lee todos los clientes', assertFails(get(ref(client, 'Katzen/Cliente'))));
@@ -86,7 +124,17 @@ for (const [quien, db] of [
   await t('NO lee caja', assertFails(get(ref(db, 'Katzen/Caja'))));
   await t('NO lee mascotas', assertFails(get(ref(db, 'Katzen/Mascota'))));
   await t('NO lee diagnóstico (spec 134)', assertFails(get(ref(db, 'Katzen/Diagnostico'))));
-  await t('NO escribe errores (spec 134)', assertFails(set(ref(db, 'Katzen/Diagnostico/Errores/2026-12-23/z'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
+  await t(
+    'NO escribe errores (spec 134)',
+    assertFails(
+      set(ref(db, 'Katzen/Diagnostico/Errores/2026-12-23/z'), {
+        tipo: 'no_controlado',
+        mensaje: 'x',
+        firma: 'e1',
+        fecha: '2026-12-23T00:00:00Z',
+      })
+    )
+  );
 }
 
 console.log('Inicio de sesión (antes de tener rol)');

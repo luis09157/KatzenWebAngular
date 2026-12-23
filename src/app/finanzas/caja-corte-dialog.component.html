@@ -2,7 +2,9 @@
   <header class="admin-dialog-header">
     <div class="admin-dialog-header__text">
       <h2 class="admin-dialog-title">Corte de caja</h2>
-      <p class="admin-dialog-subtitle">Cuenta el efectivo. Tarjeta y transferencia no entran al arqueo.</p>
+      <p class="admin-dialog-subtitle">
+        Cuenta el efectivo y, si quieres, compáralo también con la terminal y el banco.
+      </p>
     </div>
     <button mat-icon-button type="button" class="admin-dialog-close" (click)="cancelar()" aria-label="Cerrar">
       <mat-icon>close</mat-icon>
@@ -12,16 +14,52 @@
   <mat-dialog-content class="admin-dialog-body">
     <p class="corte-ya-hecho" *ngIf="complementario">
       Ya se hizo un corte este día{{ horaCorte(ultimoCortePrevio) ? ' a las ' + horaCorte(ultimoCortePrevio) : '' }}.
-      Este es un <strong>corte complementario</strong>: solo cuenta lo cobrado después.
+      Este es un <strong>corte complementario</strong>: solo cuenta lo que entró o salió después.
     </p>
     <form [formGroup]="form" class="admin-dialog-form admin-dialog-form--padded">
       <app-datepicker-field class="full-width" formControlName="fecha" label="Fecha del corte"></app-datepicker-field>
 
+      <h3 class="corte-seccion">Lo que se cobró</h3>
+      <dl class="corte-resumen" data-cy="corte-cobrado">
+        <div>
+          <dt>Efectivo</dt>
+          <dd>{{ formatMoney(resumen.efectivo.cobrado) }}</dd>
+        </div>
+        <div>
+          <dt>Tarjeta</dt>
+          <dd>{{ formatMoney(resumen.tarjeta.cobrado) }}</dd>
+        </div>
+        <div>
+          <dt>Transferencia</dt>
+          <dd>{{ formatMoney(resumen.transferencia.cobrado) }}</dd>
+        </div>
+        <div class="corte-resumen__total">
+          <dt>Total en {{ resumen.tickets }} ticket{{ resumen.tickets === 1 ? '' : 's' }}</dt>
+          <dd>{{ formatMoney(resumen.totalCobrado) }}</dd>
+        </div>
+        <div *ngIf="descuentos">
+          <dt>Descuentos dados</dt>
+          <dd>{{ formatMoney(descuentos) }}</dd>
+        </div>
+        <div *ngIf="resumen.devoluciones">
+          <dt>Devoluciones</dt>
+          <dd>{{ formatMoney(resumen.devoluciones) }}</dd>
+        </div>
+        <div *ngIf="resumen.gastos">
+          <dt>Gastos</dt>
+          <dd>{{ formatMoney(resumen.gastos) }}</dd>
+        </div>
+      </dl>
+
+      <h3 class="corte-seccion">Efectivo en caja</h3>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width corte-campo-principal">
         <mat-label>Efectivo contado</mat-label>
         <input matInput type="number" min="0" step="0.01" inputmode="decimal" formControlName="efectivoContado" />
         <span matTextPrefix>$&nbsp;</span>
-        <mat-hint>Cuenta todos los billetes y monedas de la caja. Si no hubo ventas, escribe lo que hay (puede ser 0).</mat-hint>
+        <mat-hint
+          >Cuenta todos los billetes y monedas de la caja. Si no hubo ventas, escribe lo que hay (puede ser
+          0).</mat-hint
+        >
         <mat-error>Indica cuánto efectivo hay en caja (puede ser 0)</mat-error>
       </mat-form-field>
 
@@ -31,15 +69,23 @@
           <dd>{{ formatMoney(form.get('fondoInicial')?.value) }}</dd>
         </div>
         <div>
-          <dt>Ingresos en efectivo</dt>
+          <dt>Cobros en efectivo</dt>
           <dd>+ {{ formatMoney(ingresosEfectivo) }}</dd>
         </div>
         <div>
-          <dt>Egresos en efectivo</dt>
+          <dt>Gastos y devoluciones</dt>
           <dd>− {{ formatMoney(egresosEfectivo) }}</dd>
         </div>
+        <div *ngIf="entradasEfectivo">
+          <dt>Efectivo que se metió</dt>
+          <dd>+ {{ formatMoney(entradasEfectivo) }}</dd>
+        </div>
+        <div *ngIf="salidasEfectivo">
+          <dt>Retiros del día</dt>
+          <dd>− {{ formatMoney(salidasEfectivo) }}</dd>
+        </div>
         <div class="corte-resumen__total">
-          <dt>Efectivo esperado</dt>
+          <dt>Debe haber</dt>
           <dd>{{ formatMoney(esperado) }}</dd>
         </div>
         <div
@@ -48,18 +94,14 @@
           [class.corte-resumen__dif--mal]="contadoCapturado && !cuadrado"
         >
           <dt>Diferencia</dt>
-          <dd *ngIf="contadoCapturado">
-            {{ formatMoney(diferencia) }}
-            {{ cuadrado ? '· cuadrada' : diferencia > 0 ? '· sobra' : '· falta' }}
-          </dd>
+          <dd *ngIf="contadoCapturado" data-cy="corte-diferencia">{{ textoDiferencia(diferencia) }}</dd>
           <dd *ngIf="!contadoCapturado" class="corte-resumen__pend">Escribe el efectivo contado</dd>
         </div>
       </dl>
-      <p class="corte-nota" *ngIf="!cargandoDia">
-        {{ movimientosDelCorte }} cobro{{ movimientosDelCorte === 1 ? '' : 's' }}/gasto{{ movimientosDelCorte === 1 ? '' : 's' }}
-        {{ complementario ? 'después del corte anterior' : 'del día' }}. Tarjeta y transferencia no entran al arqueo.
+      <p class="corte-ya-hecho" *ngIf="sinNadaQueCortar">No entró ni salió dinero después del último corte.</p>
+      <p class="corte-error" *ngIf="errorCarga" role="alert">
+        No se pudo leer toda la caja. Cierra esta ventana y vuelve a abrirla antes de hacer el corte.
       </p>
-      <p class="corte-ya-hecho" *ngIf="sinNadaQueCortar">No hay cobros después del último corte de este día.</p>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
         <mat-label>Fondo inicial</mat-label>
@@ -73,10 +115,61 @@
         <input matInput type="number" min="0" step="0.01" inputmode="decimal" formControlName="retiroEfectivo" />
         <span matTextPrefix>$&nbsp;</span>
         <mat-hint *ngIf="!retiroMayorQueContado"
-          >Lo que sacas de la caja al cerrar. Quedan {{ formatMoney(fondoSiguiente) }} para el siguiente turno.</mat-hint
+          >Lo que sacas de la caja al cerrar. Quedan {{ formatMoney(fondoSiguiente) }} para el siguiente
+          turno.</mat-hint
         >
       </mat-form-field>
       <p class="corte-error" *ngIf="retiroMayorQueContado">El retiro no puede ser mayor que el efectivo contado.</p>
+
+      <h3 class="corte-seccion">Terminal y banco (opcional)</h3>
+      <div class="corte-revision">
+        <div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+            <mat-label>Total de la terminal</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+              formControlName="contadoTarjeta"
+              data-cy="corte-terminal"
+            />
+            <span matTextPrefix>$&nbsp;</span>
+            <mat-hint>Debe decir {{ formatMoney(resumen.tarjeta.esperado) }}</mat-hint>
+          </mat-form-field>
+          <p
+            class="corte-revision__dif"
+            *ngIf="diferenciaTarjeta !== null"
+            [class.corte-revision__dif--ok]="diferenciaTarjeta === 0"
+          >
+            {{ textoDiferencia(diferenciaTarjeta) }}
+          </p>
+        </div>
+        <div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+            <mat-label>Según el banco</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+              formControlName="contadoTransferencia"
+              data-cy="corte-banco"
+            />
+            <span matTextPrefix>$&nbsp;</span>
+            <mat-hint>Debe decir {{ formatMoney(resumen.transferencia.esperado) }}</mat-hint>
+          </mat-form-field>
+          <p
+            class="corte-revision__dif"
+            *ngIf="diferenciaTransferencia !== null"
+            [class.corte-revision__dif--ok]="diferenciaTransferencia === 0"
+          >
+            {{ textoDiferencia(diferenciaTransferencia) }}
+          </p>
+        </div>
+      </div>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
         <mat-label>Notas (opcional)</mat-label>
@@ -86,13 +179,16 @@
   </mat-dialog-content>
 
   <div class="admin-dialog-actions">
+    <button mat-button type="button" *ngIf="puedeVerCortes" data-cy="cortes-anteriores" (click)="verCortesAnteriores()">
+      Cortes anteriores
+    </button>
     <button mat-button type="button" (click)="cancelar()">Cancelar</button>
     <button
       mat-raised-button
       color="primary"
       class="btn-primary-teal"
       type="button"
-      [disabled]="loading || cargandoDia || sinNadaQueCortar"
+      [disabled]="loading || cargandoDia || errorCarga || sinNadaQueCortar"
       (click)="guardar()"
     >
       {{ complementario ? 'Guardar corte complementario' : 'Guardar corte' }}

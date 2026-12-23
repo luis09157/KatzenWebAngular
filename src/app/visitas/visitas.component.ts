@@ -26,7 +26,9 @@ import { buildPorCobrarHoy, totalPorCobrarHoy } from './por-cobrar-hoy.util';
 import { promptMontoVisita } from './visita-atalho.util';
 import { esVisitaMostrador } from './visita-mostrador.util';
 import { CajaService } from '../finanzas/caja.service';
-import { CajaCorte, CajaMovimiento } from '../finanzas/caja.models';
+import { CajaCorte, CajaEfectivo, CajaMovimiento } from '../finanzas/caja.models';
+import { EfectivoDialogComponent } from '../finanzas/efectivo-dialog.component';
+import { AuthProfileService } from '../core/services/auth-profile.service';
 import { CajaCorteDialogComponent } from '../finanzas/caja-corte-dialog.component';
 import { cortesDelDia, movimientosPendientesDeCorte } from '../finanzas/caja-corte.util';
 import { textoCoincide } from '../core/utils/text-search.util';
@@ -87,12 +89,16 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
     private logger: LoggerService,
     private route: ActivatedRoute,
     private router: Router,
-    private cajaService: CajaService
+    private cajaService: CajaService,
+    private authProfile: AuthProfileService
   ) {}
 
   /** Corte de caja en Cobrar (2026-10-26): estado del día y botón para todos los que cobran. */
   private movimientosCaja: CajaMovimiento[] = [];
   private cortesCaja: CajaCorte[] = [];
+  private efectivoCaja: CajaEfectivo[] = [];
+  /** Spec 147 — «Sacar efectivo» solo para quien autoriza la caja. */
+  autorizaCaja = false;
   corteEstado: { texto: string; tono: 'pendiente' | 'hecho' | 'neutro' } = {
     texto: 'Cuenta el efectivo',
     tono: 'neutro',
@@ -101,7 +107,10 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
   private actualizarEstadoCorte(): void {
     const hoy = this.cajaService.hoyLocalIsoDate();
     const cortes = cortesDelDia(this.cortesCaja, hoy);
-    const pendientes = movimientosPendientesDeCorte(this.movimientosCaja, this.cortesCaja, hoy);
+    const pendientes = [
+      ...movimientosPendientesDeCorte(this.movimientosCaja, this.cortesCaja, hoy),
+      ...movimientosPendientesDeCorte(this.efectivoCaja, this.cortesCaja, hoy),
+    ];
     if (cortes.length && pendientes.length) {
       this.corteEstado = { texto: 'Entró dinero después del corte', tono: 'pendiente' };
     } else if (cortes.length) {
@@ -119,10 +128,15 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private escucharCaja(): void {
-    combineLatest([this.cajaService.getMovimientos(), this.cajaService.getCortes()])
+    combineLatest([
+      this.cajaService.getMovimientos(),
+      this.cajaService.getCortes(),
+      this.cajaService.getEfectivoDelDia(this.cajaService.hoyLocalIsoDate()),
+    ])
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ([movs, cortes]) => {
+        next: ([movs, cortes, efectivo]) => {
+          this.efectivoCaja = efectivo;
           this.movimientosCaja = movs || [];
           this.cortesCaja = cortes || [];
           this.actualizarEstadoCorte();
@@ -131,6 +145,10 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
           this.corteEstado = { texto: 'Cuenta el efectivo', tono: 'neutro' };
         },
       });
+  }
+
+  abrirEfectivo(): void {
+    this.dialog.open(EfectivoDialogComponent, { ...ADMIN_DIALOG_CONFIG, width: '520px' });
   }
 
   abrirCorteCaja(): void {
@@ -151,6 +169,7 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.escucharCaja();
+    void this.authProfile.puedeAutorizarCaja().then((si) => (this.autorizaCaja = si));
     this.dataSource.filterPredicate = (row, filter) => {
       const q = filter.trim();
       if (!q) return true;

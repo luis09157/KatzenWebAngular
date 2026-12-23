@@ -72,3 +72,143 @@
   font-size: 0.8125rem;
   color: #b91c1c;
 }
+
+/* Spec 147 — corte completo, cortes anteriores y sacar/meter efectivo. */
+.corte-seccion {
+  margin: 12px 0 6px;
+  color: #13262b;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.corte-revision {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.corte-revision__dif {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &--ok {
+    color: #047857;
+  }
+}
+
+.caja-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+
+  button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #a9c9c6;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f766e;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.is-on {
+      border-color: #0f766e;
+      background: #0f766e;
+      color: #fff;
+    }
+  }
+}
+
+.cortes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    border-bottom: 1px solid #dbe5e6;
+  }
+}
+
+.cortes-lista__fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: #13262b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &--fija {
+    cursor: default;
+  }
+}
+
+.cortes-lista__txt {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    color: #51636a;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cortes-lista__dif {
+  flex-shrink: 0;
+  color: #047857;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &--mal {
+    color: #b91c1c;
+  }
+}
+
+.cortes-lista__detalle {
+  padding: 0 4px 14px;
+}
+
+.cortes-lista__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.efectivo-hoy__monto {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El borde del campo siguiente no se encima con la nota o el cuadro de arriba. */
+.admin-dialog-form {
+  > .mat-mdc-form-field,
+  > .corte-resumen,
+  > .corte-revision {
+    margin-bottom: 12px;
+  }
+
+  > .corte-seccion {
+    margin-bottom: 8px;
+  }
+}

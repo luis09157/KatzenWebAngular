@@ -5,6 +5,7 @@ import {
   mapUsuarioPerfilToStaffRole,
   modulesForStaffRole,
   normalizeStaffRole,
+  staffRoleAutorizaCaja,
   staffRoleCanAccessModule,
   StaffModule,
 } from '../config/staff-role.config';
@@ -241,6 +242,15 @@ export class AuthProfileService {
   async isAdministrator(): Promise<boolean> {
     const staffRole = await this.getEffectiveStaffRole();
     return staffRole === 'administrador' || staffRole === 'super_admin';
+  }
+
+  /** Spec 147 — descuentos, salidas de efectivo y cortes anteriores. Si no se puede saber el rol, no. */
+  async puedeAutorizarCaja(): Promise<boolean> {
+    try {
+      return staffRoleAutorizaCaja(await this.getEffectiveStaffRole());
+    } catch {
+      return false;
+    }
   }
 
   /** Rol operativo normalizado (AuthPerfiles → claims → Katzen/Usuarios). */

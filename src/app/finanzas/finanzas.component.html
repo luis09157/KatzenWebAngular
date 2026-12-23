@@ -21,6 +21,9 @@
         subtitle="Lo que entró, lo que salió y lo que te quedó."
       >
         <div bannerActions>
+          <button mat-stroked-button type="button" *ngIf="isAdmin" (click)="verCortesAnteriores()">
+            Cortes anteriores
+          </button>
           <button mat-stroked-button type="button" *ngIf="isAdmin" (click)="abrirCorteCaja()">
             <mat-icon>point_of_sale</mat-icon>
             Corte de caja
@@ -234,14 +237,18 @@
             <div>
               <p *ngIf="serviciosSinCaja.porCobrar.count">
                 <strong>{{ formatMoney(serviciosSinCaja.porCobrar.total) }}</strong> en
-                {{ serviciosSinCaja.porCobrar.count }} servicio{{ serviciosSinCaja.porCobrar.count === 1 ? '' : 's' }}
+                {{ serviciosSinCaja.porCobrar.count }} servicio{{
+                  serviciosSinCaja.porCobrar.count === 1 ? '' : 's'
+                }}
                 (baños o pensión) <strong>aún sin cobrar</strong>. No cuenta como ingreso.
               </p>
               <p *ngIf="serviciosSinCaja.pagadosFueraDeCaja.count">
                 <strong>{{ formatMoney(serviciosSinCaja.pagadosFueraDeCaja.total) }}</strong> en
-                {{ serviciosSinCaja.pagadosFueraDeCaja.count }} baño{{ serviciosSinCaja.pagadosFueraDeCaja.count === 1 ? '' : 's' }}
-                marcado{{ serviciosSinCaja.pagadosFueraDeCaja.count === 1 ? '' : 's' }} como pagado sin pasar por caja: ese dinero no
-                está en el corte.
+                {{ serviciosSinCaja.pagadosFueraDeCaja.count }} baño{{
+                  serviciosSinCaja.pagadosFueraDeCaja.count === 1 ? '' : 's'
+                }}
+                marcado{{ serviciosSinCaja.pagadosFueraDeCaja.count === 1 ? '' : 's' }} como pagado sin pasar por caja:
+                ese dinero no está en el corte.
               </p>
             </div>
           </div>
@@ -386,7 +393,12 @@
             </button>
           </div>
 
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="buscador panel-search">
+          <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            floatLabel="always"
+            class="buscador panel-search"
+          >
             <mat-label>Buscar</mat-label>
             <mat-icon matPrefix>search</mat-icon>
             <input matInput (keyup)="applyFilter($event)" placeholder="Concepto, categoría…" />
@@ -396,7 +408,11 @@
             *ngIf="dataSource.data.length === 0"
             icon="payments"
             title="Sin movimientos"
-            [message]="filtroTipoCaja === 'egreso' ? 'No hay gastos registrados en este periodo.' : 'No hay cobros ni gastos para este periodo.'"
+            [message]="
+              filtroTipoCaja === 'egreso'
+                ? 'No hay gastos registrados en este periodo.'
+                : 'No hay cobros ni gastos para este periodo.'
+            "
           >
           </app-admin-empty-state>
 
@@ -411,7 +427,9 @@
                 <th mat-header-cell *matHeaderCellDef>Concepto</th>
                 <td mat-cell *matCellDef="let row">
                   <span class="cell-nombre">{{ row.concepto }}</span>
-                  <span class="cell-sub" *ngIf="esAngosto">{{ row.fecha }} · {{ labelCategoria(row.categoria) }} · {{ labelMetodo(row) }}</span>
+                  <span class="cell-sub" *ngIf="esAngosto"
+                    >{{ row.fecha }} · {{ labelCategoria(row.categoria) }} · {{ labelMetodo(row) }}</span
+                  >
                 </td>
               </ng-container>
 
@@ -528,7 +546,12 @@
                 <input matInput type="number" min="0" step="0.01" inputmode="decimal" formControlName="largo" />
                 <span matTextPrefix>$&nbsp;</span>
               </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" *ngIf="f !== 'gato'; else sinCorte">
+              <mat-form-field
+                appearance="outline"
+                subscriptSizing="dynamic"
+                floatLabel="always"
+                *ngIf="f !== 'gato'; else sinCorte"
+              >
                 <mat-label>Con corte</mat-label>
                 <input matInput type="number" min="0" step="0.01" inputmode="decimal" formControlName="conCorte" />
                 <span matTextPrefix>$&nbsp;</span>

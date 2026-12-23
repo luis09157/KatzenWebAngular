@@ -246,6 +246,10 @@ Cambios en nodos legacy deben ser **aditivos**; mejorar web sin romper móvil; m
 
 **Turnos** (`Katzen/Caja/Turnos/{YYYY-MM-DD}` — **071**, aditivo): `abiertaEn`, `fondoInicial` (último corte o 0), `corteId?`. Apertura implícita en el primer ingreso del día. No lo consume la app móvil. Rules: staff write (padre `Caja`) + `.indexOn` laxo.
 
+**Efectivo** (`Katzen/Caja/Efectivo/{id}` — **147**, aditivo): `tipo` retiro|entrada, `monto`, `motivo`, `fecha`, `activo`, autor. Mueve lo que debe haber en caja; no es ingreso ni gasto. Rules: solo administración escribe.
+
+**Descuento** (**147**): campos opcionales `descuento*` en la línea del ticket; `monto` ya viene rebajado.
+
 **Plantillas de costo** (`Katzen/Finanzas/PlantillasCosto/{id}`): `nombre`, `tipoServicio` (`banio|corte|cirugia|consulta|vacuna|pension|otro`), `precioSugeridoCliente?`, `items[]` (producto inventario o gasto libre), `costoTotalEstimado`, `activo`.
 
 **Defaults baño por tamaño** (`Katzen/Finanzas/DefaultsBanioPorTamano` — **022**): por `pequeno` / `mediano` / `grande` / `xl` (aditivo) → `costoDefault`, `precioSugerido?`, `plantillaCostoId?`. Editables en Finanzas; override al registrar baño; `precio_total` = cobro; `costoDefault`/`costoEstimado` = KPI interno (no POS). Si fila 0/ausente → fallback en código (`TARIFAS_BANIO_FALLBACK`).

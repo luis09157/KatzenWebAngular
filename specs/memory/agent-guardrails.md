@@ -105,6 +105,7 @@ Lista corta. Detalle en la spec citada / `domain-context.md` §11.
 | Tipos baño Rápido / Completo | Alta de peluquería: un solo formulario con los seis servicios juntos. Precio opcional; sin precio el listado dice «Falta el precio» y no se manda a cobrar. «Ya lo pagaron» no depende del estado. La opción de mascota muestra raza y edad. Tipos viejos no se reescriben. | **085** 2026-10-24 |
 | Expediente nuevo | El folio del Excel está en el dueño (`260115`). Se copia a la mascota y el alta nueva sigue esa serie (`260116`): dos dígitos de año, 0 fijo, consecutivo. No reescribe un número que la mascota ya tenga. | **068** 2026-10-24 |
 | Llegó un paciente | Vive en Hoy. En Citas no va: ahí solo se agenda. La mascota se agrega en la ficha del cliente, con el dueño ya puesto. | 2026-10-24 |
+| Descuentos y efectivo | `monto` de la línea ya trae el descuento restado: nunca volver a restarlo. Descuentos, retiros, cortes anteriores y anular corte: `AuthProfileService.puedeAutorizarCaja()` (administración y dueños). Un retiro no es gasto: va en `Caja/Efectivo`. | **147** |
 | Menú Clientes | Clientes va junto a Pacientes. Consentimientos, historiales y vacunas no van en el menú: se abren dentro del expediente. Inventario y administración se quedan en Más. | 2026-10-24 |
 
 ---

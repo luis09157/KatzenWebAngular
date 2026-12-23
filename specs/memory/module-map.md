@@ -131,6 +131,8 @@ Core / Shared ──► sin UI de negocio propia
 
 **Estado modularización Visitas/POS (075–082 + 092):** wizard + bloqueos + sheet-util + copy + orquestación + persistir + **sheets UI** (panel/cantidad/scanner/carrito) en `main`. Ticket WhatsApp en `pos-ticket-whatsapp.util`. Ticket digital/PDF en `ticket-digital.util` (**092**); térmico 80 mm en `ticket-80mm.util`.
 
+**Spec 147:** `visitas/descuento.util` + `descuento-dialog`, `finanzas/efectivo-dialog`, `finanzas/cortes-anteriores-dialog`, `finanzas/corte-impreso.util`; `staffRoleAutorizaCaja` en `staff-role.config`.
+
 **Anti-duplicación:** tabla canónica en `agent-guardrails.md` (pos-wizard, pos-bloqueo, pos-sheet, pos-copy, pos-orquestacion, pos-persistir, pos-sheet-* components, folio-expediente, recordatorio-whatsapp, alta-rapida, login/fcm copy, etc.). No reimplementar.
 
 ---

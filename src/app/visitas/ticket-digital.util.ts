@@ -135,7 +135,7 @@ body {
 `.trim();
 }
 
-function escapeHtml(raw: string): string {
+export function escapeHtml(raw: string): string {
   return String(raw || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -359,7 +359,11 @@ export function descargarBlob(blob: Blob, fileName: string): void {
 
 /** Imprime el diseño digital en iframe oculto (no usa el ticket-80 térmico). */
 export function imprimirTicketDigital(view: Ticket80View): void {
-  const html = documentoTicketDigital(view);
+  imprimirDocumentoHtml(documentoTicketDigital(view));
+}
+
+/** Imprime un documento HTML completo sin salir de la pantalla (también lo usa el corte, spec 147). */
+export function imprimirDocumentoHtml(html: string): void {
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';

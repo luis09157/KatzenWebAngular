@@ -20,18 +20,22 @@ import {
   PensionIngresoRefuerzo,
   CajaMetodoPago,
   CajaCorte,
+  CajaEfectivo,
+  CajaEfectivoTipo,
   CajaTurno,
   CajaMovimiento,
   CajaMovimientoFormData,
   CajaPeriodoModo,
 } from './caja.models';
 import { fondoInicialDesdeUltimoCorte, yaHayCorteDelDia } from './caja-turno.util';
+import { cortesDelDia, movimientosPendientesDeCorte, puedeAnularCorte } from './caja-corte.util';
 
 @Injectable({ providedIn: 'root' })
 export class CajaService {
   private readonly movimientosPath = 'Katzen/Caja/Movimientos';
   private readonly cortesPath = 'Katzen/Caja/Cortes';
   private readonly turnosPath = 'Katzen/Caja/Turnos';
+  private readonly efectivoPath = 'Katzen/Caja/Efectivo';
 
   constructor(
     private db: AngularFireDatabase,
@@ -483,14 +487,14 @@ export class CajaService {
     return { fecha: key, ...row };
   }
 
-  async marcarCorteEnTurno(fecha: string, corteId: string): Promise<void> {
+  async marcarCorteEnTurno(fecha: string, corteId: string, fondoInicial = 0): Promise<void> {
     const key = String(fecha || '').slice(0, 10);
     if (!key || !corteId) return;
     const existing = await this.getTurnoOnce(key);
     if (!existing) {
       await this.db.object(`${this.turnosPath}/${key}`).update({
         abiertaEn: new Date().toISOString(),
-        fondoInicial: 0,
+        fondoInicial,
         corteId,
       });
       return;
@@ -498,11 +502,89 @@ export class CajaService {
     await this.db.object(`${this.turnosPath}/${key}`).update({ corteId });
   }
 
+  /** Spec 147 — entradas y retiros de efectivo de un día. */
+  getEfectivoDelDia(fecha: string): Observable<CajaEfectivo[]> {
+    return this.db
+      .list<CajaEfectivo>(this.efectivoPath, (ref) => ref.orderByChild('fecha').equalTo(String(fecha).slice(0, 10)))
+      .snapshotChanges()
+      .pipe(
+        map((changes) =>
+          changes
+            .map((c) => ({ ...(c.payload.val() as CajaEfectivo), id: c.payload.key! }))
+            .filter((e) => e.activo !== false)
+            .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+        ),
+        catchError((error) => {
+          console.error('Error al obtener entradas y retiros de efectivo:', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  async registrarEfectivo(data: { tipo: CajaEfectivoTipo; monto: number; motivo: string }): Promise<string> {
+    const monto = Math.round((Number(data.monto) || 0) * 100) / 100;
+    if (!(monto > 0)) throw new Error('El monto debe ser mayor a 0');
+    const id = this.db.createPushId();
+    const row: CajaEfectivo = {
+      id,
+      tipo: data.tipo,
+      monto,
+      motivo: String(data.motivo || '').trim(),
+      fecha: this.hoyLocalIsoDate(),
+      activo: true,
+      createdAt: new Date().toISOString(),
+      createdBy: await this.currentStaff.getStaffId(),
+      createdByNombre: await this.nombreDeQuienOpera(),
+    };
+    await this.db.object(`${this.efectivoPath}/${id}`).set(sinUndefined(row));
+    return id;
+  }
+
+  /** Borrar una entrada o retiro mal capturado. Si ya entró en un corte, no: ese corte ya se contó. */
+  async borrarEfectivo(e: CajaEfectivo): Promise<void> {
+    const cortes = await this.getCortesOnce();
+    if (!movimientosPendientesDeCorte([e], cortes, e.fecha).length) {
+      throw new Error('Ya entró en un corte de caja y no se puede borrar.');
+    }
+    await this.db.object(`${this.efectivoPath}/${e.id}`).update({ activo: false, updatedAt: new Date().toISOString() });
+  }
+
+  /** Nombre visible de quien está en la sesión, para que el corte y los descuentos digan quién fue. */
+  async nombreDeQuienOpera(): Promise<string> {
+    try {
+      const uid = await this.currentStaff.getStaffId();
+      const nombre = await firstValueFrom(
+        this.db.object<string>(`Katzen/Usuarios/${uid}/nombre`).valueChanges().pipe(take(1))
+      );
+      if (String(nombre || '').trim()) return String(nombre).trim();
+    } catch {
+      /* sin nombre en Usuarios: se usa el de la cuenta */
+    }
+    return this.currentStaff.getStaffLabel();
+  }
+
+  /** Spec 147 — anula el último corte de hoy (mal contado) para volver a hacerlo. */
+  async anularCorte(corte: CajaCorte): Promise<void> {
+    const cortes = await this.getCortesOnce();
+    const actual = cortes.find((c) => c.id === corte.id);
+    if (!actual || !puedeAnularCorte(actual, cortes, this.hoyLocalIsoDate())) {
+      throw new Error('Solo se puede anular el último corte y el mismo día en que se hizo.');
+    }
+    const previos = cortesDelDia(cortes, actual.fecha).filter((c) => c.id !== actual.id);
+    const ahora = new Date().toISOString();
+    await this.db.database.ref().update({
+      [`${this.cortesPath}/${actual.id}/activo`]: false,
+      [`${this.cortesPath}/${actual.id}/anuladoEn`]: ahora,
+      [`${this.cortesPath}/${actual.id}/anuladoPor`]: await this.nombreDeQuienOpera(),
+      [`${this.turnosPath}/${actual.fecha}/corteId`]: previos.length ? previos[previos.length - 1].id : null,
+    });
+  }
+
   /**
    * Guarda el corte. Si el día ya tiene corte, solo se acepta un corte complementario
    * (lo cobrado después del último corte) — 2026-10-26.
    */
-  async guardarCorte(corte: Omit<CajaCorte, 'id' | 'createdAt' | 'createdBy' | 'activo'>): Promise<string> {
+  async guardarCorte(corte: Omit<CajaCorte, 'id' | 'createdAt' | 'createdBy' | 'activo'>): Promise<CajaCorte> {
     const fecha = String(corte.fecha || this.hoyLocalIsoDate()).slice(0, 10);
     const cortes = await this.getCortesOnce();
     if (yaHayCorteDelDia(cortes, fecha) && !corte.complementario) {
@@ -516,6 +598,7 @@ export class CajaService {
       activo: true,
       createdAt: now,
       createdBy,
+      createdByNombre: await this.nombreDeQuienOpera(),
     });
     const ref = await this.db.list(this.cortesPath).push(row);
     const id = ref.key;
@@ -523,8 +606,8 @@ export class CajaService {
       throw new Error('No se pudo guardar el corte');
     }
     await stampRtdbIdAfterPush(this.db, this.cortesPath, id);
-    await this.marcarCorteEnTurno(fecha, id);
-    return id;
+    await this.marcarCorteEnTurno(fecha, id, Number(corte.fondoInicial) || 0);
+    return { ...row, id };
   }
 
   hoyLocalIsoDate(): string {

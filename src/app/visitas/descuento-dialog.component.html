@@ -1,0 +1,110 @@
+<div class="admin-dialog-shell">
+  <header class="admin-dialog-header">
+    <div class="admin-dialog-header__text">
+      <h2 class="admin-dialog-title">Descuento</h2>
+      <p class="admin-dialog-subtitle">Queda anotado en el ticket quién lo dio y por qué.</p>
+    </div>
+    <button mat-icon-button type="button" class="admin-dialog-close" (click)="cerrar()" aria-label="Cerrar">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <mat-dialog-content class="admin-dialog-body">
+    <form [formGroup]="form" class="admin-dialog-form admin-dialog-form--padded" (ngSubmit)="aplicar()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>¿A qué?</mat-label>
+        <mat-select formControlName="lineaId" data-cy="descuento-alcance">
+          <mat-option value="">Todo el ticket</mat-option>
+          <mat-option *ngFor="let l of lineas" [value]="l.id">{{ nombre(l) }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="caja-opciones" role="group" aria-label="Tipo de descuento">
+        <button
+          type="button"
+          *ngFor="let t of tipos"
+          [class.is-on]="tipo === t.id"
+          [attr.aria-pressed]="tipo === t.id"
+          [attr.data-cy]="'descuento-' + t.id"
+          (click)="elegirTipo(t.id)"
+        >
+          {{ t.label }}
+        </button>
+      </div>
+
+      <div class="caja-opciones" role="group" aria-label="Porcentajes comunes" *ngIf="tipo === 'porcentaje'">
+        <button
+          type="button"
+          *ngFor="let p of porcentajes"
+          [class.is-on]="valor === p"
+          [attr.aria-pressed]="valor === p"
+          [attr.data-cy]="'descuento-pct-' + p"
+          (click)="elegirPorcentaje(p)"
+        >
+          {{ p }}%
+        </button>
+      </div>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width" floatLabel="always">
+        <mat-label>{{ tipo === 'porcentaje' ? 'Porcentaje' : 'Pesos de descuento' }}</mat-label>
+        <input
+          matInput
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          formControlName="valor"
+          data-cy="descuento-valor"
+        />
+        <span matTextPrefix *ngIf="tipo === 'monto'">$&nbsp;</span>
+        <span matTextSuffix *ngIf="tipo === 'porcentaje'">%</span>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+        <mat-label>Motivo</mat-label>
+        <input
+          matInput
+          formControlName="motivo"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Ej. Cliente frecuente"
+          data-cy="descuento-motivo"
+        />
+      </mat-form-field>
+
+      <dl class="corte-resumen" *ngIf="vista as v" data-cy="descuento-vista">
+        <div>
+          <dt>Precio normal</dt>
+          <dd>{{ dinero(v.antes) }}</dd>
+        </div>
+        <div>
+          <dt>Descuento</dt>
+          <dd>− {{ dinero(v.descuento) }}</dd>
+        </div>
+        <div class="corte-resumen__total">
+          <dt>Total del ticket</dt>
+          <dd>{{ dinero(v.despues) }}</dd>
+        </div>
+      </dl>
+      <p class="corte-ya-hecho" *ngIf="vista?.bajoCosto">Con este descuento algo se vende por debajo de su costo.</p>
+      <p class="corte-error" *ngIf="intento && error" role="alert">{{ error }}</p>
+    </form>
+  </mat-dialog-content>
+
+  <div class="admin-dialog-actions">
+    <button mat-button type="button" *ngIf="hayDescuento" data-cy="descuento-quitar" (click)="quitar()">
+      Quitar descuento
+    </button>
+    <button mat-button type="button" (click)="cerrar()">Cancelar</button>
+    <button
+      mat-raised-button
+      color="primary"
+      class="btn-primary-teal"
+      type="button"
+      data-cy="descuento-aplicar"
+      (click)="aplicar()"
+    >
+      Aplicar
+    </button>
+  </div>
+</div>

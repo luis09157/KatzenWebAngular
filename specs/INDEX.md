@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **138** specs · `done`: 87 · `sin`: 24 · `in_progress`: 18 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **139** specs · `done`: 87 · `sin`: 24 · `in_progress`: 19 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -145,4 +145,5 @@ Total: **138** specs · `done`: 87 · `sin`: 24 · `in_progress`: 18 · `impleme
 | 144 | [pension-del-dia](144-pension-del-dia/spec.md) | Spec 144 — Pensión del día | sin Estado |
 | 145 | [llego-un-paciente-2027](145-llego-un-paciente-2027/spec.md) | Spec 145 — «Llegó un paciente» 2027 | sin Estado |
 | 146 | [inventario-veterinarias-y-banio-rapido](146-inventario-veterinarias-y-banio-rapido/spec.md) | Spec 146 — Inventario para veterinarias, recibir varios y baño rápido | implementado, sin publicar · **Pidió:** Luis (2026-12-23: «lo primero que harán es el almacén, o sea |
+| 147 | [caja-completa](147-caja-completa/spec.md) | Spec 147 — Caja completa: descuentos, efectivo y corte | in_progress |
 | 148 | [landing-videos-fiestas](148-landing-videos-fiestas/spec.md) | Spec 148 — Página de inicio: videos de Navidad y Año Nuevo | in_progress |

@@ -113,6 +113,27 @@ export interface CajaTurno {
   createdBy?: string;
 }
 
+/**
+ * Spec 147 — efectivo que entra o sale de la caja SIN ser venta ni gasto: retiro para el dueño o el
+ * banco, o cambio que se mete. Va en su propio nodo (`Katzen/Caja/Efectivo`) para que no cuente como
+ * gasto ni ingreso en Finanzas. Un gasto pagado con la caja sigue siendo un `CajaMovimiento` egreso.
+ */
+export type CajaEfectivoTipo = 'retiro' | 'entrada';
+
+export interface CajaEfectivo {
+  id?: string;
+  tipo: CajaEfectivoTipo;
+  monto: number;
+  motivo: string;
+  /** YYYY-MM-DD (local clínica). */
+  fecha: string;
+  activo: boolean;
+  createdAt: string;
+  createdBy?: string;
+  createdByNombre?: string;
+  updatedAt?: string;
+}
+
 /** Spec 064 — arqueo de turno (aditivo). */
 export interface CajaCorte {
   id?: string;
@@ -133,10 +154,34 @@ export interface CajaCorte {
   complementario?: boolean;
   /** `createdAt` del corte anterior del mismo día (solo complementario). */
   desdeCreatedAt?: string;
+  /** Spec 147 — corte completo (todo opcional: los cortes viejos no lo traen). */
+  entradasEfectivo?: number;
+  /** Retiros hechos durante el día (distinto de `retiroEfectivo`, que es el del cierre). */
+  salidasEfectivo?: number;
+  /** Cobros por método, antes de devoluciones y gastos. */
+  cobradoEfectivo?: number;
+  cobradoTarjeta?: number;
+  cobradoTransferencia?: number;
+  totalCobrado?: number;
+  tickets?: number;
+  descuentos?: number;
+  devoluciones?: number;
+  gastos?: number;
+  /** Lo que debe decir la terminal / el banco (cobros menos devoluciones y gastos de ese método). */
+  esperadoTarjeta?: number;
+  esperadoTransferencia?: number;
+  /** Lo que dijo la terminal / el banco; vacío = no se revisó. */
+  contadoTarjeta?: number;
+  contadoTransferencia?: number;
+  diferenciaTarjeta?: number;
+  diferenciaTransferencia?: number;
   sucursalId?: string;
   activo: boolean;
   createdAt: string;
   createdBy?: string;
+  createdByNombre?: string;
+  anuladoEn?: string;
+  anuladoPor?: string;
 }
 
 export interface CajaDiaKpis {

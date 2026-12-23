@@ -78,6 +78,13 @@ export interface VisitaLinea {
   domicilio?: DomicilioDatos;
   /** Spec 107 — de qué baño/cita viene el domicilio (no usa banioId para no confundir el cobro del baño). */
   domicilioDe?: { tipo: 'banio' | 'cita'; id: string };
+  /** Spec 147 — pesos descontados; `monto` ya viene rebajado (aditivo). */
+  descuento?: number;
+  /** Si el descuento fue en porcentaje: cuál. */
+  descuentoPct?: number;
+  descuentoMotivo?: string;
+  descuentoPorUid?: string;
+  descuentoPorNombre?: string;
   /** Spec 064 — línea devuelta (aditivo). */
   fueDevuelto?: boolean;
   devueltaEn?: string;

@@ -16,6 +16,7 @@ import { PacienteAdminDialogModule } from '../pacientes-admin/paciente-admin-dia
 import { VisitaDialogComponent } from './visita-dialog.component';
 import { ClienteCuentaDialogComponent } from './cliente-cuenta-dialog.component';
 import { VisitaDiaFlujoDialogComponent } from './visita-dia-flujo-dialog.component';
+import { DescuentoDialogComponent } from './descuento-dialog.component';
 import { PosSheetPanelComponent } from './pos-sheet-panel.component';
 import { PosSheetCantidadComponent } from './pos-sheet-cantidad.component';
 import { PosSheetScannerComponent } from './pos-sheet-scanner.component';
@@ -32,6 +33,7 @@ import { PosSheetCarritoComponent } from './pos-sheet-carrito.component';
     PosSheetCantidadComponent,
     PosSheetScannerComponent,
     PosSheetCarritoComponent,
+    DescuentoDialogComponent,
   ],
   imports: [
     CommonModule,

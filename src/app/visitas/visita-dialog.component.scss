@@ -1576,3 +1576,14 @@
     color: var(--k27-ink, #132022);
   }
 }
+
+/* Spec 147: precio antes del descuento. */
+.visita-dialog .pos-precio-normal {
+  margin-right: 6px;
+  color: var(--k27-ink-soft, #51636a);
+  font-weight: 400;
+}
+
+.visita-dialog .pos-descuento-nota {
+  display: block;
+}
