@@ -35,6 +35,6 @@ export const environment = {
   useRtdbEmulator: false,
   useAuthEmulator: false,
   /** Teléfono público landing/portal (spec 074). */
-  clinicaTelefono: '8136024090',
-  clinicaTelefonoDisplay: '81 3602 4090',
+  clinicaTelefono: '8136752633',
+  clinicaTelefonoDisplay: '81 3675 2633',
 };

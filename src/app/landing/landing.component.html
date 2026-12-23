@@ -438,7 +438,9 @@
     <div class="section-header reveal">
       <span class="section-eyebrow">Visítanos</span>
       <h2 id="ubicacion-title" class="section-title">Nuestra ubicación</h2>
-      <p class="section-subtitle">C. Zinc 318, Los Cristales — Guadalupe, N.L. · Estacionamiento gratuito</p>
+      <p class="section-subtitle">
+        Blvd. Acapulco 611, Arboledas del Oriente — Guadalupe, N.L. · Estacionamiento gratuito
+      </p>
     </div>
 
     <div class="location-content reveal-stagger">
@@ -449,7 +451,7 @@
               <mat-icon class="detail-icon">place</mat-icon>
               <div class="detail-content">
                 <h3>Dirección</h3>
-                <p>C. Zinc 318, Los Cristales 1er Sector<br />Guadalupe, Nuevo León, 67117</p>
+                <p>Blvd. Acapulco 611, Arboledas del Oriente<br />Guadalupe, Nuevo León, 67117</p>
               </div>
             </div>
 
@@ -474,11 +476,13 @@
               <mat-icon class="detail-icon">phone</mat-icon>
               <div class="detail-content">
                 <h3>Contacto</h3>
-                <a href="tel:+528136024090" class="phone-link">81 3602 4090</a>
-                <a href="https://wa.me/528136024090" target="_blank" rel="noopener noreferrer" class="whatsapp-link">
-                  <mat-icon>chat</mat-icon>
-                  WhatsApp
-                </a>
+                <div><a href="tel:+528136752633" class="phone-link">Local: 81 3675 2633</a></div>
+                <div>
+                  <a href="https://wa.me/528136024090" target="_blank" rel="noopener noreferrer" class="whatsapp-link">
+                    <mat-icon>chat</mat-icon>
+                    WhatsApp: 81 3602 4090
+                  </a>
+                </div>
               </div>
             </div>
 
@@ -531,7 +535,7 @@
 
       <div class="map-container">
         <iframe
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3595.8234567890123!2d-100.258923!3d25.682458!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8662954321fedcba%3A0x1234567890abcdef!2sC.%20Zinc%20318%2C%20Los%20Cristales%201er%20Sector%2C%2067117%20Guadalupe%2C%20N.L.!5e0!3m2!1ses!2smx!4v1234567890123!5m2!1ses!2smx"
+          src="https://www.google.com/maps?q=Cl%C3%ADnica%20Veterinaria%20Katzen%2C%20Blvd.%20Acapulco%20611%2C%2067117%20Guadalupe%2C%20N.L.&hl=es-419&z=16&output=embed"
           width="100%"
           height="100%"
           style="border: 0"
@@ -549,24 +553,12 @@
 <!-- ===== CONTACTO SECTION ===== -->
 <section id="contacto" class="contact reveal" aria-labelledby="contacto-title">
   <div class="container">
-    <!-- spec 074: banner de escasez de citas oculto (implicaba agendar en línea). -->
-    <mat-card appearance="filled" class="urgency-inline" *ngIf="false && showUrgencyBanner">
-      <div class="urgency-content">
-        <mat-icon class="urgency-icon">schedule</mat-icon>
-        <div class="urgency-text">
-          <strong>¡Solo quedan {{ citasDisponibles }} citas disponibles hoy!</strong>
-          <span>Agenda antes de que se acaben</span>
-        </div>
-        <button mat-icon-button class="urgency-close" (click)="closeUrgencyBanner()" aria-label="Cerrar aviso">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-    </mat-card>
-
     <div class="section-header reveal">
       <span class="section-eyebrow">Habla con la clínica</span>
       <h2 id="contacto-title" class="section-title">Contáctanos hoy</h2>
-      <p class="section-subtitle">C. Zinc 318, Guadalupe · 81 3602 4090 · WhatsApp 24/7 · Lunes a sábado</p>
+      <p class="section-subtitle">
+        Blvd. Acapulco 611, Guadalupe · Local 81 3675 2633 · WhatsApp 24/7 81 3602 4090 · Lunes a sábado
+      </p>
     </div>
 
     <!-- Redes de comunicación principales -->
@@ -978,8 +970,8 @@
           <h4>Contacto</h4>
           <ul>
             <li><a (click)="scrollToSection('contacto')">Contactar para cita</a></li>
-            <li><a href="tel:+528136024090">+52 81 3602 4090</a></li>
-            <li><a href="https://wa.me/528136024090">WhatsApp</a></li>
+            <li><a href="tel:+528136752633">Local: 81 3675 2633</a></li>
+            <li><a href="https://wa.me/528136024090">WhatsApp: 81 3602 4090</a></li>
             <li><a href="mailto:info&#64;katzenvet.com">info&#64;katzenvet.com</a></li>
           </ul>
         </div>

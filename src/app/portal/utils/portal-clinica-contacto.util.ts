@@ -1,6 +1,6 @@
-/** Teléfono público de landing (Config/clinica no es legible por dueño — spec 074). */
-export const CLINICA_TELEFONO_DISPLAY_FALLBACK = '81 3602 4090';
-export const CLINICA_TELEFONO_E164_FALLBACK = '+528136024090';
+/** Teléfono del local, para llamar; WhatsApp es otro número (Config/clinica no es legible por dueño — spec 074). */
+export const CLINICA_TELEFONO_DISPLAY_FALLBACK = '81 3675 2633';
+export const CLINICA_TELEFONO_E164_FALLBACK = '+528136752633';
 
 export interface ClinicaTelefonoVista {
   display: string;

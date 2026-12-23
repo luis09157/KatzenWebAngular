@@ -63,10 +63,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   // Propiedad para detectar si es móvil
   isMobile = false;
 
-  // Banner de urgencia (solo en sección contacto, no flotante)
-  showUrgencyBanner = true;
-  citasDisponibles = 3;
-
   showPortalLoginModal = false;
   showPortalRegisterModal = false;
   portalLoginError = '';
@@ -248,13 +244,13 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'location_on',
       title: 'Dirección',
-      content: 'C. Zinc 318, Los Cristales 1er Sector, 67117 Guadalupe, N.L., México',
+      content: 'Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L., México',
       color: '#dc2626',
     },
     {
       icon: 'phone',
-      title: 'Teléfono',
-      content: '+52 81 3602 4090',
+      title: 'Teléfono del local',
+      content: '+52 81 3675 2633',
       color: '#0284c7',
     },
     {
@@ -268,8 +264,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'email',
       title: 'Email',
-      content: 'info&#64;katzenvet.com',
-      link: 'mailto:info&#64;katzenvet.com',
+      content: 'info@katzenvet.com',
+      link: 'mailto:info@katzenvet.com',
       linkText: 'Enviar email',
       color: '#16a34a',
     },
@@ -757,14 +753,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   trackServicio(servicio: string): void {
     this.analytics.trackServiceClick(servicio);
-  }
-
-  closeUrgencyBanner(): void {
-    this.showUrgencyBanner = false;
-    this.analytics.trackEvent('urgency_banner_closed', {
-      event_category: 'user_interaction',
-      event_label: 'banner_dismissed',
-    });
   }
 
   async loginPortal(): Promise<void> {

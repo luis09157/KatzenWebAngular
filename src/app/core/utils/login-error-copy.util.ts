@@ -24,7 +24,7 @@ export function mensajeErrorLoginPortal(error: unknown): string {
     case 'invalid-email':
       return 'Ese correo no tiene un formato válido.';
     case 'user-disabled':
-      return 'Esta cuenta está desactivada. Llama a la clínica al 81 3602 4090.';
+      return 'Esta cuenta está desactivada. Llama a la clínica al 81 3675 2633.';
     case 'network-request-failed':
       return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
     default:
@@ -35,7 +35,7 @@ export function mensajeErrorLoginPortal(error: unknown): string {
 export function mensajeEstadoLoginPortal(estado: PortalLoginEstado): string {
   switch (estado) {
     case 'inactive':
-      return 'Tu acceso no está activo. Llama a la clínica al 81 3602 4090 para activarlo.';
+      return 'Tu acceso no está activo. Llama a la clínica al 81 3675 2633 para activarlo.';
     case 'staff':
       return 'Esta cuenta es del personal. El portal es solo para dueños. Usa «Acceso del personal».';
     case 'none':

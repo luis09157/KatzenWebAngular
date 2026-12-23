@@ -5,7 +5,7 @@
       <mat-icon class="brand-icon">pets</mat-icon>
       <span class="brand-name">Katzen</span>
     </div>
-    
+
     <nav class="navbar-nav">
       <a mat-button routerLink="/" class="nav-link">Inicio</a>
       <a mat-button routerLink="/" (click)="scrollToSection('servicios')" class="nav-link">Servicios</a>
@@ -13,7 +13,7 @@
       <a mat-button routerLink="/" (click)="scrollToSection('contacto')" class="nav-link">Contacto</a>
       <a mat-button routerLink="/privacidad" class="nav-link active">Privacidad</a>
     </nav>
-    
+
     <button mat-raised-button color="primary" class="cta-button" routerLink="/" (click)="scrollToSection('contacto')">
       <mat-icon>schedule</mat-icon>
       Agenda tu Cita
@@ -30,33 +30,30 @@
         <mat-icon>security</mat-icon>
         Protección de Datos 2025
       </div>
-      
+
       <!-- Título Principal -->
-      <h1 class="hero-title">
-        Aviso de Privacidad
-      </h1>
-      
+      <h1 class="hero-title">Aviso de Privacidad</h1>
+
       <!-- Descripción -->
       <p class="hero-subtitle">
-        En Katzen, nos comprometemos a proteger la privacidad y confidencialidad 
-        de la información personal de nuestros clientes y sus mascotas. 
-        Tu información está segura con nosotros.
+        En Katzen, nos comprometemos a proteger la privacidad y confidencialidad de la información personal de nuestros
+        clientes y sus mascotas. Tu información está segura con nosotros.
       </p>
-      
+
       <!-- Botones de Acción -->
       <div class="hero-actions">
         <button mat-raised-button color="primary" class="hero-cta-primary" routerLink="/">
           <mat-icon>home</mat-icon>
           Volver al Inicio
         </button>
-        
+
         <button mat-stroked-button class="hero-cta-secondary" routerLink="/" (click)="scrollToSection('contacto')">
           <mat-icon>phone</mat-icon>
           Contáctanos
         </button>
       </div>
     </div>
-    
+
     <!-- Imagen Visual -->
     <div class="hero-visual">
       <div class="hero-image-container">
@@ -71,7 +68,6 @@
 <section class="privacy-content">
   <div class="container">
     <div class="privacy-grid">
-      
       <!-- Información Recopilada -->
       <mat-card class="privacy-card">
         <div class="card-header">
@@ -80,7 +76,7 @@
           </div>
           <h2>Información que Recopilamos</h2>
         </div>
-        
+
         <div class="card-content">
           <ul class="privacy-list">
             <li><strong>Información Personal:</strong> Nombre, dirección, teléfono, email</li>
@@ -90,7 +86,7 @@
           </ul>
         </div>
       </mat-card>
-      
+
       <!-- Uso de la Información -->
       <mat-card class="privacy-card">
         <div class="card-header">
@@ -99,7 +95,7 @@
           </div>
           <h2>Cómo Utilizamos tu Información</h2>
         </div>
-        
+
         <div class="card-content">
           <ul class="privacy-list">
             <li>Proporcionar servicios veterinarios de calidad</li>
@@ -111,7 +107,7 @@
           </ul>
         </div>
       </mat-card>
-      
+
       <!-- Protección de Datos -->
       <mat-card class="privacy-card">
         <div class="card-header">
@@ -120,7 +116,7 @@
           </div>
           <h2>Protección de tu Información</h2>
         </div>
-        
+
         <div class="card-content">
           <ul class="privacy-list">
             <li>Encriptación de datos sensibles</li>
@@ -131,7 +127,7 @@
           </ul>
         </div>
       </mat-card>
-      
+
       <!-- Compartir Información -->
       <mat-card class="privacy-card">
         <div class="card-header">
@@ -140,7 +136,7 @@
           </div>
           <h2>Cuándo Compartimos Información</h2>
         </div>
-        
+
         <div class="card-content">
           <ul class="privacy-list">
             <li><strong>Con tu Consentimiento:</strong> Solo cuando lo autorices explícitamente</li>
@@ -150,7 +146,7 @@
           </ul>
         </div>
       </mat-card>
-      
+
       <!-- Tus Derechos -->
       <mat-card class="privacy-card">
         <div class="card-header">
@@ -159,7 +155,7 @@
           </div>
           <h2>Tus Derechos ARCO</h2>
         </div>
-        
+
         <div class="card-content">
           <ul class="privacy-list">
             <li><strong>Acceso:</strong> Conocer qué información tenemos de ti</li>
@@ -169,7 +165,7 @@
           </ul>
         </div>
       </mat-card>
-      
+
       <!-- Contacto de Privacidad -->
       <mat-card class="privacy-card contact-card">
         <div class="card-header">
@@ -178,7 +174,7 @@
           </div>
           <h2>Contacto para Privacidad</h2>
         </div>
-        
+
         <div class="card-content">
           <div class="contact-info">
             <div class="contact-item">
@@ -188,31 +184,36 @@
                 <a href="mailto:privacidad&#64;katzenvet.com">privacidad&#64;katzenvet.com</a>
               </div>
             </div>
-            
+
             <div class="contact-item">
               <mat-icon>phone</mat-icon>
               <div>
                 <strong>Teléfono:</strong>
-                <a href="tel:+528112345678">+52 81 1234 5678</a>
+                <a href="tel:+528136752633">81 3675 2633</a>
               </div>
             </div>
-            
+
             <div class="contact-item">
               <mat-icon>location_on</mat-icon>
               <div>
                 <strong>Dirección:</strong>
-                Av. Principal 123, Col. Centro, Monterrey, N.L.
+                Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L.
               </div>
             </div>
           </div>
-          
-          <button mat-raised-button color="primary" class="contact-button" routerLink="/" (click)="scrollToSection('contacto')">
+
+          <button
+            mat-raised-button
+            color="primary"
+            class="contact-button"
+            routerLink="/"
+            (click)="scrollToSection('contacto')"
+          >
             <mat-icon>contact_support</mat-icon>
             Solicitar Información
           </button>
         </div>
       </mat-card>
-      
     </div>
   </div>
 </section>
@@ -227,11 +228,10 @@
           <span>Katzen</span>
         </div>
         <p class="footer-description">
-          Cuidamos a tus mascotas con amor y tecnología. 
-          Más de una década de experiencia en medicina veterinaria.
+          Cuidamos a tus mascotas con amor y tecnología. Más de una década de experiencia en medicina veterinaria.
         </p>
       </div>
-      
+
       <div class="footer-links">
         <div class="footer-section">
           <h4>Enlaces Rápidos</h4>
@@ -242,7 +242,7 @@
             <li><a routerLink="/" (click)="scrollToSection('contacto')">Contacto</a></li>
           </ul>
         </div>
-        
+
         <div class="footer-section">
           <h4>Servicios</h4>
           <ul>
@@ -252,7 +252,7 @@
             <li><a routerLink="/" (click)="scrollToSection('servicios')">Emergencias</a></li>
           </ul>
         </div>
-        
+
         <div class="footer-section">
           <h4>Legal</h4>
           <ul>
@@ -263,9 +263,9 @@
         </div>
       </div>
     </div>
-    
+
     <mat-divider class="footer-divider"></mat-divider>
-    
+
     <div class="footer-bottom">
       <p>&copy; 2025 KatzenVet. Todos los derechos reservados.</p>
       <div class="footer-social">
