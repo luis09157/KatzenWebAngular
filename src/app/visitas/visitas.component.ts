@@ -29,6 +29,7 @@ import { CajaService } from '../finanzas/caja.service';
 import { CajaCorte, CajaMovimiento } from '../finanzas/caja.models';
 import { CajaCorteDialogComponent } from '../finanzas/caja-corte-dialog.component';
 import { cortesDelDia, movimientosPendientesDeCorte } from '../finanzas/caja-corte.util';
+import { textoCoincide } from '../core/utils/text-search.util';
 
 export type PosHomeSeccion = 'caja' | 'tickets';
 export type PosListaTickets = 'abiertos' | 'hoy';
@@ -92,7 +93,10 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Corte de caja en Cobrar (2026-10-26): estado del día y botón para todos los que cobran. */
   private movimientosCaja: CajaMovimiento[] = [];
   private cortesCaja: CajaCorte[] = [];
-  corteEstado: { texto: string; tono: 'pendiente' | 'hecho' | 'neutro' } = { texto: 'Cuenta el efectivo', tono: 'neutro' };
+  corteEstado: { texto: string; tono: 'pendiente' | 'hecho' | 'neutro' } = {
+    texto: 'Cuenta el efectivo',
+    tono: 'neutro',
+  };
 
   private actualizarEstadoCorte(): void {
     const hoy = this.cajaService.hoyLocalIsoDate();
@@ -103,7 +107,9 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (cortes.length) {
       const ultimo = cortes[cortes.length - 1];
       const d = new Date(ultimo.createdAt);
-      const hora = Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+      const hora = Number.isNaN(d.getTime())
+        ? ''
+        : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
       this.corteEstado = { texto: hora ? `Hecho hoy a las ${hora}` : 'Hecho hoy', tono: 'hecho' };
     } else if (pendientes.length) {
       this.corteEstado = { texto: 'Pendiente de hoy', tono: 'pendiente' };
@@ -146,20 +152,9 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.escucharCaja();
     this.dataSource.filterPredicate = (row, filter) => {
-      const q = filter.trim().toLowerCase();
+      const q = filter.trim();
       if (!q) return true;
-      return (
-        String(row.cliente || '')
-          .toLowerCase()
-          .includes(q) ||
-        String(row.paciente || '')
-          .toLowerCase()
-          .includes(q) ||
-        String(row.fecha || '').includes(q) ||
-        String(row.estado || '')
-          .toLowerCase()
-          .includes(q)
-      );
+      return textoCoincide([row.cliente, row.paciente, row.fecha, row.estado].map((v) => String(v || '')).join(' '), q);
     };
     this.cargar();
     this.cargarPorCobrarHoy();

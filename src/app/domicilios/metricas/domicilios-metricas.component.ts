@@ -20,6 +20,7 @@ import {
   resumir,
   top,
 } from '../domicilios-metricas.util';
+import { textoCoincide } from '../../core/utils/text-search.util';
 
 type Obj = Record<string, unknown>;
 
@@ -41,8 +42,18 @@ export class DomiciliosMetricasComponent implements OnInit {
   /** '' = todo el año; '01'…'12' = un mes. */
   mes = '';
   readonly meses = [
-    ['01', 'Enero'], ['02', 'Febrero'], ['03', 'Marzo'], ['04', 'Abril'], ['05', 'Mayo'], ['06', 'Junio'],
-    ['07', 'Julio'], ['08', 'Agosto'], ['09', 'Septiembre'], ['10', 'Octubre'], ['11', 'Noviembre'], ['12', 'Diciembre'],
+    ['01', 'Enero'],
+    ['02', 'Febrero'],
+    ['03', 'Marzo'],
+    ['04', 'Abril'],
+    ['05', 'Mayo'],
+    ['06', 'Junio'],
+    ['07', 'Julio'],
+    ['08', 'Agosto'],
+    ['09', 'Septiembre'],
+    ['10', 'Octubre'],
+    ['11', 'Noviembre'],
+    ['12', 'Diciembre'],
   ];
 
   filas: FilaDomicilio[] = [];
@@ -59,7 +70,17 @@ export class DomiciliosMetricasComponent implements OnInit {
   readonly tabla = new MatTableDataSource<FilaDomicilio>([]);
   busqueda = '';
   esAngosto = typeof window !== 'undefined' && window.innerWidth < 700;
-  private readonly columnasCompletas = ['fecha', 'cliente', 'para', 'lugar', 'viaje', 'precio', 'costo', 'ganancia', 'quien'];
+  private readonly columnasCompletas = [
+    'fecha',
+    'cliente',
+    'para',
+    'lugar',
+    'viaje',
+    'precio',
+    'costo',
+    'ganancia',
+    'quien',
+  ];
   private readonly columnasMovil = ['cliente', 'precio'];
 
   get columnas(): string[] {
@@ -76,7 +97,7 @@ export class DomiciliosMetricasComponent implements OnInit {
   }
 
   filtrarTabla(): void {
-    this.tabla.filter = this.busqueda.trim().toLowerCase();
+    this.tabla.filter = this.busqueda.trim();
     this.tabla.paginator?.firstPage();
   }
 
@@ -139,12 +160,10 @@ export class DomiciliosMetricasComponent implements OnInit {
     this.filas = this.todas.filter((f) => f.fecha.startsWith(prefijo));
     this.resumen = resumir(this.filas);
     this.tabla.filterPredicate = (f, q) =>
-      [f.cliente, f.paciente, f.colonia, f.direccion, f.tipo, f.quien, this.fuenteLabel(f.fuente)]
-        .join(' ')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .includes(q.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      textoCoincide(
+        [f.cliente, f.paciente, f.colonia, f.direccion, f.tipo, f.quien, this.fuenteLabel(f.fuente)].join(' '),
+        q
+      );
     this.tabla.data = this.filas;
     this.filtrarTabla();
     this.grafica = porMes(this.todas, this.anio);
@@ -152,10 +171,17 @@ export class DomiciliosMetricasComponent implements OnInit {
     this.colonias = top(agrupar(this.filas, (f) => f.colonia || 'Sin colonia capturada'));
     this.clientes = top(agrupar(this.filas, (f) => f.cliente || 'Dueño no capturado'));
     this.fuentes = top(
-      agrupar(this.filas, (f) => f.fuente, (k) => FUENTE_DOMICILIO_LABELS[k as FuenteDomicilio] || k),
+      agrupar(
+        this.filas,
+        (f) => f.fuente,
+        (k) => FUENTE_DOMICILIO_LABELS[k as FuenteDomicilio] || k
+      ),
       10
     );
-    this.tipos = top(agrupar(this.filas, (f) => f.tipo || 'Sin tipo'), 10);
+    this.tipos = top(
+      agrupar(this.filas, (f) => f.tipo || 'Sin tipo'),
+      10
+    );
   }
 
   elegirMes(clave: string): void {

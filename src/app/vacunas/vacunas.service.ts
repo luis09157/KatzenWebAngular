@@ -2,16 +2,14 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
+import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 import { queryRowsPorPaciente } from '../core/utils/rtdb-paciente-query.util';
-import {
-  AsegurarRefuerzoResultado,
-  RecordatoriosService
-} from '../recordatorios/recordatorios.service';
+import { AsegurarRefuerzoResultado, RecordatoriosService } from '../recordatorios/recordatorios.service';
 import {
   VacunaRefuerzoInput,
   calcularProximaDesdeIntervalo,
   formatRtdbLocal,
-  resolverFechaRecordatorioRefuerzo
+  resolverFechaRecordatorioRefuerzo,
 } from './vacuna-recordatorio.util';
 import { esPacienteFallecido } from './esquema-vacuna.util';
 
@@ -21,7 +19,7 @@ export interface GuardarVacunaResultado {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class VacunasService {
   constructor(
@@ -31,18 +29,21 @@ export class VacunasService {
 
   // Obtener todas las vacunas con sus IDs
   getVacunas(): Observable<any[]> {
-    return this.db.list('Katzen/Vacunas').snapshotChanges().pipe(
-      map(changes => 
-        changes
-          .map(c => ({ id: c.payload.key, ...(c.payload.val() as any) }))
-          .filter(v => v.activo !== false && v.activo !== 0) // Solo mostrar vacunas activas
-          .sort((a, b) => {
-            const fechaA = new Date(a.fechaRegistro || a.fecha_aplicacion || a.created_at || 0);
-            const fechaB = new Date(b.fechaRegistro || b.fecha_aplicacion || b.created_at || 0);
-            return fechaB.getTime() - fechaA.getTime(); // Más nuevo arriba
-          })
-      )
-    );
+    return this.db
+      .list('Katzen/Vacunas')
+      .snapshotChanges()
+      .pipe(
+        map((changes) =>
+          changes
+            .map((c) => ({ id: c.payload.key, ...(c.payload.val() as any) }))
+            .filter((v) => v.activo !== false && v.activo !== 0) // Solo mostrar vacunas activas
+            .sort((a, b) => {
+              const fechaA = new Date(a.fechaRegistro || a.fecha_aplicacion || a.created_at || 0);
+              const fechaB = new Date(b.fechaRegistro || b.fecha_aplicacion || b.created_at || 0);
+              return fechaB.getTime() - fechaA.getTime(); // Más nuevo arriba
+            })
+        )
+      );
   }
 
   // Obtener vacunas por paciente (idPaciente y paciente_id)
@@ -53,21 +54,23 @@ export class VacunasService {
       [pacienteId, ...extraIds],
       ['idPaciente', 'paciente_id']
     ).pipe(
-      map(vacunas =>
+      map((vacunas) =>
         vacunas
-          .filter(v => (v as { activo?: boolean | number }).activo !== false && (v as { activo?: number }).activo !== 0)
+          .filter(
+            (v) => (v as { activo?: boolean | number }).activo !== false && (v as { activo?: number }).activo !== 0
+          )
           .sort((a, b) => {
             const fechaA = new Date(
-              (a as { fechaRegistro?: string; fecha_aplicacion?: string; created_at?: string }).fechaRegistro
-              || (a as { fecha_aplicacion?: string }).fecha_aplicacion
-              || (a as { created_at?: string }).created_at
-              || 0
+              (a as { fechaRegistro?: string; fecha_aplicacion?: string; created_at?: string }).fechaRegistro ||
+                (a as { fecha_aplicacion?: string }).fecha_aplicacion ||
+                (a as { created_at?: string }).created_at ||
+                0
             );
             const fechaB = new Date(
-              (b as { fechaRegistro?: string; fecha_aplicacion?: string; created_at?: string }).fechaRegistro
-              || (b as { fecha_aplicacion?: string }).fecha_aplicacion
-              || (b as { created_at?: string }).created_at
-              || 0
+              (b as { fechaRegistro?: string; fecha_aplicacion?: string; created_at?: string }).fechaRegistro ||
+                (b as { fecha_aplicacion?: string }).fecha_aplicacion ||
+                (b as { created_at?: string }).created_at ||
+                0
             );
             return fechaB.getTime() - fechaA.getTime();
           })
@@ -77,9 +80,10 @@ export class VacunasService {
 
   // Obtener una vacuna por id
   getVacuna(id: string): Observable<any> {
-    return this.db.object(`Katzen/Vacunas/${id}`).valueChanges().pipe(
-      map(vacuna => vacuna ? { id, ...(vacuna as any) } : null)
-    );
+    return this.db
+      .object(`Katzen/Vacunas/${id}`)
+      .valueChanges()
+      .pipe(map((vacuna) => (vacuna ? { id, ...(vacuna as any) } : null)));
   }
 
   // Crear nueva vacuna
@@ -89,29 +93,30 @@ export class VacunasService {
       console.log(`VacunasService [${timestamp}] - Iniciando creación de vacuna:`, vacuna);
       const timestampStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
       const pacienteEstado = vacuna?.pacienteEstado;
-      
+
       // Validación básica de campos requeridos
       if (!vacuna.idPaciente || !vacuna.vacuna) {
         throw new Error('Faltan campos requeridos: idPaciente y vacuna');
       }
-      
+
       // Validar duplicados
       console.log(`VacunasService [${timestamp}] - Verificando duplicados...`);
       const vacunasExistentes = await firstValueFrom(this.getVacunasPorPaciente(vacuna.idPaciente));
-      console.log(`VacunasService [${timestamp}] - Duplicados verificados, encontradas:`, vacunasExistentes?.length || 0);
-      
+      console.log(
+        `VacunasService [${timestamp}] - Duplicados verificados, encontradas:`,
+        vacunasExistentes?.length || 0
+      );
+
       if (vacunasExistentes && vacunasExistentes.length > 0) {
-        const duplicada = vacunasExistentes.find(v => 
-          v.vacuna === vacuna.vacuna &&
-          v.fechaAplicacion === vacuna.fechaAplicacion &&
-          v.activo !== false
+        const duplicada = vacunasExistentes.find(
+          (v) => v.vacuna === vacuna.vacuna && v.fechaAplicacion === vacuna.fechaAplicacion && v.activo !== false
         );
-        
+
         if (duplicada) {
           throw new Error(`Ya existe un registro de la vacuna "${vacuna.vacuna}" para esta fecha en este paciente`);
         }
       }
-      
+
       console.log(`VacunasService [${timestamp}] - Preparando datos de nueva vacuna...`);
       const enriquecida = this.enriquecerProximasFechas(vacuna);
       const nuevaVacuna = {
@@ -119,11 +124,10 @@ export class VacunasService {
         fechaRegistro: timestampStr,
         recordatorio:
           enriquecida.agendarRefuerzo !== false &&
-          (enriquecida.recordatorio === true ||
-            !!resolverFechaRecordatorioRefuerzo(enriquecida)),
+          (enriquecida.recordatorio === true || !!resolverFechaRecordatorioRefuerzo(enriquecida)),
         stability: enriquecida.stability || 0,
         activo: true,
-        aplicada: enriquecida.aplicada || false
+        aplicada: enriquecida.aplicada || false,
       };
 
       console.log(`VacunasService [${timestamp}] - Datos de nueva vacuna preparados:`, nuevaVacuna);
@@ -131,17 +135,17 @@ export class VacunasService {
       // Usar push() para generar ID automático de Firebase
       console.log(`VacunasService [${timestamp}] - Ejecutando push() a Firebase...`);
       console.log(`VacunasService [${timestamp}] - Ruta Firebase: Katzen/Vacunas`);
-      
+
       const ref = await this.db.list('Katzen/Vacunas').push(nuevaVacuna);
       await stampRtdbIdAfterPush(this.db, 'Katzen/Vacunas', ref.key);
-      
+
       console.log(`VacunasService [${timestamp}] - Push() completado, ID generado:`, ref.key);
       console.log(`VacunasService [${timestamp}] - Vacuna creada exitosamente con ID:`, ref.key);
-      
+
       const resultado = { key: ref.key, id: ref.key, ...nuevaVacuna };
       const refuerzo = await this.sincronizarRecordatorioRefuerzo({
         ...resultado,
-        pacienteEstado
+        pacienteEstado,
       });
       console.log(`VacunasService [${timestamp}] - Retornando resultado:`, resultado);
       return { ...resultado, _refuerzo: refuerzo } as any;
@@ -158,20 +162,18 @@ export class VacunasService {
   async actualizarVacuna(id: string, cambios: any): Promise<GuardarVacunaResultado> {
     const pacienteEstado = cambios?.pacienteEstado;
     const enriquecida = this.enriquecerProximasFechas(cambios);
-    if (
-      enriquecida.agendarRefuerzo !== false &&
-      resolverFechaRecordatorioRefuerzo(enriquecida)
-    ) {
+    if (enriquecida.agendarRefuerzo !== false && resolverFechaRecordatorioRefuerzo(enriquecida)) {
       enriquecida.recordatorio = true;
     }
     if (enriquecida.agendarRefuerzo === false) {
       enriquecida.recordatorio = false;
     }
-    await this.db.object(`Katzen/Vacunas/${id}`).update(enriquecida);
+    // Spec 127: RTDB rechaza `undefined` (p. ej. `nombreVacunaLabel` de un tipo fuera del catálogo).
+    await this.db.object(`Katzen/Vacunas/${id}`).update(cambiosParaEditar(enriquecida));
     const refuerzo = await this.sincronizarRecordatorioRefuerzo({
       ...enriquecida,
       id,
-      pacienteEstado
+      pacienteEstado,
     });
     return { vacuna: { id, ...enriquecida }, refuerzo };
   }
@@ -185,14 +187,20 @@ export class VacunasService {
   async bajaLogicaVacuna(id: string): Promise<void> {
     try {
       const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-      
-      await this.db.object(`Katzen/Vacunas/${id}`).update({ 
+
+      await this.db.object(`Katzen/Vacunas/${id}`).update({
         activo: false,
-        fechaEliminacion: timestamp
+        fechaEliminacion: timestamp,
       });
 
       try {
-        await this.recordatoriosService.cancelarPendientesPorVacuna(id);
+        // Spec 125: con el paciente se buscan solo sus recordatorios.
+        const v = ((await this.db.database.ref(`Katzen/Vacunas/${id}`).once('value')).val() || {}) as Record<
+          string,
+          unknown
+        >;
+        const pacienteId = String(v['idPaciente'] || v['paciente_id'] || '');
+        await this.recordatoriosService.cancelarPendientesPorVacuna(id, pacienteId);
       } catch (e) {
         console.warn('VacunasService - no se pudieron cancelar recordatorios de refuerzo:', e);
       }
@@ -223,7 +231,10 @@ export class VacunasService {
       if (esPacienteFallecido(vacuna.pacienteEstado)) {
         if (id) {
           try {
-            await this.recordatoriosService.cancelarPendientesPorVacuna(String(id));
+            await this.recordatoriosService.cancelarPendientesPorVacuna(
+              String(id),
+              String(vacuna.idPaciente || vacuna.paciente_id || '')
+            );
           } catch (e) {
             console.warn('VacunasService - no se cancelaron recordatorios (fallecido):', e);
           }
@@ -233,7 +244,10 @@ export class VacunasService {
       if (vacuna.agendarRefuerzo === false) {
         if (id) {
           try {
-            await this.recordatoriosService.cancelarPendientesPorVacuna(String(id));
+            await this.recordatoriosService.cancelarPendientesPorVacuna(
+              String(id),
+              String(vacuna.idPaciente || vacuna.paciente_id || '')
+            );
           } catch (e) {
             console.warn('VacunasService - no se cancelaron recordatorios (no agendar):', e);
           }
@@ -242,7 +256,7 @@ export class VacunasService {
       }
       return await this.recordatoriosService.asegurarRefuerzoDesdeVacuna({
         ...vacuna,
-        id
+        id,
       });
     } catch (e) {
       console.warn('VacunasService - fallo al asegurar recordatorio de refuerzo:', e);
@@ -260,10 +274,7 @@ export class VacunasService {
       return copy;
     }
     if (!copy.proximaAplicacion && copy.intervalo) {
-      const prox = calcularProximaDesdeIntervalo(
-        copy.fechaAplicacion || copy.fecha,
-        copy.intervalo
-      );
+      const prox = calcularProximaDesdeIntervalo(copy.fechaAplicacion || copy.fecha, copy.intervalo);
       if (prox) {
         copy.proximaAplicacion = formatRtdbLocal(prox).slice(0, 10);
       }
@@ -273,46 +284,46 @@ export class VacunasService {
 
   // Restaurar vacuna
   restaurarVacuna(id: string): Promise<void> {
-    return this.db.object(`Katzen/Vacunas/${id}`).update({ 
+    return this.db.object(`Katzen/Vacunas/${id}`).update({
       activo: true,
-      fechaEliminacion: null
+      fechaEliminacion: null,
     });
   }
 
   // Marcar vacuna como aplicada
   marcarAplicada(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Vacunas/${id}`).update({ 
+    return this.db.object(`Katzen/Vacunas/${id}`).update({
       aplicada: true,
-      fechaAplicacion: timestamp,
-      fechaActualizacion: timestamp
+      // Spec 121: hora local. En UTC, después de las 6 pm quedaba con fecha del día siguiente.
+      fechaAplicacion: formatRtdbLocal(new Date()),
+      fechaActualizacion: timestamp,
     });
   }
 
   // Marcar vacuna como pendiente
   marcarPendiente(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Vacunas/${id}`).update({ 
+    return this.db.object(`Katzen/Vacunas/${id}`).update({
       aplicada: false,
       fechaAplicacion: null,
-      fechaActualizacion: timestamp
+      fechaActualizacion: timestamp,
     });
   }
 
   // Obtener tipos de vacunas disponibles
   getTiposVacunas(): Observable<any[]> {
-    return this.db.list('Katzen/TiposVacunas').snapshotChanges().pipe(
-      map(changes => 
-        changes.map(c => ({ id: c.payload.key, ...(c.payload.val() as any) }))
-      )
-    );
+    return this.db
+      .list('Katzen/TiposVacunas')
+      .snapshotChanges()
+      .pipe(map((changes) => changes.map((c) => ({ id: c.payload.key, ...(c.payload.val() as any) }))));
   }
 
   // Generar ID único
   private generateId(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-      const r = Math.random() * 16 | 0;
-      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
       return v.toString(16);
     });
   }
@@ -321,10 +332,10 @@ export class VacunasService {
   calcularProximaFecha(vacuna: any): string {
     const fecha = vacuna.fechaAplicacion || vacuna.fecha;
     if (!fecha || !vacuna.intervalo) return '';
-    
+
     const fechaActual = new Date(fecha);
-    const proximaFecha = new Date(fechaActual.getTime() + (vacuna.intervalo * 24 * 60 * 60 * 1000));
-    
+    const proximaFecha = new Date(fechaActual.getTime() + vacuna.intervalo * 24 * 60 * 60 * 1000);
+
     return proximaFecha.toLocaleDateString('es-ES');
   }
 
@@ -332,10 +343,10 @@ export class VacunasService {
   estaVencida(vacuna: any): boolean {
     const fecha = vacuna.fechaAplicacion || vacuna.fecha;
     if (!fecha) return false;
-    
+
     const fechaVacuna = new Date(fecha);
     const hoy = new Date();
-    
+
     return fechaVacuna < hoy;
   }
 
@@ -343,11 +354,11 @@ export class VacunasService {
   getDiasRestantes(vacuna: any): number {
     const fecha = vacuna.proximaAplicacion || vacuna.fechaAplicacion || vacuna.fecha;
     if (!fecha) return 0;
-    
+
     const fechaVacuna = new Date(fecha);
     const hoy = new Date();
     const diferencia = fechaVacuna.getTime() - hoy.getTime();
-    
+
     return Math.ceil(diferencia / (1000 * 60 * 60 * 24));
   }
-} 
+}

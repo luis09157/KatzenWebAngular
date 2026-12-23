@@ -148,6 +148,9 @@ Antes de crear un util/diálogo/flujo nuevo, **reutilizar** lo existente. Detall
 | Tarifas pensión / día | `pension/pension-tarifas.util.ts` + fallback en `DefaultsPensionService` | **089** |
 | Cobro pensión (texto línea) | `pension/pension-cobro.util.ts` (`descripcionCobroPension` / `conceptoCajaPension`) — siempre categoría `pension` | **089** F2 |
 | Cola pensión en POS | `visitas/pendientes-pension.util.ts` + riel `pension` en `pos-rieles` / `visita-dialog` | **091** |
+| Abrir una fecha guardada en un formulario de editar | `core/utils/fecha-formulario.util.ts` (`fechaParaFormulario`, `mismaFechaMinuto`) — nunca `split('-')` ni la cadena directa al datepicker. El diálogo recibe el registro original, no la fila con textos | **127** |
+| Regresar productos de un ticket (devolver / borrar) | `InventarioService.regresarAlInventario` + `salidasDeLinea` (`visitas/pos-devolucion.util`): una sola escritura, kits = componentes | **127** |
+| Base RTDB en memoria para pruebas | `core/testing/rtdb-memoria.ts` (rechaza `undefined`, `update` todo o nada, transacciones) | **127** |
 | Omitir `undefined` RTDB | `core/utils/omit-undefined-rtdb.util.ts` (`omitUndefinedRtdb`) — Estancias / payloads anidados | **089** / **091** |
 | Líneas visita RTDB-safe | `visitas/visita-linea-rtdb.util.ts` (`sanitizeVisitaLinea(s)ForRtdb`) antes de escribir `Visitas.lineas` | **091** / **092** |
 | SweetAlert marca | `core/ui/katzen-swal.ts` (`KatzenSwal` mixin) | **084** |

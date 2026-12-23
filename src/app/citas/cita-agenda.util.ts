@@ -65,27 +65,21 @@ export function resolveCitaStartMs(cita: CitaAgendaLike): number | null {
   return date.getTime();
 }
 
-export function intervalsOverlap(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number
-): boolean {
+export function intervalsOverlap(startA: number, endA: number, startB: number, endB: number): boolean {
   return startA < endB && startB < endA;
 }
 
 export function normalizeVeterinarioNombre(nombre: string | null | undefined): string {
-  return String(nombre || '').trim().toLowerCase();
+  return String(nombre || '')
+    .trim()
+    .toLowerCase();
 }
 
 /**
  * ¿La candidata solapa con alguna cita activa del mismo veterinario?
  * Excluye canceladas, inactivas y la propia cita (mismo id).
  */
-export function findVeterinarioOverlap(
-  candidata: CitaAgendaLike,
-  existentes: CitaAgendaLike[]
-): CitaAgendaLike | null {
+export function findVeterinarioOverlap(candidata: CitaAgendaLike, existentes: CitaAgendaLike[]): CitaAgendaLike | null {
   const vet = normalizeVeterinarioNombre(candidata.veterinario);
   if (!vet) {
     return null;
@@ -122,4 +116,17 @@ export function findVeterinarioOverlap(
   }
 
   return null;
+}
+
+/**
+ * Spec 125 — rango de `fecha` (texto ISO) para buscar empalmes: 36 h antes y después del inicio.
+ * Antes se bajaban TODAS las citas de la historia en cada guardado.
+ * Una `fecha` guardada solo como día (`YYYY-MM-DD`) también cae dentro del rango.
+ */
+export function rangoBusquedaEmpalme(inicioMs: number): { desde: string; hasta: string } {
+  const margen = 36 * 60 * 60 * 1000;
+  return {
+    desde: new Date(inicioMs - margen).toISOString().slice(0, 10),
+    hasta: `${new Date(inicioMs + margen).toISOString()}\uf8ff`,
+  };
 }

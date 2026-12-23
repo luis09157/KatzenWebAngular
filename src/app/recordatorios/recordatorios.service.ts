@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
+import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { queryRowsPorPaciente } from '../core/utils/rtdb-paciente-query.util';
 import {
   VacunaRefuerzoInput,
@@ -9,7 +10,7 @@ import {
   buildTituloRecordatorioRefuerzo,
   debeAsegurarRecordatorioRefuerzo,
   encontrarRecordatorioEquivalente,
-  resolverFechaRecordatorioRefuerzo
+  resolverFechaRecordatorioRefuerzo,
 } from '../vacunas/vacuna-recordatorio.util';
 
 export type AsegurarRefuerzoResultado =
@@ -18,49 +19,50 @@ export type AsegurarRefuerzoResultado =
   | { action: 'skipped'; reason: 'sin_fecha' | 'sin_paciente' | 'equivalente' };
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class RecordatoriosService {
   constructor(private db: AngularFireDatabase) {}
 
   // Obtener todos los recordatorios con sus IDs
   getRecordatorios(): Observable<any[]> {
-    return this.db.list('Katzen/Recordatorios').snapshotChanges().pipe(
-      map(changes => 
-        changes
-          .map(c => ({ id: c.payload.key, ...(c.payload.val() as any) }))
-          .filter(r => r.activo !== false)
-          .sort((a, b) => {
-            const fechaA = new Date(a.fecha_creacion || a.created_at || a.fecha_hora_recordatorio || 0);
-            const fechaB = new Date(b.fecha_creacion || b.created_at || b.fecha_hora_recordatorio || 0);
-            return fechaB.getTime() - fechaA.getTime(); // Más nuevo arriba
-          })
-      )
-    );
+    return this.db
+      .list('Katzen/Recordatorios')
+      .snapshotChanges()
+      .pipe(
+        map((changes) =>
+          changes
+            .map((c) => ({ id: c.payload.key, ...(c.payload.val() as any) }))
+            .filter((r) => r.activo !== false)
+            .sort((a, b) => {
+              const fechaA = new Date(a.fecha_creacion || a.created_at || a.fecha_hora_recordatorio || 0);
+              const fechaB = new Date(b.fecha_creacion || b.created_at || b.fecha_hora_recordatorio || 0);
+              return fechaB.getTime() - fechaA.getTime(); // Más nuevo arriba
+            })
+        )
+      );
   }
 
   // Obtener recordatorios por paciente (paciente_id e idPaciente)
   getRecordatoriosPorPaciente(pacienteId: string, extraIds: string[] = []): Observable<any[]> {
-    return queryRowsPorPaciente(
-      this.db,
-      'Katzen/Recordatorios',
-      [pacienteId, ...extraIds]
-    ).pipe(
-      map(recordatorios =>
+    return queryRowsPorPaciente(this.db, 'Katzen/Recordatorios', [pacienteId, ...extraIds]).pipe(
+      map((recordatorios) =>
         recordatorios
-          .filter(r => (r as { activo?: boolean }).activo !== false)
+          .filter((r) => (r as { activo?: boolean }).activo !== false)
           .sort((a, b) => {
             const fechaA = new Date(
-              (a as { fecha_creacion?: string; created_at?: string; fecha_hora_recordatorio?: string }).fecha_creacion
-              || (a as { created_at?: string }).created_at
-              || (a as { fecha_hora_recordatorio?: string }).fecha_hora_recordatorio
-              || 0
+              (a as { fecha_creacion?: string; created_at?: string; fecha_hora_recordatorio?: string })
+                .fecha_creacion ||
+                (a as { created_at?: string }).created_at ||
+                (a as { fecha_hora_recordatorio?: string }).fecha_hora_recordatorio ||
+                0
             );
             const fechaB = new Date(
-              (b as { fecha_creacion?: string; created_at?: string; fecha_hora_recordatorio?: string }).fecha_creacion
-              || (b as { created_at?: string }).created_at
-              || (b as { fecha_hora_recordatorio?: string }).fecha_hora_recordatorio
-              || 0
+              (b as { fecha_creacion?: string; created_at?: string; fecha_hora_recordatorio?: string })
+                .fecha_creacion ||
+                (b as { created_at?: string }).created_at ||
+                (b as { fecha_hora_recordatorio?: string }).fecha_hora_recordatorio ||
+                0
             );
             return fechaB.getTime() - fechaA.getTime();
           })
@@ -70,39 +72,41 @@ export class RecordatoriosService {
 
   // Obtener un recordatorio por id
   getRecordatorio(id: string): Observable<any> {
-    return this.db.object(`Katzen/Recordatorios/${id}`).valueChanges().pipe(
-      map(recordatorio => recordatorio ? { id, ...(recordatorio as any) } : null)
-    );
+    return this.db
+      .object(`Katzen/Recordatorios/${id}`)
+      .valueChanges()
+      .pipe(map((recordatorio) => (recordatorio ? { id, ...(recordatorio as any) } : null)));
   }
 
   // Crear nuevo recordatorio
   async crearRecordatorio(recordatorio: any): Promise<any> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    
+
     // Verificar si ya existe un recordatorio similar para evitar duplicados
     const recordatoriosExistentes = await firstValueFrom(this.getRecordatoriosPorPaciente(recordatorio.paciente_id));
-    
+
     if (recordatoriosExistentes) {
-      const duplicado = recordatoriosExistentes.find(r => 
-        r.titulo === recordatorio.titulo &&
-        r.fecha_hora_recordatorio === recordatorio.fecha_hora_recordatorio &&
-        r.tipo === recordatorio.tipo &&
-        r.activo !== false
+      const duplicado = recordatoriosExistentes.find(
+        (r) =>
+          r.titulo === recordatorio.titulo &&
+          r.fecha_hora_recordatorio === recordatorio.fecha_hora_recordatorio &&
+          r.tipo === recordatorio.tipo &&
+          r.activo !== false
       );
-      
+
       if (duplicado) {
         throw new Error('Ya existe un recordatorio similar para este paciente');
       }
     }
-    
+
     const nuevoRecordatorio = {
       ...recordatorio,
       created_at: timestamp,
       updated_at: timestamp,
       fecha_creacion: timestamp,
-      activo: true
+      activo: true,
     };
-    
+
     try {
       const ref = await this.db.list('Katzen/Recordatorios').push(nuevoRecordatorio);
       await stampRtdbIdAfterPush(this.db, 'Katzen/Recordatorios', ref.key);
@@ -115,10 +119,10 @@ export class RecordatoriosService {
   // Actualizar recordatorio existente
   actualizarRecordatorio(id: string, cambios: any): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    
+
     const datosActualizados = {
       ...cambios,
-      updated_at: timestamp
+      updated_at: timestamp,
     };
 
     return this.db.object(`Katzen/Recordatorios/${id}`).update(datosActualizados);
@@ -132,38 +136,38 @@ export class RecordatoriosService {
   // Baja lógica: marcar como inactivo
   bajaLogicaRecordatorio(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Recordatorios/${id}`).update({ 
+    return this.db.object(`Katzen/Recordatorios/${id}`).update({
       activo: false,
-      updated_at: timestamp 
+      updated_at: timestamp,
     });
   }
 
   // Restaurar recordatorio
   restaurarRecordatorio(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Recordatorios/${id}`).update({ 
+    return this.db.object(`Katzen/Recordatorios/${id}`).update({
       activo: true,
-      updated_at: timestamp 
+      updated_at: timestamp,
     });
   }
 
   // Marcar recordatorio como completado
   marcarCompletado(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Recordatorios/${id}`).update({ 
+    return this.db.object(`Katzen/Recordatorios/${id}`).update({
       estado: 'completado',
       fecha_completado: timestamp,
-      updated_at: timestamp 
+      updated_at: timestamp,
     });
   }
 
   // Marcar recordatorio como pendiente
   marcarPendiente(id: string): Promise<void> {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return this.db.object(`Katzen/Recordatorios/${id}`).update({ 
+    return this.db.object(`Katzen/Recordatorios/${id}`).update({
       estado: 'pendiente',
       fecha_completado: null,
-      updated_at: timestamp 
+      updated_at: timestamp,
     });
   }
 
@@ -171,9 +175,7 @@ export class RecordatoriosService {
    * Spec 033: asegura un recordatorio pendiente de refuerzo enlazado a la vacuna.
    * No lanza si hay equivalente: actualiza o skip. Fallos de red sí propagan.
    */
-  async asegurarRefuerzoDesdeVacuna(
-    vacuna: VacunaRefuerzoInput & { id?: string }
-  ): Promise<AsegurarRefuerzoResultado> {
+  async asegurarRefuerzoDesdeVacuna(vacuna: VacunaRefuerzoInput & { id?: string }): Promise<AsegurarRefuerzoResultado> {
     const pacienteId = String(vacuna.idPaciente || vacuna.paciente_id || '').trim();
     if (!pacienteId) {
       return { action: 'skipped', reason: 'sin_paciente' };
@@ -188,19 +190,16 @@ export class RecordatoriosService {
     const vacunaId = String(vacuna.id || '').trim() || undefined;
     const clienteId = String(vacuna.idCliente || vacuna.cliente_id || '').trim() || undefined;
 
-    const existentes = (await firstValueFrom(
-      this.getRecordatoriosPorPaciente(pacienteId)
-    )) as Array<Record<string, unknown>>;
+    const existentes = (await firstValueFrom(this.getRecordatoriosPorPaciente(pacienteId))) as Array<
+      Record<string, unknown>
+    >;
 
-    const equivalente = encontrarRecordatorioEquivalente(
-      existentes as any[],
-      {
-        vacunaId,
-        pacienteId,
-        dayKey: fecha.dayKey,
-        titulo
-      }
-    );
+    const equivalente = encontrarRecordatorioEquivalente(existentes as any[], {
+      vacunaId,
+      pacienteId,
+      dayKey: fecha.dayKey,
+      titulo,
+    });
 
     const payloadBase = {
       titulo,
@@ -212,24 +211,32 @@ export class RecordatoriosService {
       prioridad: 'alta',
       paciente_id: pacienteId,
       ...(clienteId ? { cliente_id: clienteId } : {}),
-      ...(vacunaId
-        ? { vacunaId, vacuna_relacionada_id: vacunaId }
-        : {}),
+      ...(vacunaId ? { vacunaId, vacuna_relacionada_id: vacunaId } : {}),
       origen: 'vacuna_auto',
       skipPushOnCreate: true,
-      notas: `Generado automáticamente desde vacuna${vacuna.dosis ? ` (${vacuna.dosis})` : ''}.`
+      notas: `Generado automáticamente desde vacuna${vacuna.dosis ? ` (${vacuna.dosis})` : ''}.`,
     };
+
+    // Spec 127: si el refuerzo de esta vacuna y ese día ya se completó, editarla no crea otro.
+    const yaCompletado =
+      !equivalente &&
+      !!vacunaId &&
+      existentes.some(
+        (r) =>
+          r['activo'] !== false &&
+          String(r['estado'] || '').toLowerCase() === 'completado' &&
+          (r['vacunaId'] === vacunaId || r['vacuna_relacionada_id'] === vacunaId) &&
+          normalizeFechaIso(String(r['fecha_hora_recordatorio'] || r['fecha_recordatorio'] || '')) === fecha.dayKey
+      );
+    if (yaCompletado) return { action: 'skipped', reason: 'equivalente' };
 
     if (equivalente?.id) {
       const sameDay =
-        String(equivalente.fecha_hora_recordatorio || equivalente.fecha_recordatorio || '')
-          .slice(0, 10) === fecha.dayKey &&
-        equivalente.titulo === titulo;
+        String(equivalente.fecha_hora_recordatorio || equivalente.fecha_recordatorio || '').slice(0, 10) ===
+          fecha.dayKey && equivalente.titulo === titulo;
       if (
         sameDay &&
-        (equivalente.vacunaId === vacunaId ||
-          equivalente.vacuna_relacionada_id === vacunaId ||
-          !vacunaId)
+        (equivalente.vacunaId === vacunaId || equivalente.vacuna_relacionada_id === vacunaId || !vacunaId)
       ) {
         // Ya equivalente exacto — opcionalmente refuerza enlaces
         if (vacunaId && !equivalente.vacunaId && !equivalente.vacuna_relacionada_id) {
@@ -237,7 +244,7 @@ export class RecordatoriosService {
             vacunaId,
             vacuna_relacionada_id: vacunaId,
             origen: 'vacuna_auto',
-            ...(clienteId ? { cliente_id: clienteId } : {})
+            ...(clienteId ? { cliente_id: clienteId } : {}),
           });
         }
         return { action: 'skipped', reason: 'equivalente' };
@@ -246,7 +253,7 @@ export class RecordatoriosService {
       return {
         action: 'updated',
         recordatorioId: String(equivalente.id),
-        fechaLabel: fecha.labelEs
+        fechaLabel: fecha.labelEs,
       };
     }
 
@@ -258,14 +265,14 @@ export class RecordatoriosService {
       created_at: timestamp,
       updated_at: timestamp,
       fecha_creacion: timestamp,
-      activo: true
+      activo: true,
     };
     const ref = await this.db.list('Katzen/Recordatorios').push(nuevo);
     await stampRtdbIdAfterPush(this.db, 'Katzen/Recordatorios', ref.key);
     return {
       action: 'created',
       recordatorioId: String(ref.key),
-      fechaLabel: fecha.labelEs
+      fechaLabel: fecha.labelEs,
     };
   }
 
@@ -273,12 +280,30 @@ export class RecordatoriosService {
    * Spec 033: cancela recordatorios pendientes ligados a una vacuna (baja lógica).
    * Solo toca nodos con vacunaId / vacuna_relacionada_id — no afecta legacy sin enlace.
    */
-  async cancelarPendientesPorVacuna(vacunaId: string): Promise<number> {
+  /**
+   * Spec 125: con paciente, solo sus recordatorios (índices `paciente_id` e `idPaciente`);
+   * sin paciente, todos como antes.
+   */
+  private async recordatoriosParaVacuna(pacienteId: string): Promise<Record<string, Record<string, unknown>> | null> {
+    const ref = this.db.database.ref('Katzen/Recordatorios');
+    if (!pacienteId) {
+      return (await ref.once('value')).val() as Record<string, Record<string, unknown>> | null;
+    }
+    const [a, b] = await Promise.all([
+      ref.orderByChild('paciente_id').equalTo(pacienteId).once('value'),
+      ref.orderByChild('idPaciente').equalTo(pacienteId).once('value'),
+    ]);
+    return { ...((b.val() || {}) as object), ...((a.val() || {}) as object) } as Record<
+      string,
+      Record<string, unknown>
+    >;
+  }
+
+  async cancelarPendientesPorVacuna(vacunaId: string, pacienteId?: string): Promise<number> {
     const id = String(vacunaId || '').trim();
     if (!id) return 0;
 
-    const snap = await this.db.database.ref('Katzen/Recordatorios').once('value');
-    const val = snap.val() as Record<string, Record<string, unknown>> | null;
+    const val = await this.recordatoriosParaVacuna(String(pacienteId || '').trim());
     if (!val) return 0;
 
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
@@ -287,8 +312,7 @@ export class RecordatoriosService {
 
     for (const [rid, rec] of Object.entries(val)) {
       if (!rec || rec['activo'] === false || rec['activo'] === 0) continue;
-      const linked =
-        rec['vacunaId'] === id || rec['vacuna_relacionada_id'] === id;
+      const linked = rec['vacunaId'] === id || rec['vacuna_relacionada_id'] === id;
       if (!linked) continue;
       const estado = String(rec['estado'] || 'pendiente').toLowerCase();
       if (estado === 'completado') continue;
@@ -331,11 +355,11 @@ export class RecordatoriosService {
     }
 
     const titulo = input.titulo || 'Desparasitación — siguiente dosis';
-    const existentes = (await firstValueFrom(
-      this.getRecordatoriosPorPaciente(pacienteId)
-    )) as Array<Record<string, unknown>>;
+    const existentes = (await firstValueFrom(this.getRecordatoriosPorPaciente(pacienteId))) as Array<
+      Record<string, unknown>
+    >;
 
-    const equivalente = (existentes || []).find(r => {
+    const equivalente = (existentes || []).find((r) => {
       if (r['activo'] === false) return false;
       if (String(r['tipo'] || '').toLowerCase() !== 'desparasitacion') return false;
       const day = String(r['fecha_hora_recordatorio'] || r['fecha_recordatorio'] || '').slice(0, 10);
@@ -357,7 +381,7 @@ export class RecordatoriosService {
       skipPushOnCreate: true,
       esquemaCodigo: input.esquemaCodigo || null,
       intervaloConfirmadoDias: input.intervaloDias ?? null,
-      notas: 'Generado al confirmar esquema de desparasitación (053).'
+      notas: 'Generado al confirmar esquema de desparasitación (053).',
     };
 
     if (equivalente?.['id']) {
@@ -365,7 +389,7 @@ export class RecordatoriosService {
       return {
         action: 'updated',
         recordatorioId: String(equivalente['id']),
-        fechaLabel: input.fechaLabel
+        fechaLabel: input.fechaLabel,
       };
     }
 
@@ -375,14 +399,14 @@ export class RecordatoriosService {
       created_at: timestamp,
       updated_at: timestamp,
       fecha_creacion: timestamp,
-      activo: true
+      activo: true,
     };
     const ref = await this.db.list('Katzen/Recordatorios').push(nuevo);
     await stampRtdbIdAfterPush(this.db, 'Katzen/Recordatorios', ref.key);
     return {
       action: 'created',
       recordatorioId: String(ref.key),
-      fechaLabel: input.fechaLabel
+      fechaLabel: input.fechaLabel,
     };
   }
-} 
+}

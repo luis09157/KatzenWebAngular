@@ -28,6 +28,12 @@ export class BaniosService {
       );
   }
 
+  /** Spec 125: baños con esa `fecha_banio` exacta (índice). */
+  private async baniosDelDia(fecha: string): Promise<Banio[]> {
+    const snap = await this.db.database.ref(this.basePath).orderByChild('fecha_banio').equalTo(fecha).once('value');
+    return Object.entries((snap.val() || {}) as Record<string, Banio>).map(([id, v]) => ({ ...v, id }));
+  }
+
   getBanioById(id: string): Observable<Banio | null> {
     return this.db
       .object<Banio>(`${this.basePath}/${id}`)
@@ -61,7 +67,8 @@ export class BaniosService {
 
         // Verificar duplicados
         console.log('🔍 Verificando duplicados...');
-        const baniosExistentes = await firstValueFrom(this.getBanios());
+        // Spec 125: solo los baños de ese día (antes se bajaban todos).
+        const baniosExistentes = await this.baniosDelDia(banio.fecha_banio);
         console.log('🔍 Baños existentes encontrados:', baniosExistentes?.length || 0);
 
         if (baniosExistentes && baniosExistentes.length > 0) {

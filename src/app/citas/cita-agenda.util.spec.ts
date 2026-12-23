@@ -1,10 +1,11 @@
 import {
+  rangoBusquedaEmpalme,
   fechaLocalCita,
   CITA_DURACION_DEFAULT_MIN,
   findVeterinarioOverlap,
   intervalsOverlap,
   resolveCitaStartMs,
-  resolveDuracionMinutos
+  resolveDuracionMinutos,
 } from './cita-agenda.util';
 import { MOCK_CITA, MOCK_CLIENTE, MOCK_MASCOTA } from '../core/testing/mock-data';
 
@@ -38,7 +39,7 @@ describe('cita-agenda.util', () => {
       hora: '10:00',
       duracion_minutos: 30,
       estado: 'pendiente',
-      activo: true
+      activo: true,
     };
 
     it('rechaza mismo vet en ventana solapada', () => {
@@ -52,8 +53,8 @@ describe('cita-agenda.util', () => {
           estado: 'confirmada',
           activo: true,
           cliente_id: MOCK_CLIENTE.id,
-          paciente_id: MOCK_MASCOTA.id
-        }
+          paciente_id: MOCK_MASCOTA.id,
+        },
       ];
       const conflicto = findVeterinarioOverlap({ ...base, id: 'nueva' }, existentes);
       expect(conflicto).toBeTruthy();
@@ -69,8 +70,8 @@ describe('cita-agenda.util', () => {
           hora: '10:00',
           duracion_minutos: 30,
           estado: 'pendiente',
-          activo: true
-        }
+          activo: true,
+        },
       ];
       expect(findVeterinarioOverlap({ ...base, id: 'nueva' }, existentes)).toBeNull();
     });
@@ -84,7 +85,7 @@ describe('cita-agenda.util', () => {
           hora: '10:00',
           duracion_minutos: 30,
           estado: 'cancelada',
-          activo: true
+          activo: true,
         },
         {
           id: 'baja',
@@ -93,8 +94,8 @@ describe('cita-agenda.util', () => {
           hora: '10:00',
           duracion_minutos: 30,
           estado: 'pendiente',
-          activo: false
-        }
+          activo: false,
+        },
       ];
       expect(findVeterinarioOverlap({ ...base, id: 'nueva' }, existentes)).toBeNull();
     });
@@ -109,7 +110,7 @@ describe('cita-agenda.util', () => {
     it('combina fecha ISO y hora', () => {
       const ms = resolveCitaStartMs({
         fecha: '2026-09-01T00:00:00.000Z',
-        hora: '14:30'
+        hora: '14:30',
       });
       expect(ms).not.toBeNull();
       const d = new Date(ms!);
@@ -128,5 +129,26 @@ describe('fechaLocalCita (2026-10-27)', () => {
 
   it('sin `fecha` usa `fecha_hora`', () => {
     expect(fechaLocalCita({ fecha_hora: '2026-10-28T18:00' })).toBe('2026-10-28');
+  });
+});
+
+describe('rangoBusquedaEmpalme (spec 125)', () => {
+  const inicio = Date.parse('2026-11-17T17:00:00.000Z'); // 11:00 a. m. en Monterrey
+  const { desde, hasta } = rangoBusquedaEmpalme(inicio);
+  const dentro = (f: string) => f >= desde && f <= hasta;
+
+  it('incluye citas del mismo día, del día anterior y del siguiente', () => {
+    expect(dentro('2026-11-17T16:30:00.000Z')).toBeTrue();
+    expect(dentro('2026-11-16T23:00:00.000Z')).toBeTrue();
+    expect(dentro('2026-11-18T20:00:00.000Z')).toBeTrue();
+  });
+
+  it('incluye una cita guardada solo con el día', () => {
+    expect(dentro('2026-11-17')).toBeTrue();
+  });
+
+  it('deja fuera citas de otras semanas', () => {
+    expect(dentro('2026-11-10T17:00:00.000Z')).toBeFalse();
+    expect(dentro('2026-11-25T17:00:00.000Z')).toBeFalse();
   });
 });

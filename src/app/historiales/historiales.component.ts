@@ -229,11 +229,12 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
       .subscribe({
         next: (historiales) => {
           this.historialesRaw = historiales || [];
+          // Spec 127: `fecha_registro` queda como está guardada (la tabla la formatea). Antes la fila la
+          // cambiaba por texto: editar la perdía y la tabla mostraba «N/P».
           this.todasFilas = (historiales || []).map((historial) => ({
             ...historial,
             paciente: this.pacientesMap[historial.paciente_id] || 'N/P',
             fecha_registro_iso: listadoFechaIso(historial.fecha_registro || historial.created_at),
-            fecha_registro: this.formatearFecha(historial.fecha_registro),
           }));
           this.calcularKpisMes();
           this.aplicarVistaListado();
@@ -369,7 +370,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
           h['tratamiento'],
           h['medico_atendio'],
           h['estado'],
-          h['fecha_registro'],
+          this.formatearFecha(h['fecha_registro']),
           h['fecha_registro_iso'],
         ],
         q
@@ -618,7 +619,6 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
             ...historial,
             paciente: this.pacientesMap[historial.paciente_id] || 'N/P',
             fecha_registro_iso: listadoFechaIso(historial.fecha_registro || historial.created_at),
-            fecha_registro: this.formatearFecha(historial.fecha_registro),
           }));
           this.buscarTexto = texto;
           this.aplicarVistaListado();

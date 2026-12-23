@@ -8,6 +8,7 @@
  */
 
 import { formatLocalDate, hoyLocalIsoDate, normalizeFechaIso } from './periodo-filtro.util';
+import { textoCoincide } from './text-search.util';
 
 export type GetFechasAgendaIsoFn<T> = (row: T) => Array<string | null | undefined>;
 
@@ -100,16 +101,15 @@ export function partirListadoHoyManana<T>(
   return { hoy, manana, hoyIso, mananaIso };
 }
 
-/** Búsqueda case-insensitive en lista de campos. */
+/**
+ * Búsqueda de listados: sin acentos ni mayúsculas, y varias palabras en cualquier orden
+ * (mismo `textoCoincide` que los buscadores de cliente y paciente).
+ */
 export function coincidenciaTextoListado(campos: Array<unknown>, queryLower: string): boolean {
-  const q = String(queryLower || '')
-    .trim()
-    .toLowerCase();
-  if (!q) return true;
-  return campos.some((v) =>
-    String(v ?? '')
-      .toLowerCase()
-      .includes(q)
+  if (!String(queryLower ?? '').trim()) return true;
+  return (
+    campos.some((v) => textoCoincide(v, queryLower)) ||
+    textoCoincide(campos.map((v) => String(v ?? '')).join(' '), queryLower)
   );
 }
 

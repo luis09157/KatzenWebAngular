@@ -18,6 +18,7 @@ import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
+import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
 import { CurrentStaffService } from '../core/services/current-staff.service';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
 import { ClientePacientePickerFields, ClientePacienteSelection } from '../shared/admin/cliente-paciente-picker.models';
@@ -34,6 +35,9 @@ import {
   VacunaEsquemaConfirmDialogComponent,
   VacunaEsquemaConfirmData,
 } from './vacuna-esquema-confirm-dialog.component';
+
+/** Spec 121: la vacuna sí se guardó, pero el recordatorio de refuerzo no. */
+export const AVISO_REFUERZO_NO_CREADO = 'No se pudo crear el recordatorio de refuerzo. Créalo a mano en Recordatorios.';
 
 @Component({
   selector: 'app-vacuna-dialog',
@@ -97,6 +101,13 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     { value: '0.25ml', label: '0.25ml' },
     { value: '0.75ml', label: '0.75ml' },
   ];
+
+  /** Fechas con las que abrió el formulario al editar (spec 127). */
+  private fechasCargadas: Record<'fechaAplicacion' | 'fechaRecordatorio' | 'proximaAplicacion', Date | null> = {
+    fechaAplicacion: null,
+    fechaRecordatorio: null,
+    proximaAplicacion: null,
+  };
 
   // Estados de la vacuna
   estados = [
@@ -237,6 +248,11 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
 
     if (this.data && this.data.id) {
       this.isEditMode = true;
+      this.fechasCargadas = {
+        fechaAplicacion: fechaParaFormulario(this.data.fechaAplicacion || this.data.fecha),
+        fechaRecordatorio: fechaParaFormulario(this.data.fechaRecordatorio),
+        proximaAplicacion: fechaParaFormulario(this.data.proximaAplicacion),
+      };
       this.vacunaForm.get('idPaciente')?.clearValidators();
       this.vacunaForm.get('idCliente')?.clearValidators();
       this.vacunaForm.get('idPaciente')?.updateValueAndValidity({ emitEvent: false });
@@ -246,9 +262,10 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         idVacuna: this.data.idVacuna || '',
         dosis: this.data.dosis || '',
         lote: this.data.lote || '',
-        fechaAplicacion: this.data.fechaAplicacion || this.data.fecha || '',
-        fechaRecordatorio: this.data.fechaRecordatorio || '',
-        proximaAplicacion: this.data.proximaAplicacion || '',
+        // Spec 127: `Date` local; el datepicker no lee «2027-12-22 12:00:00» y no dejaba guardar.
+        fechaAplicacion: this.fechasCargadas.fechaAplicacion || '',
+        fechaRecordatorio: this.fechasCargadas.fechaRecordatorio || '',
+        proximaAplicacion: this.fechasCargadas.proximaAplicacion || '',
         intervalo: this.data.intervalo || 0,
         observaciones: this.data.observaciones || '',
         reaccion: this.data.reaccion || '',
@@ -358,7 +375,10 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         delete vacunaData.dosisPersonalizada;
 
         // Convertir fechas a formato ISO string si son objetos Date
-        if (vacunaData.fechaAplicacion instanceof Date) {
+        if (this.isEditMode && this.sinCambiarFecha('fechaAplicacion')) {
+          // Spec 127: no se tocó; se conserva como estaba guardada.
+          vacunaData.fechaAplicacion = this.data.fechaAplicacion || this.data.fecha;
+        } else if (vacunaData.fechaAplicacion instanceof Date) {
           vacunaData.fechaAplicacion = vacunaData.fechaAplicacion.toISOString();
         }
         if (vacunaData.fechaRecordatorio instanceof Date) {
@@ -459,6 +479,11 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     }
   }
 
+  private sinCambiarFecha(campo: 'fechaAplicacion' | 'fechaRecordatorio'): boolean {
+    const actual = this.vacunaForm.get(campo)?.value;
+    return actual instanceof Date && mismaFechaMinuto(actual, this.fechasCargadas[campo]);
+  }
+
   // Validar datos del formulario con reglas de negocio
   validarDatosFormulario(): string | null {
     const formValue = this.vacunaForm.value;
@@ -498,7 +523,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     }
 
     // 3. Validar que la fecha de recordatorio sea futura si el recordatorio está activo
-    if (formValue.recordatorio && formValue.fechaRecordatorio) {
+    // (al editar una vacuna vieja sin mover esa fecha, no se bloquea: spec 127)
+    const recordatorioSinCambios = this.isEditMode && this.sinCambiarFecha('fechaRecordatorio');
+    if (formValue.recordatorio && formValue.fechaRecordatorio && !recordatorioSinCambios) {
       const fechaRecordatorio = new Date(formValue.fechaRecordatorio);
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
@@ -780,7 +807,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         titulo: 'Vacuna guardada',
         detalle: detalle || undefined,
         linea: lineaCobroVacuna(vacunaData, {
-          clienteId: String(this.pacienteInfo?.cliente_id || this.pacienteInfo?.idCliente || this.data?.cliente_id || ''),
+          clienteId: String(
+            this.pacienteInfo?.cliente_id || this.pacienteInfo?.idCliente || this.data?.cliente_id || ''
+          ),
           paciente: vacunaData.pacienteDisplay || this.pacienteInfo?.nombre || this.data?.paciente,
         }),
       });
@@ -797,6 +826,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       text = `${base}\nSe actualizó el recordatorio de refuerzo (${refuerzo.fechaLabel}).`;
     } else if (refuerzo?.action === 'skipped' && refuerzo.reason === 'sin_fecha') {
       text = `${base}\nNo se agendó recordatorio de refuerzo.`;
+    } else if (!refuerzo) {
+      // Spec 121: el servicio devuelve undefined cuando el recordatorio falló; antes no se avisaba.
+      text = `${base}\n${AVISO_REFUERZO_NO_CREADO}`;
     }
     return text;
   }
@@ -809,6 +841,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       text = `${base}\nSe actualizó el recordatorio de refuerzo (${refuerzo.fechaLabel}).`;
     } else if (refuerzo?.action === 'skipped' && refuerzo.reason === 'sin_fecha') {
       text = `${base}\nNo se agendó recordatorio de refuerzo.`;
+    } else if (!refuerzo) {
+      // Spec 121: el servicio devuelve undefined cuando el recordatorio falló; antes no se avisaba.
+      text = `${base}\n${AVISO_REFUERZO_NO_CREADO}`;
     }
     const [titulo, ...resto] = text.split('\n');
     void avisoBreve(titulo, resto.join(' ') || undefined, resto.length ? 4500 : 2200);

@@ -9,6 +9,7 @@ import {
 } from './pos-persistir.util';
 import { CLIENTE_MOSTRADOR_ID, CLIENTE_MOSTRADOR_NOMBRE } from './visita-mostrador.util';
 import { VisitaLinea } from './visitas.models';
+import { errorTicketGuardado } from './ticket-atomico.util';
 
 function lineaProducto(partial: Partial<VisitaLinea> & { id: string; productoId: string }): VisitaLinea {
   return {
@@ -345,6 +346,133 @@ describe('pos-persistir (spec 080)', () => {
           baseDeps()
         )
       ).toBeRejectedWithError(/catálogo de muestra/);
+    });
+  });
+
+  describe('spec 123: reverso de inventario y líneas de otros', () => {
+    const producto = { id: 'p1', nombre: 'Croquetas', stock_actual: 10, activo: true } as unknown as Producto;
+    const producto2 = { id: 'p2', nombre: 'Collar', stock_actual: 10, activo: true } as unknown as Producto;
+    const ctxBase = (over: Partial<PersistirVisitaContexto> = {}): PersistirVisitaContexto => ({
+      soloLectura: false,
+      modoMostrador: true,
+      visitaId: null,
+      lineas: [
+        lineaProducto({ id: 'l1', productoId: 'p1', descripcion: 'Croquetas' }),
+        lineaProducto({ id: 'l2', productoId: 'p2', descripcion: 'Collar' }),
+      ],
+      productosCatalogo: [producto, producto2],
+      form: { fecha: '2026-11-17' },
+      pagado: 0,
+      ...over,
+    });
+    const depsBase = (over: Partial<PersistirVisitaDeps> = {}): PersistirVisitaDeps => ({
+      buscarVisitaAbiertaDelDia: async () => null,
+      confirmarUsarTicketExistente: async () => false,
+      actualizarVisita: async () => undefined,
+      crearVisita: async () => 'v-nueva',
+      vincularOrigenesDesdeLineas: async () => undefined,
+      registrarSalida: async (productoId: string) => `mov-${productoId}`,
+      ...over,
+    });
+
+    it('si el ticket no se guarda, regresa al inventario lo descontado y repite el error', async () => {
+      const revertidos: string[] = [];
+      const deps = depsBase({
+        crearVisita: async () => {
+          throw new Error('Sin conexión');
+        },
+        revertirSalida: async (productoId: string, cantidad: number) => {
+          revertidos.push(`${productoId}x${cantidad}`);
+        },
+      });
+      await expectAsync(ejecutarPersistirVisita(ctxBase(), deps)).toBeRejectedWithError('Sin conexión');
+      expect(revertidos).toEqual(['p2x1', 'p1x1']);
+    });
+
+    it('si falla la segunda salida, regresa la primera', async () => {
+      const revertidos: string[] = [];
+      const deps = depsBase({
+        registrarSalida: async (productoId: string) => {
+          if (productoId === 'p2') throw new Error('Stock insuficiente');
+          return 'mov-p1';
+        },
+        revertirSalida: async (productoId: string) => {
+          revertidos.push(productoId);
+        },
+      });
+      await expectAsync(ejecutarPersistirVisita(ctxBase(), deps)).toBeRejectedWithError('Stock insuficiente');
+      expect(revertidos).toEqual(['p1']);
+    });
+
+    it('si el reverso también falla, el mensaje dice qué ajustar a mano', async () => {
+      const deps = depsBase({
+        crearVisita: async () => {
+          throw new Error('Sin conexión');
+        },
+        revertirSalida: async () => {
+          throw new Error('x');
+        },
+      });
+      await expectAsync(ejecutarPersistirVisita(ctxBase(), deps)).toBeRejectedWithError(
+        /Ajústalo a mano en Inventario/
+      );
+    });
+
+    it('si el ticket SÍ quedó guardado (falla posterior), no regresa nada', async () => {
+      const revertidos: string[] = [];
+      const deps = depsBase({
+        crearVisita: async () => {
+          throw errorTicketGuardado(new Error('saldo del cliente'));
+        },
+        revertirSalida: async (productoId: string) => {
+          revertidos.push(productoId);
+        },
+      });
+      await expectAsync(ejecutarPersistirVisita(ctxBase(), deps)).toBeRejected();
+      expect(revertidos).toEqual([]);
+    });
+
+    it('al guardar un ticket abierto conserva lo que otra persona agregó mientras tanto', async () => {
+      let guardadas: VisitaLinea[] = [];
+      const servicio = { id: 'banioOtro', descripcion: 'Baño', monto: 200, categoria: 'banio' } as VisitaLinea;
+      const deps = depsBase({
+        getLineasActuales: async () => [
+          lineaProducto({ id: 'l1', productoId: 'p1', movimientoInventarioId: 'm' }),
+          servicio,
+        ],
+        actualizarVisita: async (_id: string, patch: { lineas: VisitaLinea[] }) => {
+          guardadas = patch.lineas;
+        },
+      });
+      const ctx = ctxBase({
+        modoMostrador: true,
+        visitaId: 'v1',
+        lineasCargadasIds: ['l1'],
+        lineas: [lineaProducto({ id: 'l1', productoId: 'p1', movimientoInventarioId: 'm' })],
+      });
+      const r = await ejecutarPersistirVisita(ctx, deps);
+      expect(guardadas.map((l) => l.id)).toEqual(['l1', 'banioOtro']);
+      expect(r.lineas.map((l) => l.id)).toEqual(['l1', 'banioOtro']);
+    });
+
+    it('una línea que quité en pantalla no regresa al guardar', async () => {
+      let guardadas: VisitaLinea[] = [];
+      const deps = depsBase({
+        getLineasActuales: async () => [
+          lineaProducto({ id: 'l1', productoId: 'p1', movimientoInventarioId: 'm' }),
+          { id: 'quitada', descripcion: 'X', monto: 50, categoria: 'otro' } as VisitaLinea,
+        ],
+        actualizarVisita: async (_id: string, patch: { lineas: VisitaLinea[] }) => {
+          guardadas = patch.lineas;
+        },
+      });
+      const ctx = ctxBase({
+        visitaId: 'v1',
+        lineasCargadasIds: ['l1', 'quitada'],
+        lineas: [lineaProducto({ id: 'l1', productoId: 'p1', movimientoInventarioId: 'm' })],
+      });
+      await ejecutarPersistirVisita(ctx, deps);
+      expect(guardadas.map((l) => l.id)).toEqual(['l1']);
     });
   });
 });

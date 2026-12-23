@@ -18,6 +18,7 @@ import { SalidaDialogComponent } from '../inventario/movimientos/salida-dialog.c
 import { VisitasService } from '../visitas/visitas.service';
 import { VisitaDialogComponent } from '../visitas/visita-dialog.component';
 import { promptMontoVisita } from '../visitas/visita-atalho.util';
+import { fechaParaFormulario } from '../core/utils/fecha-formulario.util';
 import { bloquearCobroDirectoEnCaja } from '../core/utils/cobro-integridad.util';
 import { contarRefuerzosClinicos } from './esquema-vacuna.util';
 import {
@@ -50,6 +51,8 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
   dataSourceHoy = new MatTableDataSource<any>([]);
   dataSourceManana = new MatTableDataSource<any>([]);
   private todasFilas: any[] = [];
+  /** Registros tal como están guardados (spec 127: la edición parte de aquí, no de la fila). */
+  private vacunasCrudas: any[] = [];
   buscarTexto = '';
   tablaInicializada = false;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -154,6 +157,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
       .subscribe({
         next: (vacunas) => {
           const vacunasActivas = (vacunas || []).filter((v: { activo?: boolean }) => v.activo !== false);
+          this.vacunasCrudas = vacunasActivas;
           this.todasFilas = vacunasActivas.map((vacuna: any) => {
             const pacienteId = vacuna.paciente_id || vacuna.idPaciente;
             const fechaVacuna =
@@ -236,8 +240,8 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
       }
 
       if (typeof fecha === 'string') {
-        const date = new Date(fecha);
-        if (!isNaN(date.getTime())) {
+        const date = fechaParaFormulario(fecha);
+        if (date) {
           return date.toLocaleDateString('es-ES', {
             year: 'numeric',
             month: '2-digit',
@@ -306,7 +310,8 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
     if (vacuna && vacuna.id) {
       const dialogRef = this.dialog.open(VacunaDialogComponent, {
         ...ADMIN_DIALOG_FORM,
-        data: vacuna,
+        // Spec 127: la fila trae textos de la tabla («N/A», «N/P»); se edita el registro original.
+        data: { ...(this.vacunasCrudas.find((v) => v.id === vacuna.id) || vacuna) },
       });
 
       dialogRef

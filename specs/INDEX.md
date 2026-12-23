@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **117** specs · `done`: 87 · `in_progress`: 17 · `sin`: 5 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **125** specs · `done`: 87 · `in_progress`: 17 · `sin`: 13 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -125,3 +125,11 @@ Total: **117** specs · `done`: 87 · `in_progress`: 17 · `sin`: 5 · `implemen
 | 117 | [campanita-avisos](117-campanita-avisos/spec.md) | Spec 117 — Campanita de avisos en la barra superior | sin Estado |
 | 118 | [uso-dia-a-dia](118-uso-dia-a-dia/spec.md) | Spec 118 — Uso del día a día (puntos 2 y 3 de la revisión) | sin Estado |
 | 119 | [ui-navegacion](119-ui-navegacion/spec.md) | Spec 119 — UI: barra inferior, nombres unificados y resúmenes en cero | sin Estado |
+| 120 | [editar-sin-borrar-campos](120-editar-sin-borrar-campos/spec.md) | Spec 120 — Editar un cliente o una cita ya no borra datos | sin Estado |
+| 121 | [vacuna-fecha-y-aviso-refuerzo](121-vacuna-fecha-y-aviso-refuerzo/spec.md) | Spec 121 — Vacuna «aplicada» con fecha correcta y aviso si falla el recordatorio | sin Estado |
+| 122 | [storage-solo-personal](122-storage-solo-personal/spec.md) | Spec 122 — Archivos (Storage) solo para el personal | sin Estado |
+| 123 | [cobro-inventario-todo-o-nada](123-cobro-inventario-todo-o-nada/spec.md) | Spec 123 — Cobro, devolución e inventario «todo o nada» | sin Estado |
+| 124 | [folio-y-ticket-del-dia](124-folio-y-ticket-del-dia/spec.md) | Spec 124 — Folio de ticket sin repetir y un solo ticket abierto por día | sin Estado |
+| 125 | [lecturas-ligeras](125-lecturas-ligeras/spec.md) | Spec 125 — Guardar sin bajar toda la historia y consola limpia en producción | sin Estado |
+| 126 | [indice-expediente](126-indice-expediente/spec.md) | Spec 126 — Índice de expediente en Mascota | sin Estado |
+| 127 | [editar-sin-perder-y-ticket-sin-fugas](127-editar-sin-perder-y-ticket-sin-fugas/spec.md) | Spec 127 — Editar sin perder datos, inventario completo y un solo ticket | sin Estado |

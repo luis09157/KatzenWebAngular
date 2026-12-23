@@ -9,6 +9,7 @@ import { MENSAJE_KIT_SIN_BOM, productoEsKit, resolverVentaKit } from './pos-kit-
 import { CLIENTE_MOSTRADOR_ID, CLIENTE_MOSTRADOR_NOMBRE, esClienteMostrador } from './visita-mostrador.util';
 import { Visita, VisitaFormData, VisitaLinea, VISITA_ESTADO_LABELS } from './visitas.models';
 import { hoyLocalIsoDate } from './visitas.util';
+import { fueTicketGuardado } from './ticket-atomico.util';
 
 export interface PersistirFormRaw {
   cliente_id?: string | null;
@@ -22,6 +23,11 @@ export interface PersistirFormRaw {
 }
 
 export interface PersistirVisitaContexto {
+  /**
+   * Spec 123 — ids de las líneas tal como se cargaron del servidor. Las que aparezcan en el
+   * servidor y no estén aquí ni en pantalla las agregó otra persona: se conservan al guardar.
+   */
+  lineasCargadasIds?: string[];
   soloLectura: boolean;
   modoMostrador: boolean;
   visitaId: string | null | undefined;
@@ -60,6 +66,35 @@ export interface PersistirVisitaDeps {
   crearVisita: (data: VisitaFormData) => Promise<string>;
   vincularOrigenesDesdeLineas: (visitaId: string, lineas: VisitaLinea[]) => Promise<void>;
   registrarSalida: RegistrarSalidaFn;
+  /** Spec 123 — regresa al inventario una salida hecha en un intento que no se pudo guardar. */
+  revertirSalida?: RevertirSalidaFn;
+  /** Spec 123 — líneas actuales del ticket en el servidor (para no pisar las que agregó otra persona). */
+  getLineasActuales?: (visitaId: string) => Promise<VisitaLinea[]>;
+}
+
+export type RevertirSalidaFn = (productoId: string, cantidad: number, nota: string) => Promise<unknown>;
+
+/** Salida de inventario hecha durante un intento de guardado. */
+export interface SalidaHecha {
+  productoId: string;
+  cantidad: number;
+  descripcion: string;
+}
+
+/**
+ * Spec 123 — si el ticket no se pudo guardar, regresa lo que se descontó en ese intento
+ * (si no, al reintentar se descontaba dos veces). Devuelve lo que no se pudo regresar.
+ */
+export async function revertirSalidas(hechas: SalidaHecha[], revertir: RevertirSalidaFn): Promise<string[]> {
+  const fallas: string[] = [];
+  for (const h of [...hechas].reverse()) {
+    try {
+      await revertir(h.productoId, h.cantidad, `Reverso: el ticket no se guardó (${h.descripcion})`);
+    } catch {
+      fallas.push(`${h.descripcion} × ${h.cantidad}`);
+    }
+  }
+  return fallas;
 }
 
 export interface PersistirVisitaResultado {
@@ -99,7 +134,7 @@ export function resolverClientePersistir(
 export async function asegurarSalidasProducto(
   lineas: VisitaLinea[],
   pacienteId: string,
-  opts: { productosCatalogo: Producto[]; visitaId: string },
+  opts: { productosCatalogo: Producto[]; visitaId: string; hechas?: SalidaHecha[] },
   deps: { registrarSalida: RegistrarSalidaFn }
 ): Promise<VisitaLinea[]> {
   const out: VisitaLinea[] = [];
@@ -134,9 +169,19 @@ export async function asegurarSalidasProducto(
             `Ticket visita · kit ${prod!.nombre} · ${s.nombre} × ${s.cantidad}`,
             opts.visitaId || ''
           );
+          opts.hechas?.push({
+            productoId: s.productoId,
+            cantidad: s.cantidad,
+            descripcion: `${prod!.nombre} · ${s.nombre}`,
+          });
           if (!firstId) firstId = movId;
         }
-        out.push({ ...linea, cantidad: qty, movimientoInventarioId: firstId });
+        out.push({
+          ...linea,
+          cantidad: qty,
+          movimientoInventarioId: firstId,
+          salidasInventario: kit.salidas.map((s) => ({ productoId: s.productoId, cantidad: s.cantidad })),
+        });
       } else {
         const movId = await deps.registrarSalida(
           linea.productoId,
@@ -148,6 +193,7 @@ export async function asegurarSalidasProducto(
           `Ticket visita · ${linea.descripcion}`,
           opts.visitaId || ''
         );
+        opts.hechas?.push({ productoId: linea.productoId, cantidad: qty, descripcion: linea.descripcion });
         out.push({ ...linea, cantidad: qty, movimientoInventarioId: movId });
       }
     } else {
@@ -218,21 +264,48 @@ export async function ejecutarPersistirVisita(
     }
   }
 
+  // Spec 123: no borrar lo que otra persona agregó al ticket mientras estaba abierto en pantalla.
+  if (visitaId && !adoptadoTicketExistente && ctx.lineasCargadasIds && deps.getLineasActuales) {
+    const enPantalla = new Set(lineas.map((l) => l.id));
+    const cargadas = new Set(ctx.lineasCargadasIds);
+    const deOtros = (await deps.getLineasActuales(visitaId)).filter(
+      (l) => l?.id && !enPantalla.has(l.id) && !cargadas.has(l.id)
+    );
+    if (deOtros.length) lineas = [...lineas, ...deOtros];
+  }
+
   const persistibles = lineasSinProductosDemo(lineas, ctx.productosCatalogo);
   if (!persistibles.length) {
     throw new Error('El catálogo de muestra no se cobra ni se guarda. Agrega productos reales del inventario.');
   }
-  lineas = await asegurarSalidasProducto(
-    persistibles,
-    String(ctx.form.paciente_id || ''),
-    { productosCatalogo: ctx.productosCatalogo, visitaId },
-    { registrarSalida: deps.registrarSalida }
-  );
-
-  const patch = patchVisitaDesdeForm(cliente, ctx.form, lineas);
+  const hechas: SalidaHecha[] = [];
+  let id = visitaId;
+  try {
+    lineas = await asegurarSalidasProducto(
+      persistibles,
+      String(ctx.form.paciente_id || ''),
+      { productosCatalogo: ctx.productosCatalogo, visitaId, hechas },
+      { registrarSalida: deps.registrarSalida }
+    );
+    const patch = patchVisitaDesdeForm(cliente, ctx.form, lineas);
+    if (visitaId) {
+      await deps.actualizarVisita(visitaId, patch);
+    } else {
+      id = await deps.crearVisita(patch);
+    }
+  } catch (error) {
+    // Spec 123: si el ticket no se guardó, regresa al inventario lo descontado en este intento.
+    // Si el ticket SÍ quedó (falló un paso posterior), lo descontado ya está en él: no se regresa.
+    if (!hechas.length || !deps.revertirSalida || fueTicketGuardado(error)) throw error;
+    const fallas = await revertirSalidas(hechas, deps.revertirSalida);
+    if (!fallas.length) throw error;
+    const base = error instanceof Error ? error.message : 'No se pudo guardar el ticket';
+    throw new Error(
+      `${base}. Además no se pudo regresar al inventario: ${fallas.join(', ')}. Ajústalo a mano en Inventario.`
+    );
+  }
 
   if (visitaId) {
-    await deps.actualizarVisita(visitaId, patch);
     // actualizarVisita ya vincula si hay lineas; reforzamos para baños/citas sin stock
     await deps.vincularOrigenesDesdeLineas(visitaId, lineas);
     return {
@@ -245,7 +318,6 @@ export async function ejecutarPersistirVisita(
     };
   }
 
-  const id = await deps.crearVisita(patch);
   // crearVisita también vincula; llamada explícita cubre baño/cita aunque no haya movimiento inventario
   await deps.vincularOrigenesDesdeLineas(id, lineas);
   return {

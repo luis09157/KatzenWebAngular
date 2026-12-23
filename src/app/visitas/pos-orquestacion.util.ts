@@ -194,6 +194,14 @@ export interface FlujoCobroDeps {
   crearMovimiento: (data: CobroMovimientoPayload) => Promise<string>;
   actualizarVisita: (id: string, patch: { pagado: number; cajaMovimientoIds: string[] }) => Promise<void>;
   asignarFolioSiFalta: (id: string) => Promise<string>;
+  /**
+   * Spec 123 — cobro «todo o nada» (caja + ticket en una sola escritura). Si se da, se usa en
+   * lugar de `crearMovimiento` + `actualizarVisita`.
+   */
+  registrarCobro?: (
+    visitaId: string,
+    movimientos: CobroMovimientoPayload[]
+  ) => Promise<{ movIds: string[]; pagado: number }>;
 }
 
 export interface FlujoCobroContexto {
@@ -240,29 +248,43 @@ export async function ejecutarFlujoCobro(ctx: FlujoCobroContexto, deps: FlujoCob
   let pagadoAcc = visita.pagado || 0;
   const clienteIdCaja = ctx.modoMostrador || esClienteMostrador(ctx.clienteId) ? undefined : ctx.clienteId || undefined;
   const conceptoCliente = ctx.cliente || (ctx.modoMostrador ? 'Mostrador' : ctx.clienteId);
-  for (const parte of ctx.partes) {
-    const movId = await deps.crearMovimiento({
-      tipo: 'ingreso',
-      concepto: `Ticket ${ctx.fecha} · ${conceptoCliente}`,
-      monto: parte.monto,
-      metodoPago: parte.metodo,
-      ivaDeclarado: false,
-      fecha: ctx.fechaPago || ctx.fecha,
-      visitaId,
-      clienteId: clienteIdCaja,
-      categoria: VISITA_LINEA_A_CAJA[cat] || 'otro',
-      movimientoInventarioIds: movIdsInv.length ? movIdsInv : undefined,
-    });
-    if (!ids.includes(movId)) {
-      ids.push(movId);
-    }
-    pagadoAcc = roundMoney(pagadoAcc + parte.monto);
-  }
-  await deps.actualizarVisita(visitaId, {
-    pagado: pagadoAcc,
-    cajaMovimientoIds: ids,
+  const payload = (parte: PartePagoMixto): CobroMovimientoPayload => ({
+    tipo: 'ingreso',
+    concepto: `Ticket ${ctx.fecha} · ${conceptoCliente}`,
+    monto: parte.monto,
+    metodoPago: parte.metodo,
+    ivaDeclarado: false,
+    fecha: ctx.fechaPago || ctx.fecha,
+    visitaId,
+    clienteId: clienteIdCaja,
+    categoria: VISITA_LINEA_A_CAJA[cat] || 'otro',
+    movimientoInventarioIds: movIdsInv.length ? movIdsInv : undefined,
   });
-  const folio = await deps.asignarFolioSiFalta(visitaId);
+  let folio = '';
+  if (deps.registrarCobro) {
+    const r = await deps.registrarCobro(visitaId, ctx.partes.map(payload));
+    ids.splice(0, ids.length, ...r.movIds);
+    pagadoAcc = r.pagado;
+    // El dinero ya quedó: un fallo del folio no debe hacer creer que el cobro falló (se cobraría dos veces).
+    try {
+      folio = await deps.asignarFolioSiFalta(visitaId);
+    } catch {
+      folio = '';
+    }
+  } else {
+    for (const parte of ctx.partes) {
+      const movId = await deps.crearMovimiento(payload(parte));
+      if (!ids.includes(movId)) {
+        ids.push(movId);
+      }
+      pagadoAcc = roundMoney(pagadoAcc + parte.monto);
+    }
+    await deps.actualizarVisita(visitaId, {
+      pagado: pagadoAcc,
+      cajaMovimientoIds: ids,
+    });
+    folio = await deps.asignarFolioSiFalta(visitaId);
+  }
   return {
     visitaId,
     folio,

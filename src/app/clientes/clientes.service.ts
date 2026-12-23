@@ -16,6 +16,7 @@ import { pacientePerteneceACliente } from '../core/utils/paciente-cliente.util';
 import { hydrateCliente } from '../core/utils/cliente-hydrate.util';
 import { mapRtdbRow } from '../core/utils/rtdb-row.util';
 import { FolioExpedienteService } from '../core/services/folio-expediente.service';
+import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 
 export interface MascotaActivaCliente {
   id: string;
@@ -129,7 +130,10 @@ export class ClientesService {
     }
 
     try {
-      await this.db.object(`Katzen/Cliente/${cliente.id}`).set(cliente);
+      // Spec 120: fusionar, no reemplazar. Con `set` se borraban portal (authUid, portalActivo), saldo y fecha de registro.
+      await this.db
+        .object(`Katzen/Cliente/${cliente.id}`)
+        .update(cambiosParaEditar(cliente as Record<string, unknown>));
       return String(cliente.id);
     } catch (error) {
       this.logger.error('❌ [SERVICIO] Error al actualizar cliente:', error);
