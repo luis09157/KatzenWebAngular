@@ -5,6 +5,7 @@
 
 .data-panel {
   /* Spec 135 — estilo 2027: sin franja de color arriba, línea fina, esquinas suaves. */
+  /* !important: le gana a la regla global «.admin-content mat-card» de admin-crud.scss. */
   border-radius: 18px !important;
   overflow: visible;
   border: 1px solid var(--k27-line, #e4eaea) !important;
@@ -12,12 +13,6 @@
   background: #fff !important;
 }
 
-.data-panel--teal { border-top-color: transparent !important; }
-.data-panel--blue { border-top-color: transparent !important; }
-.data-panel--purple { border-top-color: transparent !important; }
-.data-panel--pink { border-top-color: transparent !important; }
-.data-panel--green { border-top-color: transparent !important; }
-.data-panel--orange { border-top-color: transparent !important; }
 
 .data-panel-header {
   display: flex;

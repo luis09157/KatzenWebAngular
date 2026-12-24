@@ -92,66 +92,11 @@
    ========================================================================== */
 
 .admin-content .admin-list-shell {
+  /* Spec 142: el encabezado va suelto arriba; la tarjeta es solo la lista (data-panel). */
   display: block;
-  background: var(--admin-surface, #fff);
-  border: 1px solid var(--admin-border, #e5e7eb);
-  border-radius: var(--admin-radius-lg, 16px);
-  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.06);
-  overflow: visible;
   margin-bottom: 8px;
-  height: auto;
   min-height: 0;
   align-self: flex-start;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner {
-  display: block;
-  margin-bottom: 0;
-  height: auto;
-  flex: none;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner {
-  border: none;
-  border-top: 5px solid transparent;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 18px 24px 16px;
-  background: transparent;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--teal {
-  border-top-color: var(--katzen-verde, #0a969b);
-}
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--blue {
-  border-top-color: #1e88e5;
-}
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--purple {
-  border-top-color: #7b1fa2;
-}
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--pink {
-  border-top-color: #ad067e;
-}
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--green {
-  border-top-color: #00897b;
-}
-.admin-content .admin-list-shell > app-admin-page-banner .admin-banner--orange {
-  border-top-color: #f57c00;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner .banner-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner .banner-text h2 {
-  font-size: 1.1875rem;
-}
-
-.admin-content .admin-list-shell > app-admin-page-banner .banner-text p {
-  font-size: 0.875rem;
-  max-width: 52rem;
 }
 
 .admin-content .admin-list-shell > app-flow-hint {
@@ -160,9 +105,9 @@
 }
 
 .admin-content .admin-list-shell > app-flow-hint .flow-hint--inline {
-  margin: 0;
-  padding: 10px 24px;
-  border-radius: 0;
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
   border-left: none;
   border-right: none;
   border-top: 1px solid rgba(10, 150, 155, 0.18);
@@ -179,13 +124,6 @@
 .admin-content .admin-list-shell > app-admin-data-panel {
   display: block;
   margin-bottom: 0;
-}
-
-.admin-content .admin-list-shell > app-admin-data-panel .data-panel {
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
 }
 
 .admin-content .admin-list-shell > app-admin-data-panel .data-panel-header {
@@ -221,45 +159,6 @@
 }
 
 @container admin-page (max-width: 720px) {
-  .admin-content .admin-list-shell {
-    border-radius: var(--admin-radius-md, 12px);
-  }
-
-  /* CTAs justo bajo título/copy — sin estirar el banner al alto del viewport */
-  .admin-content .admin-list-shell > app-admin-page-banner .admin-banner {
-    padding: 12px 12px 10px;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    align-content: flex-start;
-    gap: 10px;
-  }
-
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-content {
-    flex: 0 0 auto;
-  }
-
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions {
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 100%;
-    margin-left: 0;
-    padding-bottom: 0;
-  }
-
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions > * {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions button,
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions > * > button {
-    flex: 1 1 calc(50% - 4px);
-    min-width: 0;
-  }
-
   .admin-content .admin-list-shell > app-flow-hint .flow-hint--inline {
     padding: 8px 12px;
   }
@@ -283,16 +182,6 @@
 }
 
 @container admin-page (max-width: 400px) {
-  .admin-content .admin-list-shell > app-admin-page-banner .admin-banner {
-    padding: 10px 10px 8px;
-    gap: 8px;
-  }
-
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions button,
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-actions > * > button {
-    flex: 1 1 100%;
-  }
-
   .admin-content .admin-list-shell > app-flow-hint .flow-hint--inline {
     padding: 8px 10px;
   }
@@ -705,11 +594,6 @@
    Se esconden las descripciones largas (banner, panel y ayuda bajo el buscador) para que
    los registros salgan en la primera pantalla. Título, botón principal y buscador se quedan. */
 @media (max-width: 600px) {
-  .admin-content .admin-list-shell > app-admin-page-banner .banner-text p,
-  .admin-content .admin-list-shell > app-admin-data-panel .data-panel-header p,
-  .admin-content .listado-hint {
-    display: none;
-  }
 }
 
 /* 2026-10-30 — si el resumen está todo en cero, también se oculta su título. */

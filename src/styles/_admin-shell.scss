@@ -1,0 +1,316 @@
+/*
+ * Marco del panel (menú lateral, barra superior y área de contenido).
+ * Antes estaba repartido en portal-shell.scss, katzen-2027.scss y spec 142; ahora vive solo aquí.
+ * Lo que es de una pantalla va en su componente; aquí solo lo que comparten todas.
+ */
+
+/* ── Contenedor: altura fija (100dvh) para que Material cree el scroll dentro del contenido. ── */
+.admin-shell {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: var(--k27-bg, #f3f4f6);
+}
+
+.admin-shell.mat-drawer-container {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+.admin-shell .mat-drawer-content,
+.admin-shell .mat-sidenav-content {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-shell .admin-content {
+  min-height: calc(100vh - 60px);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 36px 44px;
+  box-sizing: border-box;
+}
+
+/* ── Menú lateral ── */
+.admin-shell .admin-sidenav {
+  width: 280px;
+  max-width: min(280px, 88vw);
+  background: #fff;
+  border-right: 1px solid var(--k27-line, #e4eaea);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.admin-shell .admin-sidenav .mat-drawer-inner-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.admin-shell .admin-sidenav__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.admin-shell .admin-sidenav__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+.admin-shell .admin-sidenav .mat-mdc-nav-list {
+  padding: 4px 0 8px;
+}
+
+/* Marca: logo + «Katzen / Clínica veterinaria». */
+.admin-shell .admin-sidenav .admin-sidenav__brand {
+  flex-shrink: 0;
+  height: 72px;
+  padding: 0 18px;
+  gap: 10px;
+  background: transparent;
+  border-bottom: 1px solid var(--k27-line-soft, #eef2f2);
+}
+
+.admin-shell .admin-sidenav__logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex: none;
+}
+
+.admin-shell .admin-sidenav__brand-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+  font-family: var(--k27-font);
+}
+
+.admin-shell .admin-sidenav__brand-label {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #8e2f5e;
+}
+
+.admin-shell .admin-sidenav__brand-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--k27-muted, #5b6b6c);
+}
+
+/* Elementos del menú: una línea, 40px, verde suave cuando está activo. */
+.admin-shell .admin-sidenav .mat-mdc-list-item.mdc-list-item {
+  height: 40px;
+  margin: 1px 12px;
+  width: calc(100% - 24px);
+  padding: 0 10px 0 12px;
+  border-radius: 10px;
+  --mdc-list-list-item-label-text-color: var(--k27-ink-2, #2b3b3c);
+  --mdc-list-list-item-hover-label-text-color: var(--k27-ink-2, #2b3b3c);
+  --mdc-list-list-item-label-text-weight: 500;
+  --mdc-list-list-item-leading-icon-color: var(--k27-muted, #5b6b6c);
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-sidenav .mat-mdc-list-item .mdc-list-item__primary-text {
+  font-family: var(--k27-font);
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-sidenav .mat-mdc-list-item .mat-mdc-list-item-icon {
+  margin-right: 12px;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.admin-shell .admin-sidenav .mat-mdc-list-item:hover {
+  background: #eef3f3;
+}
+
+.admin-shell .admin-sidenav .mat-mdc-list-item.active {
+  background: var(--k27-accent-soft, #e3f4f4);
+  box-shadow: inset 3px 0 0 var(--k27-accent, #0a969b);
+  --mdc-list-list-item-label-text-color: var(--k27-accent-ink, #065d60);
+  --mdc-list-list-item-hover-label-text-color: var(--k27-accent-ink, #065d60);
+  --mdc-list-list-item-label-text-weight: 600;
+}
+
+/* Un color por área, igual que en la agenda y los tableros. */
+.admin-shell .admin-sidenav a[href^="/admin/inicio"] .mat-mdc-list-item-icon,
+.admin-shell .admin-sidenav a[href^="/admin/citas"] .mat-mdc-list-item-icon { color: #0a969b; }
+.admin-shell .admin-sidenav a[href^="/admin/paciente"] .mat-mdc-list-item-icon,
+.admin-shell .admin-sidenav a[href^="/admin/clientes"] .mat-mdc-list-item-icon { color: #0f766e; }
+.admin-shell .admin-sidenav a[href^="/admin/banios"] .mat-mdc-list-item-icon { color: #2563eb; }
+.admin-shell .admin-sidenav a[href^="/admin/pension"] .mat-mdc-list-item-icon { color: #d97706; }
+.admin-shell .admin-sidenav a[href^="/admin/visitas"] .mat-mdc-list-item-icon { color: #16a34a; }
+.admin-shell .admin-sidenav a[href^="/admin/recordatorios"] .mat-mdc-list-item-icon { color: #7c3aed; }
+.admin-shell .admin-sidenav a[href^="/admin/inventario"] .mat-mdc-list-item-icon { color: #a16207; }
+.admin-shell .admin-sidenav .mat-mdc-list-item.active .mat-mdc-list-item-icon { color: var(--k27-accent-ink, #065d60); }
+
+.admin-shell .admin-nav-group-label {
+  margin: 0;
+  padding: 16px 12px 6px 34px;
+  font-family: var(--k27-font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--k27-muted, #5b6b6c);
+}
+
+.admin-shell .admin-sidenav mat-divider {
+  border-color: var(--k27-line-soft, #eef2f2);
+  margin: 8px 16px;
+}
+
+/* Aviso «99+» de inventario: al final del renglón, sin empujar el texto. */
+.admin-shell .admin-sidenav .admin-nav-badge {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-family: var(--k27-font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.admin-shell .admin-sidenav .admin-nav-badge--avisar {
+  background: var(--k27-accent-soft, #e3f4f4);
+  color: var(--k27-accent-ink, #065d60);
+}
+
+/* ── Barra superior ── */
+.admin-shell .m3-top-bar {
+  flex-wrap: nowrap;
+  height: 60px;
+  min-height: 60px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--k27-line, #e4eaea);
+  box-shadow: none;
+  color: var(--k27-ink, #132022);
+  font-family: var(--k27-font);
+}
+
+.admin-shell .m3-top-bar .mat-title-medium {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--k27-font);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--k27-ink-2, #2b3b3c);
+}
+
+.admin-shell .admin-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: #f0f8f8;
+  border: 1px solid #d8e6e6;
+  font-size: 0.8125rem;
+  color: #3d5252;
+}
+
+.admin-shell .admin-user-chip mat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  border-radius: 50%;
+  background: var(--k27-accent, #0a969b);
+  color: #fff;
+}
+
+.admin-shell .sucursal-select {
+  width: 168px;
+  margin-right: 12px;
+  font-size: 0.8125rem;
+}
+
+.admin-shell .sucursal-select .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .admin-shell .admin-content {
+    max-width: 1680px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .admin-shell .admin-content {
+    max-width: 1800px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .admin-shell .admin-content {
+    padding: 20px 20px 36px;
+  }
+
+  .admin-shell .admin-user-chip {
+    max-width: 160px;
+  }
+
+  .admin-shell .sucursal-select {
+    width: 140px;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-shell .admin-content {
+    padding: 12px 12px 28px;
+  }
+
+  .admin-shell .admin-sidenav {
+    width: min(280px, 86vw);
+  }
+
+  .admin-shell .m3-top-bar .mat-title-medium {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-shell .admin-user-chip span {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

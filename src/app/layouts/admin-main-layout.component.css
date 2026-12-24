@@ -8,56 +8,10 @@
   line-height: 1.35;
 }
 
-.admin-sidenav__brand-label {
-  margin-left: 8px;
-}
-
-.admin-nav-group-label {
-  padding: 16px 16px 6px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #6b7280;
-  line-height: 1.2;
-}
-
-.admin-sidenav__inner {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.admin-sidenav__scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
-}
-
 /** Entrada secundaria bajo Inventario (Proveedores, etc.). */
 .admin-nav-subitem {
   padding-left: 8px !important;
   opacity: 0.95;
-}
-
-.admin-nav-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .admin-nav-subitem .mdc-list-item__start,
@@ -68,15 +22,6 @@
 .admin-nav-disabled {
   opacity: 0.65;
   pointer-events: none;
-}
-
-.sucursal-select {
-  width: 180px;
-  margin-right: 12px;
-}
-
-.sucursal-select ::ng-deep .mat-mdc-form-field-subscript-wrapper {
-  display: none;
 }
 
 .admin-toolbar-more {
@@ -121,11 +66,6 @@
 .admin-avisos-banner button[mat-flat-button] {
   flex-shrink: 0;
   min-height: 40px;
-}
-
-/* Spec 111 — clientes para avisar hoy (verde: no es una alerta). */
-.admin-nav-badge--avisar {
-  background: #0f766e;
 }
 
 /* Spec 117 — campanita de avisos en la barra superior */

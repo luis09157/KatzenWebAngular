@@ -4,6 +4,8 @@
  * Va al final de la lista de estilos para ganarle a los estilos viejos sin tocar cada pantalla.
  */
 
+@use 'admin-shell';
+
 :root {
   --k27-bg: #f6f8f8;
   --k27-surface: #ffffff;
@@ -83,48 +85,6 @@
   .mat-drawer-content,
   .admin-content {
     background: var(--k27-bg);
-  }
-
-  /* Menú lateral: blanco, línea fina, elemento activo en verde suave. */
-  .admin-sidenav {
-    background: var(--k27-surface);
-    border-right: 1px solid var(--k27-line);
-    box-shadow: none;
-  }
-
-  .admin-sidenav__brand {
-    background: transparent;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
-  .admin-sidenav .mat-mdc-nav-list {
-    padding: 4px 10px;
-  }
-
-  .admin-sidenav .mat-mdc-list-item {
-    border-radius: 10px;
-    margin: 1px 0;
-    height: 42px;
-    --mdc-list-list-item-label-text-color: var(--k27-ink-2);
-    --mdc-list-list-item-label-text-weight: 500;
-    --mdc-list-list-item-leading-icon-color: var(--k27-muted);
-  }
-
-  .admin-sidenav .mat-mdc-list-item:hover {
-    background: #eef3f3;
-  }
-
-  .admin-sidenav .mat-mdc-list-item.active {
-    background: var(--k27-accent-soft);
-    --mdc-list-list-item-label-text-color: var(--k27-accent-ink);
-    --mdc-list-list-item-leading-icon-color: var(--k27-accent-ink);
-    --mdc-list-list-item-label-text-weight: 600;
-  }
-
-  .admin-nav-group-label {
-    color: var(--k27-muted);
-    letter-spacing: 0.04em;
   }
 
   /* Tablas: encabezado discreto, filas limpias. */
@@ -210,18 +170,7 @@
   }
 }
 
-/* Composición de página (banner + lista en una tarjeta): sin franja de color y sin sombra. */
-.admin-shell .admin-content .admin-list-shell {
-  border-color: var(--k27-line);
-  border-radius: 18px;
-  box-shadow: none;
-}
-
-.admin-shell .admin-content .admin-list-shell > app-admin-page-banner .admin-banner {
-  border-top-width: 0 !important;
-  padding-top: 20px;
-}
-
+/* Composición de página: título del listado en tinta. */
 .admin-shell .admin-content .admin-list-shell > app-admin-data-panel .data-panel-header h3 {
   color: var(--k27-ink);
 }
@@ -457,167 +406,3 @@
 .aviso27--revisa { background: #eef4ff; border-color: #bfd3fb; color: #1e3a8a; }
 .aviso27--conexion { background: #f1f5f5; border-color: #cfdcdc; color: #243334; }
 .aviso27--sistema { background: #fef2f2; border-color: #f7b9b9; color: #7f1d1d; }
-
-/* ═══ Spec 142 — marco del panel 2027: menú con marca y colores por área, encabezados grandes ═══ */
-.admin-shell .admin-sidenav {
-  width: 248px;
-}
-.admin-shell .admin-sidenav__brand {
-  height: 72px !important;
-  padding: 0 18px !important;
-  gap: 10px;
-  border-bottom: 1px solid var(--k27-line-soft);
-}
-.admin-shell .admin-sidenav__logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  flex: none;
-}
-.admin-shell .admin-sidenav__brand-txt {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-  min-width: 0;
-}
-.admin-shell .admin-sidenav__brand-label {
-  font-family: var(--k27-font);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #8e2f5e;
-}
-.admin-shell .admin-sidenav__brand-sub {
-  font-family: var(--k27-font);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--k27-muted);
-}
-.admin-shell .admin-sidenav .mat-mdc-list-item {
-  height: 40px !important;
-  padding-left: 12px !important;
-  padding-right: 10px !important;
-}
-.admin-shell .admin-sidenav .mat-mdc-list-item .mdc-list-item__primary-text {
-  font-family: var(--k27-font);
-  font-size: 14.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.admin-shell .admin-sidenav .mat-mdc-list-item .mat-mdc-list-item-icon {
-  margin-right: 12px !important;
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-}
-.admin-shell .admin-sidenav .admin-nav-subitem {
-  padding-left: 12px !important;
-}
-.admin-shell .admin-nav-group-label {
-  margin: 14px 12px 4px 22px;
-  font-family: var(--k27-font);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-/* Un color por área, igual que en la agenda y los tableros. */
-.admin-shell .admin-sidenav a[href^="/admin/inicio"] .mat-mdc-list-item-icon { color: #0a969b; }
-.admin-shell .admin-sidenav a[href^="/admin/paciente"] .mat-mdc-list-item-icon,
-.admin-shell .admin-sidenav a[href^="/admin/pacientes-admin"] .mat-mdc-list-item-icon,
-.admin-shell .admin-sidenav a[href^="/admin/clientes"] .mat-mdc-list-item-icon { color: #0f766e; }
-.admin-shell .admin-sidenav a[href^="/admin/citas"] .mat-mdc-list-item-icon { color: #0a969b; }
-.admin-shell .admin-sidenav a[href^="/admin/banios"] .mat-mdc-list-item-icon { color: #2563eb; }
-.admin-shell .admin-sidenav a[href^="/admin/pension"] .mat-mdc-list-item-icon { color: #d97706; }
-.admin-shell .admin-sidenav a[href^="/admin/visitas"] .mat-mdc-list-item-icon { color: #16a34a; }
-.admin-shell .admin-sidenav a[href^="/admin/recordatorios"] .mat-mdc-list-item-icon { color: #7c3aed; }
-.admin-shell .admin-sidenav a[href^="/admin/inventario"] .mat-mdc-list-item-icon { color: #a16207; }
-.admin-shell .admin-sidenav .mat-mdc-list-item.active .mat-mdc-list-item-icon { color: var(--k27-accent-ink); }
-/* El aviso «99+» de inventario va al final de la fila, no debajo del texto. */
-.admin-shell .admin-sidenav .admin-nav-badge {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  margin: 0 !important;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #fee2e2;
-  color: #b91c1c;
-  font-family: var(--k27-font);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-}
-
-/* Barra superior: blanca, título de la pantalla en tinta. */
-.admin-shell .m3-top-bar {
-  background: rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--k27-line) !important;
-  box-shadow: none !important;
-  height: 60px;
-}
-.admin-shell .m3-top-bar .mat-title-medium {
-  font-family: var(--k27-font);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--k27-ink-2);
-}
-
-/* Encabezado de cada pantalla: título grande, sin caja ni icono (como en el diseño). */
-.admin-shell app-admin-page-banner .admin-banner {
-  background: transparent !important;
-  border: 0 !important;
-  padding: 4px 0 12px !important;
-  align-items: flex-end;
-}
-.admin-shell app-admin-page-banner .banner-icon {
-  display: none !important;
-}
-.admin-shell app-admin-page-banner .banner-text h2 {
-  font-family: var(--k27-font);
-  font-size: 28px !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.025em !important;
-  line-height: 1.15 !important;
-  color: var(--k27-ink) !important;
-}
-.admin-shell app-admin-page-banner .banner-text p {
-  font-size: 14.5px !important;
-  color: var(--k27-muted) !important;
-  margin-top: 4px !important;
-}
-.admin-shell app-admin-page-banner .banner-actions {
-  margin-left: auto;
-}
-.admin-shell .admin-list-shell {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-.admin-shell .admin-list-shell > app-admin-data-panel .data-panel {
-  border: 1px solid var(--k27-line) !important;
-  border-radius: 18px !important;
-  background: #fff !important;
-}
-@media (max-width: 640px) {
-  .admin-shell app-admin-page-banner .banner-text h2 {
-    font-size: 24px !important;
-  }
-  .admin-shell app-admin-page-banner .banner-actions {
-    margin-left: 0;
-    width: 100%;
-  }
-}
-.admin-shell .m3-top-bar :is(span, button, div):not(.mat-icon):not(mat-icon) {
-  font-family: var(--k27-font);
-}
-.admin-shell .admin-nav-group-label {
-  margin-top: 10px;
-}

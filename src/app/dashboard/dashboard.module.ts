@@ -4,7 +4,6 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { DashboardRoutingModule } from './dashboard-routing.module';
 import { DashboardComponent } from './dashboard.component';
-import { AdminLayoutComponent } from './admin-layout.component';
 import { ExpedientePacienteComponent } from './expediente-paciente/expediente-paciente.component';
 import { CitasDiaDialogComponent } from './citas-dia-dialog.component';
 import { InversionMetaDialogComponent } from './inversion-meta-dialog.component';
@@ -41,7 +40,6 @@ import { CitaDialogModule } from '../citas/cita-dialog.module';
 @NgModule({
   declarations: [
     DashboardComponent,
-    AdminLayoutComponent,
     ExpedientePacienteComponent,
     CitasDiaDialogComponent,
     InversionMetaDialogComponent,

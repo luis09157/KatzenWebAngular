@@ -92,11 +92,10 @@
   vertical-align: middle;
 }
 
-/* Tarjetas compactas: no estirar a 1fr enorme con pocos productos */
+/* Tarjetas que llenan el ancho (spec 142). */
 .productos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 200px));
-  justify-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;
   padding: 4px 28px 16px;
   box-sizing: border-box;
@@ -106,7 +105,6 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 200px;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   background: #fff;
@@ -164,9 +162,22 @@
 }
 
 .producto-card__placeholder mat-icon {
-  font-size: 32px;
-  width: 32px;
-  height: 32px;
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  color: #a7b4b4;
+}
+
+/* Sin foto: franja baja con el icono a la derecha, para no gastar media tarjeta en un cuadro gris. */
+.producto-card__media:has(.producto-card__placeholder) {
+  height: 56px;
+  background: #f6f8f8;
+}
+
+.producto-card__media:has(.producto-card__placeholder) .producto-card__placeholder {
+  justify-content: flex-end;
+  padding-right: 14px;
+  box-sizing: border-box;
 }
 
 .producto-card__stock {
@@ -239,6 +250,11 @@
     align-items: stretch;
   }
 
+  /* En columna, flex-basis se vuelve altura: sin esto el buscador medía 240px de alto. */
+  .catalogo-toolbar .buscador {
+    flex: none;
+  }
+
   .vista-toggle {
     width: 100%;
   }
@@ -301,25 +317,4 @@
   display: flex;
   justify-content: center;
   padding: 8px 0 4px;
-}
-
-/* Spec 142 — sin foto la tarjeta no ocupa medio espacio con un cuadro gris; la cuadrícula llena el ancho. */
-.productos-grid,
-.producto-grid {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
-}
-.producto-card__media:has(.producto-card__placeholder) {
-  height: 56px;
-  background: #f6f8f8;
-}
-.producto-card__placeholder mat-icon {
-  font-size: 24px;
-  width: 24px;
-  height: 24px;
-  color: #a7b4b4;
-}
-.producto-card__media:has(.producto-card__placeholder) .producto-card__placeholder {
-  justify-content: flex-end;
-  padding-right: 14px;
-  box-sizing: border-box;
 }

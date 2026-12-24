@@ -1,129 +1,50 @@
+/* Encabezado de pantalla 2027 (spec 142): título grande, descripción corta, acciones a la derecha.
+   Sin tarjeta ni cuadro de icono. */
 :host {
   display: block;
-  height: auto;
   flex: none;
-  animation: bannerIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bannerIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes bannerIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .admin-banner {
-  background: #fff;
-  /* Spec 135 — estilo 2027: sin franja de color arriba, línea fina, esquinas suaves. */
-  border: 1px solid var(--k27-line, #e4eaea);
-  border-radius: 18px;
-  padding: 20px 24px;
   display: flex;
-  align-items: flex-start;
-  /* flex-start + margin-left:auto en actions (no space-between): evita hueco
-     cuando wrap/columna reparte líneas con align-content:stretch. */
-  justify-content: flex-start;
-  align-content: flex-start;
-  gap: 16px 20px;
   flex-wrap: wrap;
-  box-shadow: none;
-}
-
-.admin-banner--teal {
-  border-top-color: transparent;
-}
-.admin-banner--blue {
-  border-top-color: transparent;
-}
-.admin-banner--purple {
-  border-top-color: transparent;
-}
-.admin-banner--pink {
-  border-top-color: transparent;
-}
-.admin-banner--green {
-  border-top-color: transparent;
-}
-.admin-banner--orange {
-  border-top-color: transparent;
-}
-
-.banner-content {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-  flex: 1 1 220px;
-}
-
-.banner-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #f1f5f5;
-  color: var(--k27-ink, #132022);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.admin-banner--teal .banner-icon {
-  background: #ecfdf5;
-  color: #065d60;
-}
-.admin-banner--blue .banner-icon {
-  background: #eff6ff;
-  color: #1d4ed8;
-}
-.admin-banner--purple .banner-icon {
-  background: #f5f3ff;
-  color: #6d28d9;
-}
-.admin-banner--pink .banner-icon {
-  background: #fdf2f8;
-  color: #9d174d;
-}
-.admin-banner--green .banner-icon {
-  background: #ecfdf5;
-  color: #047857;
-}
-.admin-banner--orange .banner-icon {
-  background: #fff7ed;
-  color: #c2410c;
-}
-
-.banner-icon mat-icon {
-  font-size: 24px;
-  width: 24px;
-  height: 24px;
+  align-items: flex-end;
+  gap: 12px 20px;
+  padding: 4px 0 16px;
 }
 
 .banner-text {
+  flex: 1 1 260px;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .banner-title-row {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 10px;
-  margin: 0 0 4px;
 }
 
 .banner-text h2 {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-family: var(--k27-font);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--k27-ink, #132022);
-  letter-spacing: -0.02em;
-  overflow: visible;
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -131,41 +52,34 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  border: 1px solid var(--admin-border, #e5e7eb);
-  border-radius: var(--admin-radius-pill, 999px);
-  background: #ecfdf5;
-  color: var(--katzen-verde, #0a969b);
+  border-radius: 999px;
+  background: var(--k27-accent-soft, #e3f4f4);
+  color: var(--k27-accent-ink, #065d60);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
   line-height: 1.4;
   white-space: nowrap;
-  overflow: visible;
 }
 
 .banner-text p {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: #6b7280;
+  margin: 4px 0 0;
+  max-width: 52rem;
+  font-size: 14.5px;
   line-height: 1.5;
+  color: var(--k27-muted, #5b6b6c);
 }
 
 .banner-actions {
   display: flex;
-  gap: 10px;
-  row-gap: 12px;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  /* Sin flex-basis 420px: en columna reservaba ~420px y empujaba CTAs al fondo. */
-  flex: 0 1 auto;
+  gap: 10px;
+  margin-left: auto;
   min-width: 0;
   max-width: 100%;
-  margin-left: auto;
-  padding-bottom: 4px;
 }
 
-/* Wrapper proyectado [bannerActions] — participa del flex wrap */
+/* Wrapper proyectado [bannerActions]. */
 .banner-actions > * {
   display: flex;
   flex-wrap: wrap;
@@ -176,84 +90,44 @@
 
 .banner-actions .mat-mdc-raised-button,
 .banner-actions .mat-mdc-unelevated-button {
-  border-radius: 10px !important;
-  font-weight: 600;
-  padding: 0 20px !important;
-  min-height: 42px;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px;
-  line-height: 1.25 !important;
-}
-
-.banner-actions .mat-mdc-raised-button > .mat-icon,
-.banner-actions .mat-mdc-unelevated-button > .mat-icon,
-.banner-actions .mat-mdc-raised-button > mat-icon,
-.banner-actions .mat-mdc-unelevated-button > mat-icon {
-  font-size: 20px !important;
-  width: 20px !important;
-  height: 20px !important;
-  line-height: 20px !important;
-  margin: 0 !important;
-  flex-shrink: 0;
-}
-
-.banner-actions .mat-mdc-raised-button .mdc-button__label,
-.banner-actions .mat-mdc-unelevated-button .mdc-button__label {
   display: inline-flex;
   align-items: center;
-  line-height: 1.25;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 
-.banner-actions .btn-primary-teal,
 .banner-actions .mat-mdc-raised-button[color='primary'] {
-  --mdc-protected-button-container-color: #0a969b;
+  --mdc-protected-button-container-color: var(--k27-accent, #0a969b);
   --mdc-protected-button-label-text-color: #fff;
-}
-
-@media (max-width: 900px) {
-  .admin-banner {
-    padding: 16px 18px;
-    gap: 12px;
-  }
-
-  .banner-text h2 {
-    font-size: 1.125rem;
-  }
-
-  .banner-text p {
-    font-size: 0.875rem;
-  }
 }
 
 @media (max-width: 720px) {
   .admin-banner {
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
-    align-content: flex-start;
-    padding: 12px 12px;
-    border-radius: 12px;
     gap: 10px;
+    padding: 4px 10px 12px;
   }
 
-  .banner-content {
-    flex: 0 0 auto;
-    gap: 10px;
+  .banner-text {
+    flex: none;
   }
 
-  .banner-icon {
-    width: 40px;
-    height: 40px;
+  .banner-text h2 {
+    font-size: 24px;
+  }
+
+  .banner-text p {
+    font-size: 0.875rem;
   }
 
   .banner-actions {
-    flex: 0 0 auto;
     width: 100%;
-    max-width: 100%;
     margin-left: 0;
-    padding-bottom: 0;
   }
 
   .banner-actions > * {
@@ -269,11 +143,6 @@
 }
 
 @media (max-width: 400px) {
-  .admin-banner {
-    padding: 10px 10px;
-    gap: 8px;
-  }
-
   .banner-actions button,
   .banner-actions > * > button {
     flex: 1 1 100%;
