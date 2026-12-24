@@ -31,7 +31,17 @@ import {
   textoLeyendaCobroBanio,
 } from './banio-tipos-servicio.util';
 import { BanioListadoFila, banioFechaIso, banioListadoCoincideBusqueda } from './banio-listado-filtro.util';
-import { ColumnaTableroVista, tableroPeluqueria } from './banio-tablero.util';
+import {
+  VistaMesas,
+  avanceMesa,
+  duracionEsperada,
+  haceCuanto,
+  mensajeListoWhatsapp,
+  minutosEnMesa,
+  terminaAprox,
+  vistaMesas,
+} from './banio-mesas.util';
+import { buildWhatsappUrl, normalizarTelefonoMx } from '../recordatorios/recordatorio-whatsapp.util';
 import { diaLocal } from '../core/diagnostico/diagnostico.util';
 import { ClasificadorAgenda, FiltroAgenda } from '../core/utils/agenda-filtros.util';
 import { AgendaListadoState } from '../shared/admin/agenda-listado.state';
@@ -222,24 +232,183 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     }
   }
 
-  /** Spec 138 — tablero de hoy (por llegar → bañando → listo → entregado). */
-  tablero: ColumnaTableroVista<BanioListadoFila>[] = [];
-  tableroVisible = true;
+  /** Spec 143 — pestañas: el día por peluquera, o la agenda e historial completos. */
+  vistaPel: 'hoy' | 'historial' = 'hoy';
+  mesas: VistaMesas<BanioListadoFila> = vistaMesas([], diaLocal());
+  ahora = new Date();
+  private relojMesas: ReturnType<typeof setInterval> | null = null;
+  /** Raza · peso de cada mascota y teléfono/nombre de cada dueño, para la tarjeta de la mesa. */
+  pacientesInfo: { [id: string]: { raza?: string; peso?: string | number; especie?: string } } = {};
+  clientesContacto: { [id: string]: { nombre: string; telefono: string } } = {};
 
-  get tableroTieneBanios(): boolean {
-    return this.tablero.some((c) => c.filas.length > 0);
-  }
+  readonly tamanoCorto: Record<string, string> = { pequeno: 'CH', mediano: 'M', grande: 'G', xl: 'XL' };
 
-  trackTablero(_: number, c: { id: string }): string {
-    return c.id;
-  }
-
-  trackFilaTablero(_: number, f: { id?: string }): string {
+  trackFilaMesa(_: number, f: { id?: string }): string {
     return String(f?.id || _);
   }
 
-  private actualizarTablero(): void {
-    this.tablero = tableroPeluqueria(this.todasFilas, diaLocal());
+  trackMesa(_: number, m: { clave: string }): string {
+    return m.clave;
+  }
+
+  private actualizarMesas(): void {
+    this.ahora = new Date();
+    this.mesas = vistaMesas(this.todasFilas, diaLocal(), this.ahora);
+  }
+
+  private iniciarRelojMesas(): void {
+    if (this.relojMesas) return;
+    // Cada minuto se mueve la barra «35 de 60 min» sin volver a leer la base.
+    this.relojMesas = setInterval(() => this.actualizarMesas(), 60000);
+  }
+
+  descripcionMascota(b: any): string {
+    const info = this.pacientesInfo[b?.paciente_id] || {};
+    const peso = info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
+    return [info.raza || info.especie || '', peso].filter(Boolean).join(' · ');
+  }
+
+  esGato(b: any): boolean {
+    return /gat|felin/i.test(String(this.pacientesInfo[b?.paciente_id]?.especie || ''));
+  }
+
+  alergiasDe(b: any): string[] {
+    return (Array.isArray(b?.alergias_conocidas) ? b.alergias_conocidas : []).map(String).filter((a: string) => a.trim());
+  }
+
+  caracterDe(b: any): { texto: string; tono: 'aviso' | 'alerta' } | null {
+    const c = String(b?.comportamiento || '');
+    if (c === 'agresivo') return { texto: 'Agresivo · usar bozal', tono: 'alerta' };
+    if (c === 'nervioso') return { texto: 'Nervioso', tono: 'aviso' };
+    return null;
+  }
+
+  minutosMesa(b: any): number {
+    return minutosEnMesa(b, this.ahora);
+  }
+
+  duracionMesa(b: any): number {
+    return duracionEsperada(b);
+  }
+
+  avanceDe(b: any): number {
+    return avanceMesa(b, this.ahora);
+  }
+
+  terminaDe(b: any): string | null {
+    return terminaAprox(b, this.ahora);
+  }
+
+  haceDe(ms: number | undefined): string {
+    return haceCuanto(ms, this.ahora);
+  }
+
+  listoHace(b: any): string {
+    const t = Date.parse(String(b?.tiempo_fin || ''));
+    return Number.isFinite(t) ? haceCuanto(t, this.ahora) : '';
+  }
+
+  get nombresEntregados(): string {
+    const e = this.mesas.entregados;
+    const nombres = e.slice(0, 4).map((f) => String(f.paciente || '')).filter(Boolean);
+    const mas = e.length > 4 ? ` y ${e.length - 4} más` : '';
+    const cobrado = this.mesas.kpis.cobrado ? ` · ${this.formatMoney(this.mesas.kpis.cobrado)} cobrado` : '';
+    return nombres.join(', ') + mas + cobrado;
+  }
+
+  primerNombreDueno(b: any): string {
+    const n = this.clientesContacto[b?.cliente_id]?.nombre || '';
+    return n.split(/\s+/)[0] || 'el dueño';
+  }
+
+  urlAvisoWhatsapp(b: any): string | null {
+    const c = this.clientesContacto[b?.cliente_id];
+    const tel = normalizarTelefonoMx(c?.telefono || '');
+    if (!tel) return null;
+    return buildWhatsappUrl(tel, mensajeListoWhatsapp(c?.nombre || '', String(b?.paciente || '')));
+  }
+
+  get resumenHoy(): string {
+    const total = this.mesas.mesas.reduce((s, m) => s + m.total, 0) + this.mesas.sinPeluquera.length;
+    const nombres = this.mesas.mesas.map((m) => m.nombre.split(/\s+/)[0]);
+    const quien = nombres.length ? ' · ' + nombres.join(' y ') : '';
+    return total ? `${total} ${total === 1 ? 'mascota' : 'mascotas'} hoy${quien}` : 'Sin baños agendados para hoy';
+  }
+
+  /** Ya está en la clínica esperando turno. */
+  async marcarLlegada(b: any, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!b?.id) return;
+    try {
+      await this.baniosService.marcarLlegada(b.id);
+      void avisoBreve(`${b.paciente || 'La mascota'} ya llegó`);
+      this.cargarBanios();
+    } catch (error) {
+      this.logger.error('Error al marcar llegada:', error);
+      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'marcar llegada'), 'error');
+    }
+  }
+
+  empezar(b: any, event?: Event): void {
+    event?.stopPropagation();
+    this.cambiarEstado(b, 'en_proceso');
+  }
+
+  /**
+   * «Listo, avisar al dueño»: pide precio si falta, pasa a «Para entregar» (y a Cobrar → por cobrar hoy)
+   * y abre WhatsApp con el mensaje. Se cobra al entregar.
+   */
+  async listoYAvisar(b: any, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!b?.id) return;
+    const conPrecio = await this.pedirPrecioSiFalta(b);
+    if (!conPrecio) return;
+    try {
+      await this.baniosService.cambiarEstadoBanio(b.id, 'completado');
+    } catch (error) {
+      this.logger.error('Error al terminar baño:', error);
+      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'terminar baño'), 'error');
+      return;
+    }
+    const url = this.urlAvisoWhatsapp(b);
+    if (url) {
+      await this.avisarPorWhatsapp(b, url);
+    } else {
+      void avisoBreve('Listo para entregar', 'El dueño no tiene celular guardado: avísale por teléfono.', 4000);
+      this.cargarBanios();
+    }
+  }
+
+  async avisarPorWhatsapp(b: any, url?: string | null, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    const destino = url || this.urlAvisoWhatsapp(b);
+    if (!destino || !b?.id) {
+      void avisoBreve('Sin celular', 'Este dueño no tiene celular guardado. Agrégalo en Clientes.', 4000);
+      return;
+    }
+    const ventana = window.open(destino, '_blank', 'noopener');
+    if (!ventana) {
+      void avisoBreve('Listo para entregar', 'Toca «Avisar por WhatsApp» para abrir el mensaje.', 4000);
+      this.cargarBanios();
+      return;
+    }
+    try {
+      await this.baniosService.marcarAvisado(b.id);
+      void avisoBreve(`Avisado a ${this.primerNombreDueno(b)}`);
+    } catch (error) {
+      this.logger.error('Error al guardar aviso:', error);
+    }
+    this.cargarBanios();
+  }
+
+  entregarYCobrar(b: any, event?: Event): void {
+    event?.stopPropagation();
+    void this.terminarYCobrar(b);
+  }
+
+  asignarPeluquera(b: any, event?: Event): void {
+    event?.stopPropagation();
+    this.editarBanio(b);
   }
 
   /** Filas visibles para CSV (lo que se ve con el filtro o la búsqueda actual). */
@@ -268,6 +437,10 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
         next: (clientes) => {
           (clientes || []).forEach((c: { id: string; nombre?: string; nombreCliente?: string }) => {
             this.clientesMap[c.id] = c.nombre || c.nombreCliente || 'N/P';
+            this.clientesContacto[c.id] = {
+              nombre: String(c.nombre || c.nombreCliente || ''),
+              telefono: String((c as { telefono?: unknown }).telefono ?? ''),
+            };
           });
           this.pacientesService
             .getPacientes()
@@ -276,6 +449,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
               next: (pacientes) => {
                 (pacientes || []).forEach((p: { id: string; nombre?: string }) => {
                   this.pacientesMap[p.id] = p.nombre ? p.nombre : 'N/P';
+                  const pp = p as { raza?: string; peso?: string | number; especie?: string };
+                  this.pacientesInfo[p.id] = { raza: pp.raza, peso: pp.peso, especie: pp.especie };
                 });
                 this.usuariosService
                   .getUsuarios()
@@ -315,6 +490,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy() {
+    if (this.relojMesas) clearInterval(this.relojMesas);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -348,7 +524,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
             });
             this.baniosActivos = baniosActivos as Banio[];
             this.todasFilas = nuevosDatos;
-            this.actualizarTablero();
+            this.actualizarMesas();
+            this.iniciarRelojMesas();
             this.actualizarTablaSegura();
             this.calcularEstadisticas();
             this.loading = false;

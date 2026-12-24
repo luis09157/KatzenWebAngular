@@ -63,6 +63,10 @@ export interface Banio {
   duracion_estimada: number; // en minutos
   tiempo_inicio?: string;
   tiempo_fin?: string;
+  /** Spec 143 — cuándo llegó la mascota a la clínica (ms; aditivo, la app lo ignora). */
+  llegada_at?: number;
+  /** Spec 143 — cuándo se avisó al dueño que está lista (ms; aditivo, la app lo ignora). */
+  avisado_at?: number;
 
   // Sistema
   activo: boolean;

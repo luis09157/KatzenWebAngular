@@ -191,11 +191,30 @@ export class BaniosService {
 
   cambiarEstadoBanio(id: string, nuevoEstado: Banio['estado']): Promise<void> {
     const cambios: Partial<Banio> = { estado: nuevoEstado };
+    // Spec 143 — la hora de inicio da el avance «35 de 60 min» en la mesa de la peluquera.
+    if (nuevoEstado === 'en_proceso') {
+      cambios.tiempo_inicio = new Date().toISOString();
+    } else if (nuevoEstado === 'completado') {
+      cambios.tiempo_fin = new Date().toISOString();
+    } else if (nuevoEstado === 'programado') {
+      // «Regresar» por error: RTDB borra el campo con null.
+      (cambios as Record<string, unknown>)['tiempo_inicio'] = null;
+    }
     // Si se cancela, revertir el pago para que no cuente en ingresos
     if (nuevoEstado === 'cancelado') {
       cambios.pagado = false;
     }
     return this.actualizarBanio(id, cambios);
+  }
+
+  /** Spec 143 — la mascota ya está en la clínica esperando su turno (aditivo; la app lo ignora). */
+  marcarLlegada(id: string): Promise<void> {
+    return this.actualizarBanio(id, { llegada_at: Date.now() });
+  }
+
+  /** Spec 143 — ya se avisó al dueño que está lista (aditivo; la app lo ignora). */
+  marcarAvisado(id: string): Promise<void> {
+    return this.actualizarBanio(id, { avisado_at: Date.now() });
   }
 
   marcarComoPagado(id: string): Promise<void> {

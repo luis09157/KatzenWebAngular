@@ -1,67 +1,160 @@
 <div class="admin-page banios-contenedor">
   <div class="admin-list-shell">
     <app-admin-page-banner
-      accent="teal"
-      icon="spa"
-      title="Peluquería / baños"
-      subtitle="Registra la mascota y el servicio. Si falta el precio, el listado lo recuerda."
+      title="Peluquería"
+      [subtitle]="vistaPel === 'hoy' ? resumenHoy : 'Agenda, historial y cobros de baños.'"
     >
       <div bannerActions>
-        <button mat-stroked-button (click)="exportarCsv()">
+        <button *ngIf="vistaPel === 'historial'" mat-stroked-button (click)="exportarCsv()">
           <mat-icon>download</mat-icon>
           Exportar CSV
         </button>
         <button mat-raised-button color="primary" class="btn-primary-teal" (click)="abrirModalBanio()">
           <mat-icon>add</mat-icon>
-          Nuevo baño
+          Agendar baño
         </button>
       </div>
     </app-admin-page-banner>
 
 
-    <!-- Spec 138 — tablero del día: cada tarjeta con su siguiente paso. -->
-    <section class="tablero27" *ngIf="!loading && tableroTieneBanios" aria-label="Peluquería de hoy">
-      <header class="tablero27__head">
-        <h2>Hoy en peluquería</h2>
-        <button mat-button type="button" (click)="tableroVisible = !tableroVisible">
-          {{ tableroVisible ? 'Ocultar tablero' : 'Ver tablero' }}
-        </button>
-      </header>
-      <div class="tablero27__cols" *ngIf="tableroVisible">
-        <div class="tablero27__col" *ngFor="let col of tablero; trackBy: trackTablero">
-          <div class="tablero27__col-head">
-            <span class="tablero27__dot" [style.background]="col.color"></span>
-            <strong>{{ col.titulo }}</strong>
-            <span class="tablero27__count">{{ col.filas.length }}</span>
-          </div>
-          <article
-            class="tablero27__card"
-            *ngFor="let b of col.filas; trackBy: trackFilaTablero"
-            (click)="verBanio(b)"
-          >
-            <div class="tablero27__card-top">
-              <strong>{{ b.paciente }}</strong>
-              <span>{{ b.hora_banio }}</span>
-            </div>
-            <span class="tablero27__serv">{{ b.tipo_servicio_texto }}</span>
-            <span class="tablero27__cli" *ngIf="b.cliente !== 'N/P' || (b.peluquero && b.peluquero !== 'N/P')">{{ b.cliente !== 'N/P' ? b.cliente : '' }}<ng-container *ngIf="b.peluquero && b.peluquero !== 'N/P'"> · {{ b.peluquero }}</ng-container></span>
-            <button
-              *ngIf="accionPrincipalBanio(b).tipo !== 'ver'"
-              mat-stroked-button
-              type="button"
-              class="tablero27__accion"
-              (click)="ejecutarAccionPrincipalBanio(b, $event)"
-            >
-              <mat-icon>{{ accionPrincipalBanio(b).icon }}</mat-icon>
-              {{ accionPrincipalBanio(b).label }}
-            </button>
-          </article>
-          <p class="tablero27__vacio" *ngIf="!col.filas.length">—</p>
+    <!-- Spec 143 — el día por peluquera: quién está en la mesa, quién sigue y qué falta entregar. -->
+    <nav class="pel-tabs" role="tablist" aria-label="Vista de peluquería">
+      <button type="button" role="tab" [attr.aria-selected]="vistaPel === 'hoy'" [class.on]="vistaPel === 'hoy'" (click)="vistaPel = 'hoy'">Hoy</button>
+      <button type="button" role="tab" [attr.aria-selected]="vistaPel === 'historial'" [class.on]="vistaPel === 'historial'" (click)="vistaPel = 'historial'">Agenda e historial</button>
+    </nav>
+
+    <section class="pel" *ngIf="vistaPel === 'hoy'" aria-label="Peluquería de hoy">
+      <div class="pel-kpis">
+        <div class="pel-kpi"><span>En la mesa</span><strong class="azul">{{ mesas.kpis.enMesa }}</strong></div>
+        <div class="pel-kpi"><span>Esperando turno</span><strong>{{ mesas.kpis.esperando }}</strong><small>ya llegaron</small></div>
+        <div class="pel-kpi" [class.pel-kpi--aviso]="mesas.kpis.sinAvisar > 0">
+          <span>Para entregar</span><strong>{{ mesas.kpis.paraEntregar }}</strong>
+          <small *ngIf="mesas.kpis.sinAvisar">{{ mesas.kpis.sinAvisar }} sin avisar al dueño</small>
         </div>
+        <div class="pel-kpi"><span>Cobrado hoy</span><strong>{{ formatMoney(mesas.kpis.cobrado) }}</strong><small>de {{ formatMoney(mesas.kpis.agendado) }} agendado</small></div>
+      </div>
+
+      <div class="pel-cargando" *ngIf="loading">Cargando…</div>
+
+      <div class="pel-grid" *ngIf="!loading">
+        <div class="pel-mesas">
+          <app-admin-empty-state
+            *ngIf="!mesas.mesas.length && !mesas.sinPeluquera.length"
+            icon="spa"
+            title="No hay baños pendientes hoy"
+            message="Agenda uno con «Agendar baño» o revisa la agenda de otros días."
+          ></app-admin-empty-state>
+
+          <section class="pel-mesa" *ngFor="let m of mesas.mesas; trackBy: trackMesa">
+            <header class="pel-mesa__head">
+              <span class="pel-avatar">{{ m.iniciales }}</span>
+              <div>
+                <strong>{{ m.nombre }}</strong>
+                <span>{{ m.total }} {{ m.total === 1 ? 'servicio' : 'servicios' }}<ng-container *ngIf="m.libreA"> · libre a las {{ m.libreA }}</ng-container></span>
+              </div>
+            </header>
+
+            <article class="pel-actual" *ngFor="let b of m.enMesa; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="pel-etapa"><i></i>En la mesa</span>
+              <div class="pel-actual__id">
+                <span class="pel-ini pel-ini--lg">{{ (b.paciente || '?').charAt(0) }}</span>
+                <div class="pel-actual__nom">
+                  <strong>{{ b.paciente }}</strong>
+                  <span *ngIf="descripcionMascota(b)">{{ descripcionMascota(b) }}</span>
+                </div>
+                <span class="pel-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
+              </div>
+              <div class="pel-actual__serv">
+                <span>{{ b.tipo_servicio_texto }}</span>
+                <div class="pel-chips">
+                  <span *ngIf="caracterDe(b) as c" class="pel-chip" [class.pel-chip--aviso]="c.tono === 'aviso'" [class.pel-chip--alerta]="c.tono === 'alerta'">{{ c.texto }}</span>
+                  <span class="pel-chip pel-chip--alerta" *ngFor="let a of alergiasDe(b)">Alergia: {{ a }}</span>
+                </div>
+              </div>
+              <div class="pel-avance">
+                <div class="pel-avance__txt">
+                  <span>{{ minutosMesa(b) }} de {{ duracionMesa(b) }} min</span>
+                  <span *ngIf="terminaDe(b) as t">Termina ~{{ t }}</span>
+                </div>
+                <div class="pel-avance__barra"><div [style.width.%]="avanceDe(b)"></div></div>
+              </div>
+              <div class="pel-acciones">
+                <button mat-flat-button color="primary" class="k27-principal" type="button" (click)="listoYAvisar(b, $event)">
+                  Listo, avisar al dueño
+                </button>
+                <button mat-stroked-button type="button" (click)="editarBanio(b); $event.stopPropagation()">Agregar nota</button>
+                <strong class="pel-precio" *ngIf="$any(b).precio_total > 0">{{ formatMoney($any(b).precio_total) }}</strong>
+              </div>
+            </article>
+
+            <span class="pel-sub" *ngIf="m.sigue.length">Sigue</span>
+            <article class="pel-fila" *ngFor="let b of m.sigue; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="pel-ini">{{ (b.paciente || '?').charAt(0) }}</span>
+              <div class="pel-fila__txt">
+                <div>
+                  <strong>{{ b.paciente }}</strong>
+                  <span class="pel-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
+                  <span class="pel-chip pel-chip--gato" *ngIf="esGato(b)">Gato</span>
+                  <span class="pel-chip pel-chip--alerta" *ngIf="alergiasDe(b).length" title="{{ alergiasDe(b).join(', ') }}">Alergia</span>
+                </div>
+                <span>{{ b.tipo_servicio_texto }}</span>
+              </div>
+              <ng-container *ngIf="$any(b).llegada_at; else porLlegar">
+                <span class="pel-chip pel-chip--ok">Ya llegó</span>
+                <button mat-stroked-button type="button" (click)="empezar(b, $event)">Empezar</button>
+              </ng-container>
+              <ng-template #porLlegar>
+                <span class="pel-chip">Llega {{ b.hora_banio }}</span>
+                <button mat-stroked-button type="button" (click)="marcarLlegada(b, $event)">Llegó</button>
+              </ng-template>
+            </article>
+            <p class="pel-libre" *ngIf="!m.enMesa.length && !m.sigue.length">Sin pendientes: ya terminó lo de hoy.</p>
+          </section>
+        </div>
+
+        <aside class="pel-lado">
+          <div class="pel-lado__tit"><i class="verde"></i><strong>Para entregar</strong><span>{{ mesas.paraEntregar.length }}</span></div>
+          <p class="pel-vacio" *ngIf="!mesas.paraEntregar.length">Nadie esperando a su dueño.</p>
+          <article class="pel-entregar" *ngFor="let b of mesas.paraEntregar; trackBy: trackFilaMesa" (click)="verBanio(b)">
+            <div class="pel-entregar__id">
+              <span class="pel-ini pel-ini--verde">{{ (b.paciente || '?').charAt(0) }}</span>
+              <div><strong>{{ b.paciente }}</strong><span>{{ b.tipo_servicio_texto }}<ng-container *ngIf="b.peluquero && b.peluquero !== 'N/P'"> · {{ b.peluquero }}</ng-container></span></div>
+              <strong *ngIf="$any(b).precio_total > 0">{{ formatMoney($any(b).precio_total) }}</strong>
+            </div>
+            <span class="pel-estado pel-estado--ok" *ngIf="$any(b).avisado_at">✓ Avisado a {{ primerNombreDueno(b) }} · {{ haceDe($any(b).avisado_at) }}</span>
+            <span class="pel-estado pel-estado--aviso" *ngIf="!$any(b).avisado_at">Listo{{ listoHace(b) ? ' ' + listoHace(b) : '' }} · falta avisar</span>
+            <div class="pel-acciones">
+              <ng-container *ngIf="$any(b).avisado_at; else sinAviso">
+                <button mat-flat-button color="primary" class="k27-principal" type="button" (click)="entregarYCobrar(b, $event)">Entregar y cobrar</button>
+                <button mat-stroked-button type="button" (click)="avisarPorWhatsapp(b, null, $event)">Avisar otra vez</button>
+              </ng-container>
+              <ng-template #sinAviso>
+                <button mat-flat-button type="button" class="pel-wa" (click)="avisarPorWhatsapp(b, null, $event)">Avisar por WhatsApp</button>
+                <button mat-stroked-button type="button" (click)="entregarYCobrar(b, $event)">Entregar y cobrar</button>
+              </ng-template>
+            </div>
+          </article>
+
+          <ng-container *ngIf="mesas.sinPeluquera.length">
+            <div class="pel-lado__tit"><i class="ambar"></i><strong>Falta acomodar</strong><span>{{ mesas.sinPeluquera.length }}</span></div>
+            <article class="pel-sin" *ngFor="let b of mesas.sinPeluquera; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="pel-ini pel-ini--ambar">{{ (b.paciente || '?').charAt(0) }}</span>
+              <div><strong>{{ b.paciente }} · sin peluquera</strong><span>{{ b.hora_banio }} · {{ b.tipo_servicio_texto }}</span></div>
+              <button mat-stroked-button type="button" (click)="asignarPeluquera(b, $event)">Asignar</button>
+            </article>
+          </ng-container>
+
+          <div class="pel-entregados">
+            <strong>Entregados hoy · {{ mesas.entregados.length }}</strong>
+            <span *ngIf="mesas.entregados.length">{{ nombresEntregados }}</span>
+            <button type="button" class="pel-link" (click)="vistaPel = 'historial'">Ver historial →</button>
+          </div>
+        </aside>
       </div>
     </section>
 
     <app-admin-data-panel
+      *ngIf="vistaPel === 'historial'"
       accent="teal"
       title="Listado de baños"
       description="Pendientes por defecto: atrasados, hoy, mañana y los próximos días. Usa los botones para ver hechos, por cobrar o pagados."
@@ -179,6 +272,7 @@
     </app-admin-data-panel>
   </div>
 
+  <ng-container *ngIf="vistaPel === 'historial'">
   <p class="section-eyebrow">Resumen del módulo · {{ periodoKpiLabel }}</p>
   <div class="kpi-periodo-bar">
     <button
@@ -296,6 +390,7 @@
       hint="Registros sin clasificar"
     ></app-admin-stat-card>
   </app-admin-kpi-grid>
+  </ng-container>
 
   <ng-template #banioTablaTpl let-ds>
     <div class="table-scroll" *ngIf="ds && ds.data && ds.data.length > 0">
