@@ -72,100 +72,83 @@
 
   <!-- Expediente -->
   <ng-container *ngIf="!loading && pacienteSeleccionado">
-    <app-admin-page-banner
-      accent="teal"
-      icon="pets"
-      [title]="nombrePaciente(pacienteSeleccionado)"
-      [badge]="etiquetaExpediente(pacienteSeleccionado)"
-      [subtitle]="
-        getClienteNombreFromPaciente(pacienteSeleccionado) +
-        ' · ' +
-        (calcularEdad(pacienteSeleccionado.edad) || 'Edad N/P')
-      "
-    >
-      <div bannerActions class="expediente-banner-actions">
-        <button mat-stroked-button type="button" (click)="volverAPacientes()">
-          <mat-icon>arrow_back</mat-icon>
-          Volver a Pacientes
-        </button>
-      </div>
-    </app-admin-page-banner>
-
-    <!-- Etapa A (2026-10-27): lo más usado a la vista, con la mascota ya puesta. El resto sigue en «Agregar». -->
-    <nav class="expediente-acciones" aria-label="Acciones rápidas">
-      <button mat-stroked-button type="button" (click)="agregarDesdeMenu('historial')">
-        <mat-icon>medical_services</mat-icon>
-        Consulta
+    <!-- Interfaz 2027 (spec 138): la mascota arriba, la alergia siempre visible y un botón principal. -->
+    <header class="ficha27">
+      <button mat-button type="button" class="ficha27__volver" (click)="volverAPacientes()">
+        <mat-icon>arrow_back</mat-icon>
+        Pacientes
       </button>
-      <button mat-stroked-button type="button" (click)="agregarDesdeMenu('vacuna')">
-        <mat-icon>vaccines</mat-icon>
-        Vacuna
-      </button>
-      <button mat-stroked-button type="button" (click)="agregarDesdeMenu('banio')">
-        <mat-icon>shower</mat-icon>
-        Baño
-      </button>
-      <button mat-stroked-button type="button" (click)="agregarDesdeMenu('cita')">
-        <mat-icon>event</mat-icon>
-        Agendar cita
-      </button>
-      <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="agregarDesdeMenu('cuenta')">
-        <mat-icon>point_of_sale</mat-icon>
-        Cobrar
-      </button>
-    </nav>
-
-    <div class="expediente-layout">
-      <aside class="expediente-sidebar">
-        <div class="patient-card">
-          <div class="patient-card__photo">
-            <img
-              [src]="pacienteSeleccionado.imageUrl || pacienteSeleccionado.foto || 'assets/katzen-logo.jpg'"
-              [alt]="pacienteSeleccionado.nombre"
-              loading="lazy"
-            />
+      <div class="ficha27__card">
+        <div class="ficha27__foto">
+          <img
+            [src]="pacienteSeleccionado.imageUrl || pacienteSeleccionado.foto || 'assets/katzen-logo.jpg'"
+            [alt]="pacienteSeleccionado.nombre"
+            loading="lazy"
+          />
+        </div>
+        <div class="ficha27__datos">
+          <div class="ficha27__titulo">
+            <h1>{{ nombrePaciente(pacienteSeleccionado) }}</h1>
+            <span class="ficha27__exp">{{ etiquetaExpediente(pacienteSeleccionado) }}</span>
           </div>
-          <div class="patient-card__body">
-            <h3 class="patient-card__name">{{ pacienteSeleccionado.nombre }}</h3>
-            <div class="patient-card__tags">
-              <span class="tag tag-muted">{{ calcularEdad(pacienteSeleccionado.edad) || 'Edad N/P' }}</span>
-              <span class="tag tag-muted" *ngIf="pacienteSeleccionado.peso">{{ pacienteSeleccionado.peso }} kg</span>
-              <span class="tag tag-sex" *ngIf="pacienteSeleccionado.sexo">{{ pacienteSeleccionado.sexo }}</span>
-            </div>
-            <p class="patient-card__meta" *ngIf="pacienteSeleccionado.estado">
-              Estado: {{ pacienteSeleccionado.estado }}
-            </p>
-            <p class="patient-card__meta">{{ pacienteSeleccionado.edad || 'Fecha no registrada' }}</p>
-            <p class="patient-card__meta">{{ getPacienteInfo(pacienteSeleccionado) }}</p>
-            <p class="patient-card__expediente">{{ etiquetaExpediente(pacienteSeleccionado) }}</p>
-            <p class="patient-card__meta" *ngIf="pacienteSeleccionado.peso">Peso: {{ pacienteSeleccionado.peso }} kg</p>
-          </div>
-          <div class="patient-card__owner">
-            <span class="patient-card__owner-label">Dueño</span>
-            <strong>{{ getClienteNombreFromPaciente(pacienteSeleccionado) }}</strong>
-            <span *ngIf="getClienteTelefono(getPacienteClienteId(pacienteSeleccionado))">{{
-              getClienteTelefono(getPacienteClienteId(pacienteSeleccionado))
-            }}</span>
-            <span *ngIf="getClienteEmail(getPacienteClienteId(pacienteSeleccionado))">{{
-              getClienteEmail(getPacienteClienteId(pacienteSeleccionado))
-            }}</span>
-            <span *ngIf="getClienteDireccion(getPacienteClienteId(pacienteSeleccionado))">{{
-              getClienteDireccion(getPacienteClienteId(pacienteSeleccionado))
-            }}</span>
+          <p class="ficha27__raza">{{ getPacienteInfo(pacienteSeleccionado) }}</p>
+          <div class="ficha27__chips">
+            <span class="ficha27__chip"><strong>{{ calcularEdad(pacienteSeleccionado.edad) || 'Edad N/P' }}</strong></span>
+            <span class="ficha27__chip" *ngIf="pacienteSeleccionado.peso"><strong>{{ pacienteSeleccionado.peso }} kg</strong></span>
+            <span class="ficha27__chip" *ngIf="pacienteSeleccionado.sexo">{{ pacienteSeleccionado.sexo }}</span>
+            <span class="ficha27__chip" *ngIf="pacienteSeleccionado.estado">{{ pacienteSeleccionado.estado }}</span>
+            <span class="ficha27__chip ficha27__chip--duena">
+              Dueño: <strong>{{ getClienteNombreFromPaciente(pacienteSeleccionado) }}</strong>
+              <ng-container *ngIf="getClienteTelefono(getPacienteClienteId(pacienteSeleccionado)) as tel"> · {{ tel }}</ng-container>
+            </span>
           </div>
         </div>
-      </aside>
+        <nav class="ficha27__acciones" aria-label="Acciones rápidas">
+          <button mat-stroked-button type="button" (click)="agregarDesdeMenu('vacuna')">
+            <mat-icon>vaccines</mat-icon>
+            Vacuna
+          </button>
+          <button mat-stroked-button type="button" (click)="agregarDesdeMenu('banio')">
+            <mat-icon>shower</mat-icon>
+            Baño
+          </button>
+          <button mat-stroked-button type="button" (click)="agregarDesdeMenu('cita')">
+            <mat-icon>event</mat-icon>
+            Cita
+          </button>
+          <button mat-stroked-button type="button" (click)="agregarDesdeMenu('cuenta')">
+            <mat-icon>point_of_sale</mat-icon>
+            Cobrar
+          </button>
+          <button mat-flat-button type="button" class="k27-principal ficha27__principal" (click)="agregarDesdeMenu('historial')">
+            <mat-icon>add</mat-icon>
+            Nueva consulta
+          </button>
+        </nav>
+      </div>
+      <app-alergias-alerta
+        class="ficha27__alergia"
+        [alergias]="pacienteSeleccionado"
+        titulo="Alergias"
+        mensaje="Revísalas antes de recetar o aplicar algo."
+      ></app-alergias-alerta>
+      <p class="ficha27__contacto" *ngIf="getClienteEmail(getPacienteClienteId(pacienteSeleccionado)) || getClienteDireccion(getPacienteClienteId(pacienteSeleccionado))">
+        <span *ngIf="getClienteEmail(getPacienteClienteId(pacienteSeleccionado)) as mail">{{ mail }}</span>
+        <span *ngIf="getClienteDireccion(getPacienteClienteId(pacienteSeleccionado)) as dir">{{ dir }}</span>
+      </p>
+    </header>
 
+    <div class="expediente-layout expediente-layout--27">
       <section class="expediente-main">
         <app-admin-data-panel
           accent="teal"
-          title="Registros clínicos"
-          description="Historial, recordatorios, vacunas, consentimientos, desparasitación y baños del paciente."
+          title="Expediente"
+          description="Consultas, recordatorios, vacunas, consentimientos, desparasitación y baños."
           [meta]="logActividades.length + ' actividades registradas'"
           [showLegend]="false"
         >
           <mat-tab-group #expedienteTabs class="expediente-tabs" animationDuration="200ms" dynamicHeight>
-            <mat-tab label="Historial">
+            <mat-tab [label]="'Historial' + ((historialClinico.length) ? ' · ' + historialClinico.length : '')">
               <ng-template matTabContent>
                 <div class="tab-panel">
 
@@ -250,7 +233,7 @@
               </ng-template>
             </mat-tab>
 
-            <mat-tab label="Recordatorios">
+            <mat-tab [label]="'Recordatorios' + ((recordatorios.length) ? ' · ' + recordatorios.length : '')">
               <ng-template matTabContent>
                 <div class="tab-panel">
 
@@ -330,7 +313,7 @@
               </ng-template>
             </mat-tab>
 
-            <mat-tab label="Vacunas">
+            <mat-tab [label]="'Vacunas' + ((vacunas.length) ? ' · ' + vacunas.length : '')">
               <ng-template matTabContent>
                 <div class="tab-panel">
 
@@ -463,7 +446,7 @@
               </ng-template>
             </mat-tab>
 
-            <mat-tab label="Baños">
+            <mat-tab [label]="'Baños' + ((banios.length) ? ' · ' + banios.length : '')">
               <ng-template matTabContent>
                 <div class="tab-panel tab-panel--embedded">
                   <app-banios-paciente
@@ -488,7 +471,7 @@
           <header class="activity-panel__header">
             <div class="activity-panel__heading">
               <mat-icon>history</mat-icon>
-              <h3>Actividad del paciente</h3>
+              <h3>Historia</h3>
             </div>
             <span class="activity-panel__count">{{ logActividades.length }} eventos</span>
           </header>
@@ -524,38 +507,6 @@
         </section>
       </aside>
     </div>
-
-    <p class="section-eyebrow">Resumen del expediente</p>
-    <app-admin-kpi-grid>
-      <app-admin-stat-card
-        accent="teal"
-        icon="medical_services"
-        [value]="historialClinico.length"
-        label="Historial"
-        hint="Entradas clínicas"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="orange"
-        icon="notifications"
-        [value]="recordatorios.length"
-        label="Recordatorios"
-        hint="Seguimiento"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="blue"
-        icon="vaccines"
-        [value]="vacunas.length"
-        label="Vacunas"
-        hint="Registro"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="purple"
-        icon="shower"
-        [value]="banios.length"
-        label="Baños"
-        hint="Peluquería"
-      ></app-admin-stat-card>
-    </app-admin-kpi-grid>
 
     <!-- Un solo botón para registrar todo en el expediente; siempre visible (spec 096). -->
     <div class="expediente-fab">

@@ -762,3 +762,188 @@
   display: block;
   margin-top: 8px;
 }
+
+/* ── Interfaz 2027 · ficha del paciente (spec 138) ── */
+:host-context(.admin-content) .ficha27 {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+:host-context(.admin-content) .ficha27__volver {
+  align-self: flex-start;
+  color: var(--k27-accent-ink, #065d60);
+  font-weight: 600;
+}
+:host-context(.admin-content) .ficha27__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--k27-line, #e4eaea);
+  border-radius: 20px;
+}
+:host-context(.admin-content) .ficha27__foto {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #e3f5f2;
+}
+:host-context(.admin-content) .ficha27__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+:host-context(.admin-content) .ficha27__datos {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:host-context(.admin-content) .ficha27__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+:host-context(.admin-content) .ficha27__titulo h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--k27-ink, #132022);
+}
+:host-context(.admin-content) .ficha27__exp {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--k27-line-soft, #f1f5f5);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k27-ink-2, #3d4a4b);
+}
+:host-context(.admin-content) .ficha27__raza {
+  margin: 0;
+  font-size: 14px;
+  color: var(--k27-ink-2, #3d4a4b);
+}
+:host-context(.admin-content) .ficha27__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:host-context(.admin-content) .ficha27__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--k27-line-soft, #f1f5f5);
+  font-size: 13px;
+  color: var(--k27-ink-2, #3d4a4b);
+}
+:host-context(.admin-content) .ficha27__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+:host-context(.admin-content) .ficha27__acciones button {
+  min-height: 44px;
+}
+:host-context(.admin-content) .ficha27__contacto {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--k27-muted, #5d6b6c);
+}
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-alerta {
+  margin: 0;
+  border-radius: 14px;
+}
+
+/* Registros + historia: la ficha ya va arriba, sin columna de perfil. */
+@container admin-page (min-width: 720px) {
+  :host-context(.admin-content) .expediente-layout--27 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container admin-page (min-width: 1100px) {
+  :host-context(.admin-content) .expediente-layout--27 {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  }
+  :host-context(.admin-content) .expediente-layout--27 .expediente-activity {
+    grid-column: auto;
+  }
+}
+@media (max-width: 599px) {
+  :host-context(.admin-content) .ficha27__card {
+    padding: 14px;
+    gap: 12px;
+  }
+  :host-context(.admin-content) .ficha27__foto {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+  }
+  :host-context(.admin-content) .ficha27__titulo h1 {
+    font-size: 24px;
+  }
+  :host-context(.admin-content) .ficha27__acciones {
+    width: 100%;
+    justify-content: stretch;
+  }
+  :host-context(.admin-content) .ficha27__acciones button {
+    flex: 1 1 calc(50% - 8px);
+  }
+  :host-context(.admin-content) .ficha27__principal {
+    flex-basis: 100% !important;
+    order: -1;
+  }
+}
+
+/* Alergia en rojo (se ve de lejos), pestañas sin mayúsculas, menos ruido. */
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-alerta {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-alerta__icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-alerta__title,
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-alerta__msg {
+  color: #991b1b;
+}
+:host-context(.admin-content) .ficha27__alergia ::ng-deep .alergias-chip {
+  background: #fff;
+  border-color: #fecaca;
+  color: #991b1b;
+  font-weight: 700;
+}
+:host-context(.admin-content) .expediente-layout--27 ::ng-deep .expediente-tabs .mdc-tab__text-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+:host-context(.admin-content) .expediente-layout--27 .activity-panel {
+  border-top: 1px solid var(--k27-line, #e4eaea);
+}
+:host-context(.admin-content) .expediente-layout--27 .clinical-list__title {
+  color: var(--k27-ink, #132022);
+}
+:host-context(.admin-content) .expediente-layout--27 ::ng-deep .estado-badge {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}

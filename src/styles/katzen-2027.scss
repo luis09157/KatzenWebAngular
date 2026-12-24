@@ -225,3 +225,38 @@
 .admin-shell .admin-content .admin-list-shell > app-admin-data-panel .data-panel-header h3 {
   color: var(--k27-ink);
 }
+
+/* ── Piezas comunes 2027 (spec 138) ── */
+.admin-shell .k27-principal.mat-mdc-unelevated-button,
+.admin-dialog-panel .k27-principal.mat-mdc-unelevated-button {
+  --mdc-filled-button-container-color: var(--k27-accent);
+  --mdc-filled-button-label-text-color: #fff;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: 600;
+  border-radius: var(--k27-radius-sm);
+}
+.admin-shell .k27-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--k27-line-soft);
+  color: var(--k27-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-shell .k27-chip--consulta { background: #e3f5f2; color: #065d60; }
+.admin-shell .k27-chip--pelu { background: #e7eeff; color: #1d4ed8; }
+.admin-shell .k27-chip--pension { background: #fff3e0; color: #b45309; }
+.admin-shell .k27-chip--vacuna { background: #f3edff; color: #6d28d9; }
+.admin-shell .k27-chip--cobro { background: #e6f6ec; color: #15803d; }
+.admin-shell .k27-chip--rojo { background: #fef2f2; color: #b91c1c; }
+.admin-shell .k27-card {
+  background: var(--k27-surface);
+  border: 1px solid var(--k27-line);
+  border-radius: 18px;
+}
