@@ -7,6 +7,10 @@
       subtitle="Administra stock, precios, foto opcional y código QR de cada producto."
     >
       <div bannerActions>
+        <a mat-stroked-button routerLink="/admin/inventario/conteo">
+          <mat-icon>qr_code_scanner</mat-icon>
+          Contar
+        </a>
         <button mat-stroked-button type="button" (click)="abrirImportar()">
           <mat-icon>upload_file</mat-icon>
           Importar / contar

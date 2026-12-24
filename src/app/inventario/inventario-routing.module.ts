@@ -7,6 +7,7 @@ import { ProveedoresComponent } from './proveedores/proveedores.component';
 import { OrdenesComponent } from './ordenes/ordenes.component';
 import { AlertasComponent } from './alertas/alertas.component';
 import { ReportesComponent } from './reportes/reportes.component';
+import { ConteoComponent } from './conteo/conteo.component';
 
 const routes: Routes = [
   { path: '', component: DashboardInventarioComponent },
@@ -15,7 +16,9 @@ const routes: Routes = [
   { path: 'proveedores', component: ProveedoresComponent },
   { path: 'ordenes', component: OrdenesComponent },
   { path: 'alertas', component: AlertasComponent },
-  { path: 'reportes', component: ReportesComponent }
+  { path: 'reportes', component: ReportesComponent },
+  // Spec 136
+  { path: 'conteo', component: ConteoComponent }
 ];
 
 @NgModule({

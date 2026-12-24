@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **129** specs · `done`: 87 · `in_progress`: 17 · `sin`: 17 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **130** specs · `done`: 87 · `sin`: 18 · `in_progress`: 17 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -137,3 +137,4 @@ Total: **129** specs · `done`: 87 · `in_progress`: 17 · `sin`: 17 · `impleme
 | 133 | [importar-inventario-inicial](133-importar-inventario-inicial/spec.md) | Spec 133 — Importar productos y conteo inicial del almacén | sin Estado |
 | 134 | [diagnostico-errores-y-uso](134-diagnostico-errores-y-uso/spec.md) | Spec 134 — Diagnóstico: errores y uso del panel | sin Estado |
 | 135 | [interfaz-2027-fase-1](135-interfaz-2027-fase-1/spec.md) | Spec 135 — Interfaz Katzen 2027, fase 1 (estilo general + Hoy) | sin Estado |
+| 136 | [contar-inventario](136-contar-inventario/spec.md) | Spec 136 — Contar inventario con lector de código | sin Estado |

@@ -209,3 +209,19 @@
     color: var(--k27-ink);
   }
 }
+
+/* Composición de página (banner + lista en una tarjeta): sin franja de color y sin sombra. */
+.admin-shell .admin-content .admin-list-shell {
+  border-color: var(--k27-line);
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.admin-shell .admin-content .admin-list-shell > app-admin-page-banner .admin-banner {
+  border-top-width: 0 !important;
+  padding-top: 20px;
+}
+
+.admin-shell .admin-content .admin-list-shell > app-admin-data-panel .data-panel-header h3 {
+  color: var(--k27-ink);
+}

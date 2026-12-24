@@ -1,0 +1,137 @@
+<div class="admin-page conteo">
+  <div class="conteo-pagina">
+    <app-admin-page-banner
+      accent="orange"
+      icon="qr_code_scanner"
+      title="Contar inventario"
+      subtitle="Escanea o busca el producto, escribe cuántos hay y presiona Enter. Al final se ajusta todo junto."
+    >
+      <div bannerActions class="conteo-acciones-banner">
+        <a mat-stroked-button routerLink="/admin/inventario/productos"><mat-icon>inventory_2</mat-icon>Catálogo</a>
+      </div>
+    </app-admin-page-banner>
+
+    <p class="conteo-error" role="alert" *ngIf="errorCarga">
+      <mat-icon>error_outline</mat-icon>{{ errorCarga }}
+      <button mat-button type="button" (click)="cargarCatalogo()">Reintentar</button>
+    </p>
+
+    <div class="conteo-grid">
+      <!-- Captura -->
+      <section class="conteo-captura" aria-label="Capturar conteo">
+        <label class="conteo-buscar" [class.conteo-buscar--ocupado]="cargando">
+          <mat-icon aria-hidden="true">qr_code_scanner</mat-icon>
+          <span class="sr-only">Código o nombre del producto</span>
+          <input
+            #campoBuscar
+            type="search"
+            autocomplete="off"
+            enterkeyhint="search"
+            [placeholder]="cargando ? 'Cargando catálogo…' : 'Escanea el código o escribe el nombre'"
+            [disabled]="cargando || aplicando"
+            [(ngModel)]="busqueda"
+            (ngModelChange)="alEscribir()"
+            (keydown.enter)="$event.preventDefault(); alEnter()"
+          />
+        </label>
+
+        <ul class="conteo-opciones" *ngIf="opciones.length && !elegido" role="listbox" aria-label="Productos encontrados">
+          <li *ngFor="let p of opciones">
+            <button type="button" class="conteo-opcion" (click)="elegir(p)">
+              <strong>{{ p.nombre }}</strong>
+              <small>{{ p.codigo_barras || p.pdvCodigo || 'Sin código' }} · en sistema {{ p.stock_actual || 0 }}</small>
+              <span class="conteo-opcion__ya" *ngIf="renglonDe(p.id) as r">Ya contaste {{ r.contado }}</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="conteo-noexiste" *ngIf="noEncontrado && !elegido" role="status">
+          <mat-icon>help_outline</mat-icon>
+          <div>
+            <strong>No hay ningún producto con «{{ noEncontrado }}».</strong>
+            <span>Si es nuevo, dalo de alta y sigue contando.</span>
+          </div>
+          <button mat-raised-button class="btn-primary-teal" type="button" (click)="darDeAlta()"><mat-icon>add</mat-icon>Dar de alta</button>
+        </div>
+
+        <form class="conteo-elegido" *ngIf="elegido as p" (ngSubmit)="guardarCantidad()">
+          <div class="conteo-elegido__cab">
+            <div>
+              <h2>{{ p.nombre }}</h2>
+              <p>{{ p.codigo_barras || p.pdvCodigo || 'Sin código' }}<ng-container *ngIf="p.ubicacion_almacen"> · {{ p.ubicacion_almacen }}</ng-container></p>
+            </div>
+            <button mat-icon-button type="button" (click)="cancelarElegido()" aria-label="Elegir otro producto"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="conteo-elegido__datos">
+            <div class="conteo-dato"><span>En sistema</span><strong>{{ p.stock_actual || 0 }}</strong></div>
+            <div class="conteo-dato" *ngIf="renglonDe(p.id) as r"><span>Ya contaste</span><strong>{{ r.contado }}</strong></div>
+          </div>
+          <div class="conteo-modo" role="radiogroup" aria-label="Cómo guardar" *ngIf="renglonDe(p.id)">
+            <button type="button" role="radio" [attr.aria-checked]="modo === 'sumar'" [class.activo]="modo === 'sumar'" (click)="modo = 'sumar'">Sumar (otro anaquel)</button>
+            <button type="button" role="radio" [attr.aria-checked]="modo === 'reemplazar'" [class.activo]="modo === 'reemplazar'" (click)="modo = 'reemplazar'">Corregir</button>
+          </div>
+          <label class="conteo-cantidad">
+            <span>¿Cuántos hay?</span>
+            <input #campoCantidad name="cantidad" type="number" inputmode="decimal" min="0" step="any" [(ngModel)]="cantidad" (keydown.escape)="cancelarElegido()" />
+          </label>
+          <p class="conteo-aviso" role="alert" *ngIf="avisoCantidad">{{ avisoCantidad }}</p>
+          <button mat-raised-button class="btn-primary-teal conteo-guardar" type="submit"><mat-icon>check</mat-icon>Guardar y seguir</button>
+        </form>
+
+        <p class="conteo-ultimo" *ngIf="ultimo && !elegido" role="status"><mat-icon>check_circle</mat-icon>{{ ultimo }}</p>
+
+        <div class="conteo-resumen" aria-label="Resumen del conteo">
+          <div><strong>{{ resumen.contados }}</strong><span>Contados</span></div>
+          <div class="faltan"><strong>{{ resumen.faltan }}</strong><span>Con faltante</span></div>
+          <div class="sobran"><strong>{{ resumen.sobran }}</strong><span>Con sobrante</span></div>
+          <button type="button" (click)="verSinContar = !verSinContar" [attr.aria-expanded]="verSinContar">
+            <strong>{{ resumen.sinContar }}</strong><span>Sin contar</span>
+          </button>
+        </div>
+
+        <div class="conteo-sincontar" *ngIf="verSinContar">
+          <h3>Aún sin contar</h3>
+          <p *ngIf="!pendientesSinContar.length">Ya contaste todos los productos activos.</p>
+          <ul>
+            <li *ngFor="let p of pendientesSinContar">
+              <button type="button" (click)="elegir(p)">{{ p.nombre }} <small>· en sistema {{ p.stock_actual || 0 }}</small></button>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Lista -->
+      <section class="conteo-lista" aria-labelledby="t-contados">
+        <header class="conteo-lista__cab">
+          <h2 id="t-contados">Contado</h2>
+          <span>{{ conteo.renglones.length }} {{ conteo.renglones.length === 1 ? 'producto' : 'productos' }}</span>
+        </header>
+        <p class="conteo-vacio" *ngIf="!conteo.renglones.length">Lo que cuentes aparece aquí. Se guarda en esta computadora aunque cierres la página.</p>
+        <ul>
+          <li *ngFor="let r of conteo.renglones; trackBy: trackRenglon" class="conteo-fila">
+            <div class="conteo-fila__txt">
+              <strong>{{ r.nombre }}</strong>
+              <small>{{ r.codigo || 'Sin código' }} · sistema {{ r.enSistema }}</small>
+            </div>
+            <strong class="conteo-fila__n">{{ r.contado }}</strong>
+            <span class="conteo-dif" [class.conteo-dif--falta]="diferencia(r) < 0" [class.conteo-dif--sobra]="diferencia(r) > 0">{{ textoDiferencia(r) }}</span>
+            <span class="conteo-fila__acc">
+              <button mat-icon-button type="button" (click)="corregir(r)" [attr.aria-label]="'Corregir ' + r.nombre" matTooltip="Corregir"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button type="button" (click)="quitarRenglon(r)" [attr.aria-label]="'Quitar ' + r.nombre" matTooltip="Quitar"><mat-icon>close</mat-icon></button>
+            </span>
+          </li>
+        </ul>
+        <footer class="conteo-lista__pie" *ngIf="conteo.renglones.length">
+          <div class="conteo-progreso" *ngIf="aplicando && total" aria-live="polite">
+            <mat-progress-bar mode="determinate" [value]="(hechas / total) * 100"></mat-progress-bar>
+            <span>Ajustando {{ hechas }} de {{ total }}…</span>
+          </div>
+          <button mat-button type="button" (click)="descartar()" [disabled]="aplicando">Descartar</button>
+          <button mat-raised-button class="btn-primary-teal" type="button" (click)="aplicar()" [disabled]="aplicando">
+            <mat-icon>task_alt</mat-icon>{{ aplicando ? 'Ajustando…' : 'Terminar y ajustar inventario' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  </div>
+</div>
