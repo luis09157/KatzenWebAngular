@@ -11,8 +11,9 @@ import { LOADING_MESSAGES, LoadingService } from '../core/loading.service';
 import { HistorialDialogComponent } from '../historiales/historial-dialog.component';
 import { PensionDialogComponent } from '../pension/pension-dialog.component';
 import { VacunaDialogComponent } from '../vacunas/vacuna-dialog.component';
+import { VisitaDialogComponent } from '../visitas/visita-dialog.component';
 
-export type AccionAltaRapida = 'consulta' | 'vacuna' | 'banio' | 'pension' | 'cita';
+export type AccionAltaRapida = 'consulta' | 'vacuna' | 'banio' | 'pension' | 'cita' | 'compra';
 
 export { debeMostrarPickerAltaRapida } from './alta-rapida-prefill.util';
 
@@ -87,6 +88,16 @@ export async function abrirAtencionAltaRapida(
           })
           .afterClosed()
       );
+    } else if (accion === 'compra') {
+      // Spec 145 — venta con el dueño ya elegido (el ticket queda a su nombre).
+      await firstValueFrom(
+        deps.dialog
+          .open(VisitaDialogComponent, {
+            ...ADMIN_DIALOG_FORM,
+            data: { cliente_id: ctx.cliente_id, cliente: ctx.cliente, paciente_id: ctx.paciente_id, paciente: ctx.paciente },
+          })
+          .afterClosed()
+      );
     } else if (accion === 'pension') {
       await firstValueFrom(
         deps.dialog
@@ -131,6 +142,20 @@ export async function abrirAtencionAltaRapida(
     // Red de seguridad: diálogos clínicos a veces dejaban show() sin hide.
     deps.loadingService.forceHide();
   }
-  const nav = rutaExpedientePaciente(ctx.paciente_id);
-  await deps.router.navigate(nav.commands, nav.extras);
+  const nav = rutaDespuesDeAtender(accion, ctx.paciente_id);
+  if (nav) await deps.router.navigate(nav.commands, nav.extras);
+}
+
+/**
+ * Spec 145 — a dónde ir al cerrar el formulario: consulta y vacuna al expediente; baño y pensión a su
+ * tablero del día; compra y cita se quedan donde estaban.
+ */
+export function rutaDespuesDeAtender(
+  accion: AccionAltaRapida,
+  pacienteId: string
+): { commands: string[]; extras?: { queryParams: { id: string } } } | null {
+  if (accion === 'consulta' || accion === 'vacuna') return rutaExpedientePaciente(pacienteId);
+  if (accion === 'banio') return { commands: ['/admin/banios'] };
+  if (accion === 'pension') return { commands: ['/admin/pension'] };
+  return null;
 }

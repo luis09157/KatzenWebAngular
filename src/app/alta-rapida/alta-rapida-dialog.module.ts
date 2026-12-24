@@ -15,6 +15,7 @@ import { PensionDialogModule } from '../pension/pension-dialog.module';
 import { HistorialDialogModule } from '../historiales/historial-dialog.module';
 import { VacunaDialogModule } from '../vacunas/vacuna-dialog.module';
 import { BanioDialogModule } from '../banios/banio-dialog.module';
+import { VisitasDialogModule } from '../visitas/visitas-dialog.module';
 import { AltaRapidaDialogComponent } from './alta-rapida-dialog.component';
 
 @NgModule({
@@ -36,6 +37,7 @@ import { AltaRapidaDialogComponent } from './alta-rapida-dialog.component';
     HistorialDialogModule,
     VacunaDialogModule,
     BanioDialogModule,
+    VisitasDialogModule,
   ],
   exports: [AltaRapidaDialogComponent],
 })

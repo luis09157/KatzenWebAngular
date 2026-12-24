@@ -26,13 +26,11 @@ import { PacienteAdminDialogComponent } from '../pacientes-admin/paciente-admin-
 import { PacientesService } from '../pacientes/pacientes.service';
 import { filtrarClientesTelefonoPrimero } from '../shared/admin/cliente-picker-search.util';
 import { AccionAltaRapida, AltaRapidaContexto, abrirAtencionAltaRapida } from './alta-rapida-atencion.helper';
+import { AvisosLlegada, MOTIVOS_LLEGADA, avisosLlegada, motivoSugerido, textoVacuna } from './alta-rapida-ficha.util';
+import { VacunasService } from '../vacunas/vacunas.service';
+import { hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
+import { calcularEdadPaciente } from '../pacientes/paciente-fecha.util';
 
-export interface AccionChip {
-  id: AccionAltaRapida;
-  label: string;
-  icon: string;
-  hint: string;
-}
 
 @Component({
   selector: 'app-alta-rapida-dialog',
@@ -53,13 +51,12 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
   paciente: Paciente | null = null;
   avanzando = false;
 
-  readonly acciones: AccionChip[] = [
-    { id: 'consulta', label: 'Consulta', icon: 'medical_services', hint: 'Abrir historial clínico' },
-    { id: 'vacuna', label: 'Vacuna', icon: 'vaccines', hint: 'Registrar vacuna' },
-    { id: 'banio', label: 'Baño / corte', icon: 'spa', hint: 'Peluquería, baño o corte de pelo' },
-    { id: 'pension', label: 'Pensión', icon: 'hotel', hint: 'Hospedaje por días (no es baño)' },
-    { id: 'cita', label: 'Solo cita', icon: 'event', hint: 'Agendar para después' },
-  ];
+  /** Spec 145 — «¿A qué viene hoy?»: tarjetas por área. */
+  readonly motivos = MOTIVOS_LLEGADA;
+  avisos: AvisosLlegada = { alergias: [], vacunas: [] };
+  private avisosDe = '';
+  readonly textoVacuna = textoVacuna;
+
 
   constructor(
     private dialogRef: MatDialogRef<AltaRapidaDialogComponent>,
@@ -69,7 +66,8 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     private pacientesService: PacientesService,
     private citasService: CitasService,
     private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService
+    private errorMessages: ErrorMessagesService,
+    private vacunasService: VacunasService
   ) {}
 
   ngOnInit(): void {
@@ -114,12 +112,46 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     return filtrarPacientesDelCliente(this.pacientes, this.cliente?.id, '');
   }
 
+  /** Spec 145 — dos pasos: 1 «¿Quién es?» (dueño y mascota) y 2 «¿A qué viene?». */
   get puedePaso2(): boolean {
-    return !!this.cliente?.id;
+    return !!this.cliente?.id && !!this.paciente?.id;
   }
 
-  get puedePaso3(): boolean {
-    return !!this.cliente?.id && !!this.paciente?.id;
+  get motivoSugerido(): string | null {
+    return motivoSugerido(this.avisos);
+  }
+
+  /** «Gato · Siamés · 3 años». */
+  get fichaDetalle(): string {
+    const p = this.paciente;
+    if (!p) return '';
+    const edadTxt = p.edad ? calcularEdadPaciente(p.edad) : '';
+    const edad = /no registrada/i.test(edadTxt) ? '' : edadTxt;
+    return [p.especie, p.raza, edad].map((x) => String(x || '').trim()).filter(Boolean).join(' · ');
+  }
+
+  private cargarAvisos(): void {
+    const p = this.paciente;
+    if (!p?.id || this.avisosDe === p.id) return;
+    this.avisosDe = String(p.id);
+    this.avisos = avisosLlegada(p, [], hoyLocalIsoDate());
+    const extra = [(p as { idPaciente?: string }).idPaciente].filter((x): x is string => !!x && x !== p.id);
+    this.vacunasService
+      .getVacunasPorPaciente(String(p.id), extra)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (vacunas) => {
+          if (this.avisosDe !== String(p.id)) return;
+          this.avisos = avisosLlegada(p, (vacunas || []) as Array<Record<string, unknown>>, hoyLocalIsoDate());
+        },
+        // Si no se pueden leer las vacunas, el asistente sigue: solo no muestra ese aviso.
+        error: () => undefined,
+      });
+  }
+
+  private irAMotivo(): void {
+    this.paso = 2;
+    this.cargarAvisos();
   }
 
   displayCliente = (c: Cliente | Paciente | string | null): string => {
@@ -143,8 +175,9 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
   elegirOpcion(valor: Cliente | Paciente): void {
     if (!valor) return;
     if (!this.esPaciente(valor)) {
+      // Dueño: sus mascotas aparecen en este mismo paso.
       this.elegirCliente(valor as Cliente);
-      this.paso = 2;
+      if (this.mascotasDelDueno.length === 1) this.elegirMascota(this.mascotasDelDueno[0]);
       return;
     }
     const p = valor as Paciente;
@@ -157,7 +190,7 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     this.cliente = dueno;
     this.paciente = p;
     this.clienteSearch.setValue(p, { emitEvent: false });
-    this.paso = 3;
+    this.irAMotivo();
   }
 
   /** Las opciones de mascota salen de `pacientes`: se distinguen por referencia (no por campos). */
@@ -197,21 +230,22 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
   elegirMascota(p: Paciente): void {
     if (!p?.id) return;
     this.paciente = p;
+    this.irAMotivo();
   }
 
-  irPaso(n: number): void {
-    if (n === 2 && !this.puedePaso2) return;
-    if (n === 3 && !this.puedePaso3) return;
-    this.paso = n;
+  /** «Cambiar»: vuelve a buscar sin perder lo escrito. */
+  cambiarQuien(): void {
+    this.paso = 1;
+  }
+
+  /** Otra mascota del mismo dueño. */
+  otraMascota(): void {
+    this.paciente = null;
+    this.paso = 1;
   }
 
   atras(): void {
     if (this.paso > 1) this.paso -= 1;
-  }
-
-  siguiente(): void {
-    if (this.paso === 1 && this.puedePaso2) this.paso = 2;
-    else if (this.paso === 2 && this.puedePaso3) this.paso = 3;
   }
 
   async crearDueno(): Promise<void> {
@@ -229,7 +263,8 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
       const creado = { ...result, id, activo: true };
       this.clientes = [...this.clientes, creado];
       this.elegirCliente(creado);
-      this.paso = 2;
+      // Dueño nuevo: lo siguiente es registrar su mascota.
+      void this.crearMascota();
     } catch (error) {
       Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar cliente'), 'error');
     } finally {
@@ -255,7 +290,6 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
       const creado: Paciente = { ...result, id, activo: true };
       this.pacientes = [...this.pacientes, creado];
       this.elegirMascota(creado);
-      this.paso = 3;
     } catch (error) {
       Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
     } finally {
@@ -264,7 +298,7 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
   }
 
   async elegirAccion(accion: AccionAltaRapida): Promise<void> {
-    if (!this.puedePaso3 || this.avanzando) return;
+    if (!this.puedePaso2 || this.avanzando) return;
     const ctx: AltaRapidaContexto = {
       cliente_id: String(this.cliente!.id),
       cliente: this.nombreCliente(this.cliente),

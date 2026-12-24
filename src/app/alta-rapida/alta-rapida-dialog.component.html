@@ -2,7 +2,7 @@
   <header class="admin-dialog-header">
     <div class="admin-dialog-header__text">
       <h2 class="admin-dialog-title">Llegó un paciente</h2>
-      <p class="admin-dialog-subtitle">Mascota y qué necesita. El dueño se llena solo.</p>
+      <p class="admin-dialog-subtitle">Busca a la mascota o al dueño y elige a qué viene.</p>
     </div>
     <button mat-icon-button type="button" class="admin-dialog-close" (click)="cancelar()" aria-label="Cerrar">
       <mat-icon>close</mat-icon>
@@ -10,20 +10,16 @@
   </header>
 
   <mat-dialog-content class="admin-dialog-body">
-    <ol class="alta-rapida-steps" aria-label="Pasos">
-      <li [class.alta-rapida-steps__on]="paso === 1" [class.alta-rapida-steps__done]="paso > 1">
-        <span>1</span> ¿Quién llegó?
-      </li>
-      <li [class.alta-rapida-steps__on]="paso === 2" [class.alta-rapida-steps__done]="paso > 2">
-        <span>2</span> Mascota
-      </li>
-      <li [class.alta-rapida-steps__on]="paso === 3"><span>3</span> ¿Qué viene a hacer?</li>
+    <!-- Spec 145 — dos pasos y «Listo» (se abre el formulario de lo que eligieron). -->
+    <ol class="llego-pasos" aria-label="Pasos">
+      <li [class.on]="paso >= 1"><i></i><span>1 · ¿Quién es?</span></li>
+      <li [class.on]="paso >= 2"><i></i><span>2 · ¿A qué viene?</span></li>
+      <li><i></i><span>3 · Listo</span></li>
     </ol>
 
-    <section *ngIf="paso === 1" class="alta-rapida-pane">
-      <p class="alta-rapida-lead">Escribe el nombre de la mascota. También la encuentras por el dueño o su teléfono.</p>
-      <mat-form-field appearance="outline" class="full-span">
-        <mat-label>Mascota (o dueño / teléfono)</mat-label>
+    <section *ngIf="paso === 1" class="llego-pane">
+      <mat-form-field appearance="outline" class="full-span" subscriptSizing="dynamic">
+        <mat-label>Mascota, dueño o teléfono</mat-label>
         <input
           matInput
           cdkFocusInitial
@@ -32,7 +28,7 @@
           placeholder="Ej. Molly, Karla o 811…"
           data-cy="alta-rapida-buscar"
         />
-        <mat-icon matPrefix>pets</mat-icon>
+        <mat-icon matPrefix>search</mat-icon>
       </mat-form-field>
       <mat-autocomplete
         #autoDueno="matAutocomplete"
@@ -47,7 +43,7 @@
           </mat-optgroup>
         </ng-container>
         <ng-container *ngIf="filteredClientes | async as duenos">
-          <mat-optgroup *ngIf="duenos.length" label="Dueños (para elegir otra mascota o registrar una)">
+          <mat-optgroup *ngIf="duenos.length" label="Dueños">
             <mat-option *ngFor="let c of duenos" [value]="c">
               <mat-icon>person</mat-icon>
               {{ displayCliente(c) }}
@@ -55,80 +51,80 @@
           </mat-optgroup>
         </ng-container>
       </mat-autocomplete>
-      <button mat-stroked-button type="button" class="alta-rapida-cta" (click)="crearDueno()">
+
+      <div class="llego-dueno" *ngIf="cliente">
+        <div class="llego-dueno__head">
+          <mat-icon>person</mat-icon>
+          <strong>{{ nombreCliente(cliente) }}</strong>
+          <span>¿Cuál de sus mascotas?</span>
+        </div>
+        <div class="llego-pets">
+          <button
+            type="button"
+            class="llego-pet"
+            *ngFor="let p of mascotasDelDueno"
+            [class.on]="paciente?.id === p.id"
+            (click)="elegirMascota(p)"
+          >
+            <span class="llego-ini">{{ (p.nombre || '?').charAt(0) }}</span>
+            <span class="llego-pet__txt"><strong>{{ p.nombre }}</strong><small>{{ etiquetaMascota(p) }}</small></span>
+          </button>
+          <button type="button" class="llego-pet llego-pet--nueva" (click)="crearMascota()">
+            <mat-icon>add</mat-icon>
+            <span class="llego-pet__txt"><strong>Nueva mascota</strong><small>Registrarla ahora</small></span>
+          </button>
+        </div>
+      </div>
+
+      <button *ngIf="!cliente" mat-stroked-button type="button" class="llego-cta" (click)="crearDueno()">
         <mat-icon>person_add</mat-icon>
-        Dueño nuevo
+        Es la primera vez: registrar dueño y mascota
       </button>
     </section>
 
-    <section *ngIf="paso === 2" class="alta-rapida-pane">
-      <p class="alta-rapida-lead">
-        Dueño: <strong>{{ nombreCliente(cliente) }}</strong>
-      </p>
-      <div class="alta-rapida-pets" *ngIf="mascotasDelDueno.length">
-        <button
-          type="button"
-          class="alta-rapida-pet"
-          *ngFor="let p of mascotasDelDueno"
-          [class.alta-rapida-pet--on]="paciente?.id === p.id"
-          (click)="elegirMascota(p)"
-        >
-          <mat-icon>pets</mat-icon>
-          <span>{{ etiquetaMascota(p) }}</span>
-        </button>
+    <section *ngIf="paso === 2" class="llego-pane">
+      <div class="llego-ficha">
+        <span class="llego-ini llego-ini--lg">{{ (paciente?.nombre || '?').charAt(0) }}</span>
+        <div class="llego-ficha__txt">
+          <strong>{{ paciente?.nombre }} · {{ nombreCliente(cliente) }}</strong>
+          <span *ngIf="fichaDetalle">{{ fichaDetalle }}</span>
+        </div>
+        <button type="button" class="llego-cambiar" (click)="otraMascota()">Cambiar</button>
       </div>
-      <p class="alta-rapida-empty" *ngIf="!mascotasDelDueno.length">Este dueño aún no tiene mascotas registradas.</p>
-      <button mat-stroked-button type="button" class="alta-rapida-cta" (click)="crearMascota()">
-        <mat-icon>add</mat-icon>
-        Nueva mascota
-      </button>
-    </section>
 
-    <section *ngIf="paso === 3" class="alta-rapida-pane">
-      <p class="alta-rapida-lead">
-        <strong>{{ paciente?.nombre }}</strong> · {{ nombreCliente(cliente) }}
-      </p>
-      <div class="alta-rapida-acciones">
-        <button
-          type="button"
-          class="alta-rapida-accion"
-          *ngFor="let a of acciones"
-          [disabled]="avanzando"
-          (click)="elegirAccion(a.id)"
-        >
-          <mat-icon>{{ a.icon }}</mat-icon>
-          <strong>{{ a.label }}</strong>
-          <span>{{ a.hint }}</span>
-        </button>
+      <div class="llego-alerta llego-alerta--roja" *ngIf="avisos.alergias.length" role="note">
+        <mat-icon>warning</mat-icon>
+        <span>Alergia: {{ avisos.alergias.join(', ') }}</span>
       </div>
+      <div class="llego-alerta llego-alerta--morada" *ngFor="let v of avisos.vacunas" role="note">
+        <mat-icon>vaccines</mat-icon>
+        <span>{{ textoVacuna(v) }}</span>
+      </div>
+
+      <fieldset class="llego-motivos">
+        <legend>¿A qué viene hoy?</legend>
+        <div class="llego-motivos__grid">
+          <button
+            type="button"
+            *ngFor="let m of motivos"
+            class="llego-motivo llego-motivo--{{ m.tono }}"
+            [class.sugerido]="motivoSugerido === m.id"
+            [disabled]="avanzando"
+            (click)="elegirAccion(m.id)"
+          >
+            <span class="llego-motivo__ico"><mat-icon>{{ m.icono }}</mat-icon></span>
+            <strong>{{ m.nombre }}</strong>
+            <span>{{ motivoSugerido === m.id ? 'Le toca vacuna' : m.ayuda }}</span>
+          </button>
+        </div>
+      </fieldset>
     </section>
   </mat-dialog-content>
 
   <footer class="admin-dialog-footer">
-    <button mat-button type="button" (click)="cancelar()">Cerrar</button>
+    <button mat-button type="button" *ngIf="paso === 1" (click)="cancelar()">Cerrar</button>
+    <button mat-button type="button" *ngIf="paso > 1" (click)="atras()">‹ Atrás</button>
     <span class="alta-rapida-spacer"></span>
-    <button mat-stroked-button type="button" *ngIf="paso > 1" (click)="atras()">Atrás</button>
-    <button
-      mat-raised-button
-      color="primary"
-      class="btn-primary-teal"
-      type="button"
-      *ngIf="paso === 1"
-      [disabled]="!puedePaso2"
-      (click)="siguiente()"
-    >
-      Siguiente
-    </button>
-    <button
-      mat-raised-button
-      color="primary"
-      class="btn-primary-teal"
-      type="button"
-      *ngIf="paso === 2"
-      [disabled]="!puedePaso3"
-      (click)="siguiente()"
-    >
-      Siguiente
-    </button>
+    <span class="llego-pie" *ngIf="paso === 2">Toca lo que viene a hacer</span>
   </footer>
 </div>
