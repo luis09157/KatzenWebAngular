@@ -58,6 +58,7 @@ import {
   labelDiaSeleccionado,
 } from './dashboard-calendario.util';
 import { TrabajoHoy, listaTrabajoHoy, resumenTrabajoHoy } from './hoy-trabajo.util';
+import { fechaLargaHoy, inicialDe, resumenDelDia } from './hoy-encabezado.util';
 import {
   buildMensajeWhatsappRecordatorio,
   buildTelUrl,
@@ -605,6 +606,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
     } finally {
       this.loadingService.hide();
     }
+  }
+
+  /** Spec 135 — encabezado 2027. */
+  get fechaHoy(): string {
+    return fechaLargaHoy();
+  }
+
+  get resumenHoy(): string {
+    return resumenDelDia(this.trabajoHoy.porLlegar.length + this.trabajoHoy.enAtencion.length, this.porCobrarItems.length);
+  }
+
+  get baniosHoyCount(): number {
+    const t = this.trabajoHoy;
+    return [...t.porLlegar, ...t.enAtencion, ...t.terminados].filter((e) => e.tipo === 'peluqueria').length;
+  }
+
+  get baniosEnProcesoCount(): number {
+    return this.trabajoHoy.enAtencion.filter((e) => e.tipo === 'peluqueria').length;
+  }
+
+  inicial(nombre: string | null | undefined): string {
+    return inicialDe(nombre);
   }
 
   getSaludo(): string {

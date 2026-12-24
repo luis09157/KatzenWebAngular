@@ -38,7 +38,8 @@
               "src/styles/admin-dense-list.scss",
               "src/styles/admin-dialog.scss",
               "src/styles/inventario-dialog.scss",
-              "src/app/portal/portal-shell.scss"
+              "src/app/portal/portal-shell.scss",
+              "src/styles/katzen-2027.scss"
             ],
             "scripts": [],
             "allowedCommonJsDependencies": ["sweetalert2", "qrcode"]

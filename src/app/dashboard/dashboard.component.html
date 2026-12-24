@@ -7,45 +7,52 @@
   <ng-container *ngIf="snap || !loading">
     <!-- Hub recepción (spec 049) -->
     <section class="operacion-hub" aria-label="Hub de operación">
-      <header class="operacion-hub__header">
-        <div>
-          <p class="section-eyebrow">{{ getSaludo() }} · Hoy</p>
-          <h1 class="operacion-hub__title">¿Qué vas a hacer hoy?</h1>
-          <p class="operacion-hub__subtitle">
-            Citas, avisos, cobros y quién está en pensión. Empieza por «Llegó un paciente».
-          </p>
+      <!-- Spec 135 — encabezado 2027: fecha, saludo, resumen y las dos acciones principales -->
+      <header class="hoy27-head">
+        <div class="hoy27-head__texto">
+          <p class="hoy27-head__fecha">{{ fechaHoy }}</p>
+          <h1 class="hoy27-head__titulo">{{ getSaludo() }}</h1>
+          <p class="hoy27-head__resumen">{{ resumenHoy }}</p>
         </div>
-        <div class="operacion-hub__quick">
-          <button
-            mat-raised-button
-            color="primary"
-            class="btn-primary-teal operacion-hub__cta"
-            type="button"
-            (click)="llegoUnPaciente()"
-          >
-            <mat-icon>pets</mat-icon>
+        <div class="hoy27-head__acciones">
+          <button mat-stroked-button type="button" class="hoy27-btn" (click)="nuevaVentaMostrador()">
+            <mat-icon>storefront</mat-icon>
+            Venta mostrador
+          </button>
+          <button mat-raised-button color="primary" class="btn-primary-teal hoy27-btn hoy27-btn--principal" type="button" (click)="llegoUnPaciente()">
+            <mat-icon>add</mat-icon>
             Llegó un paciente
           </button>
-          <div class="operacion-hub__quick-sec">
-            <button mat-stroked-button type="button" routerLink="/admin/visitas">
-              <mat-icon>receipt_long</mat-icon>
-              Punto de venta
-            </button>
-            <button mat-stroked-button type="button" (click)="nuevaVentaMostrador()">
-              <mat-icon>storefront</mat-icon>
-              Venta mostrador
-            </button>
-            <button mat-stroked-button type="button" [routerLink]="rutaPacientes">
-              <mat-icon>pets</mat-icon>
-              Pacientes
-            </button>
-            <button mat-stroked-button type="button" routerLink="/admin/citas">
-              <mat-icon>event</mat-icon>
-              Citas hoy ({{ citasHoyCount }})
-            </button>
-          </div>
         </div>
       </header>
+
+      <nav class="hoy27-kpis" aria-label="Resumen de hoy">
+        <a class="hoy27-kpi" routerLink="/admin/citas">
+          <span class="hoy27-kpi__t">Citas de hoy</span>
+          <strong class="hoy27-kpi__n">{{ citasHoyCount }}</strong>
+          <span class="hoy27-kpi__s">Ver agenda</span>
+        </a>
+        <a class="hoy27-kpi" routerLink="/admin/banios">
+          <span class="hoy27-kpi__t">Peluquería</span>
+          <strong class="hoy27-kpi__n">{{ baniosHoyCount }}</strong>
+          <span class="hoy27-kpi__s">{{ baniosEnProcesoCount ? baniosEnProcesoCount + ' en proceso' : 'Ver peluquería' }}</span>
+        </a>
+        <a class="hoy27-kpi" routerLink="/admin/visitas">
+          <span class="hoy27-kpi__t">Por cobrar</span>
+          <strong class="hoy27-kpi__n">{{ formatMoney(porCobrarTotal) }}</strong>
+          <span class="hoy27-kpi__s">{{ porCobrarItems.length === 1 ? '1 pendiente' : porCobrarItems.length + ' pendientes' }}</span>
+        </a>
+        <a class="hoy27-kpi" [routerLink]="rutaPacientes" *ngIf="!pensionHoy.length">
+          <span class="hoy27-kpi__t">Pacientes</span>
+          <strong class="hoy27-kpi__n hoy27-kpi__n--icono"><mat-icon>pets</mat-icon></strong>
+          <span class="hoy27-kpi__s">Buscar expediente</span>
+        </a>
+        <a class="hoy27-kpi" routerLink="/admin/pension" *ngIf="pensionHoy.length">
+          <span class="hoy27-kpi__t">En pensión</span>
+          <strong class="hoy27-kpi__n">{{ pensionHoy.length }}</strong>
+          <span class="hoy27-kpi__s">Ver pensión</span>
+        </a>
+      </nav>
 
       <app-caja-corte-banner></app-caja-corte-banner>
 
@@ -87,7 +94,9 @@
           <ng-container *ngFor="let grupo of gruposTrabajoHoy">
             <h3 class="hoy-trabajo__grupo" *ngIf="grupo.lista.length">{{ grupo.titulo }} ({{ grupo.lista.length }})</h3>
             <ul class="citas-hoy-list" *ngIf="grupo.lista.length">
-              <li *ngFor="let ev of grupo.lista">
+              <li *ngFor="let ev of grupo.lista" class="hoy27-fila">
+                <span class="hoy27-fila__hora">{{ horaAgenda(ev) || '—' }}</span>
+                <span class="hoy27-fila__ini" [ngClass]="'hoy27-fila__ini--' + ev.tipo" aria-hidden="true">{{ inicial(mascotaAgenda(ev)) }}</span>
                 <button type="button" class="calendario-cita-row" (click)="abrirEventoAgenda(ev)">
                   <div class="cell-primary">
                     <strong>
@@ -95,7 +104,7 @@
                       <span class="agenda-nombre">{{ mascotaAgenda(ev) }}</span>
                     </strong>
                     <span class="cell-sub"
-                      >{{ duenoAgenda(ev) }}<ng-container *ngIf="horaAgenda(ev) as hora"> · {{ hora }}</ng-container></span
+                      >{{ duenoAgenda(ev) }}</span
                     >
                   </div>
                 </button>

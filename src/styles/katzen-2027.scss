@@ -1,0 +1,211 @@
+/*
+ * Spec 135 — Interfaz Katzen 2027 («claro y limpio»).
+ * Solo para el panel (dentro de .admin-shell): la página pública y el portal de dueños no cambian.
+ * Va al final de la lista de estilos para ganarle a los estilos viejos sin tocar cada pantalla.
+ */
+
+:root {
+  --k27-bg: #f6f8f8;
+  --k27-surface: #ffffff;
+  --k27-line: #e4eaea;
+  --k27-line-soft: #f1f5f5;
+  --k27-ink: #132022;
+  --k27-ink-2: #3d4a4b;
+  --k27-muted: #5d6b6c;
+  --k27-accent: #0a969b;
+  --k27-accent-ink: #065d60;
+  --k27-accent-soft: #e6f4f4;
+  --k27-radius: 16px;
+  --k27-radius-sm: 12px;
+  --k27-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.admin-shell {
+  /* Tokens que ya usan las pantallas: se ajustan al estilo nuevo. */
+  --admin-bg: var(--k27-bg);
+  --admin-surface: var(--k27-surface);
+  --admin-border: var(--k27-line);
+  --admin-text: var(--k27-ink);
+  --admin-text-secondary: var(--k27-ink-2);
+  --admin-text-muted: var(--k27-muted);
+  --admin-radius-md: var(--k27-radius-sm);
+  --admin-radius-lg: var(--k27-radius);
+  --admin-shadow-sm: none;
+  --admin-shadow-md: 0 4px 16px rgba(19, 32, 34, 0.06);
+  --text-primary: var(--k27-ink);
+  --text-secondary: var(--k27-muted);
+
+  /* Material: letra y botones con esquinas suaves (no píldora), 44 px para tocar. */
+  --mat-form-field-container-text-font: var(--k27-font);
+  --mat-list-list-item-label-text-font: var(--k27-font);
+  --mdc-filled-button-container-shape: var(--k27-radius-sm);
+  --mdc-protected-button-container-shape: var(--k27-radius-sm);
+  --mdc-outlined-button-container-shape: var(--k27-radius-sm);
+  --mdc-text-button-container-shape: var(--k27-radius-sm);
+  --mdc-outlined-button-outline-color: #d9e2e2;
+  --mdc-outlined-text-field-container-shape: var(--k27-radius-sm);
+  --mdc-outlined-text-field-outline-color: #d9e2e2;
+  --mdc-protected-button-container-elevation-shadow: 0 1px 2px rgba(6, 93, 96, 0.2);
+
+  font-family: var(--k27-font);
+  color: var(--k27-ink);
+  background: var(--k27-bg);
+  -webkit-font-smoothing: antialiased;
+
+  .mat-mdc-button-base,
+  .mat-mdc-form-field,
+  .mat-mdc-select,
+  .mat-mdc-table,
+  .mat-mdc-menu-item,
+  .mat-mdc-list-item,
+  .mdc-list-item__primary-text,
+  input,
+  textarea,
+  button,
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--k27-font);
+  }
+
+  .mat-mdc-button-base {
+    letter-spacing: 0;
+    font-weight: 600;
+  }
+
+  .mat-mdc-outlined-button:not(:disabled) {
+    color: var(--k27-ink);
+    background: var(--k27-surface);
+  }
+
+  /* Contenido */
+  .mat-drawer-content,
+  .admin-content {
+    background: var(--k27-bg);
+  }
+
+  /* Menú lateral: blanco, línea fina, elemento activo en verde suave. */
+  .admin-sidenav {
+    background: var(--k27-surface);
+    border-right: 1px solid var(--k27-line);
+    box-shadow: none;
+  }
+
+  .admin-sidenav__brand {
+    background: transparent;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .admin-sidenav .mat-mdc-nav-list {
+    padding: 4px 10px;
+  }
+
+  .admin-sidenav .mat-mdc-list-item {
+    border-radius: 10px;
+    margin: 1px 0;
+    height: 42px;
+    --mdc-list-list-item-label-text-color: var(--k27-ink-2);
+    --mdc-list-list-item-label-text-weight: 500;
+    --mdc-list-list-item-leading-icon-color: var(--k27-muted);
+  }
+
+  .admin-sidenav .mat-mdc-list-item:hover {
+    background: #eef3f3;
+  }
+
+  .admin-sidenav .mat-mdc-list-item.active {
+    background: var(--k27-accent-soft);
+    --mdc-list-list-item-label-text-color: var(--k27-accent-ink);
+    --mdc-list-list-item-leading-icon-color: var(--k27-accent-ink);
+    --mdc-list-list-item-label-text-weight: 600;
+  }
+
+  .admin-nav-group-label {
+    color: var(--k27-muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Tablas: encabezado discreto, filas limpias. */
+  .mat-mdc-header-cell {
+    color: var(--k27-muted);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    background: #f8fafa;
+  }
+
+  .mat-mdc-row:hover .mat-mdc-cell {
+    background: #f8fafa;
+  }
+
+  .mat-mdc-cell {
+    border-bottom-color: var(--k27-line-soft);
+  }
+
+  /* Chips de filtro tipo «píldora» con contraste claro. */
+  .mat-mdc-chip {
+    --mdc-chip-container-shape-radius: 999px;
+  }
+
+  /* Foco visible para teclado. */
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--k27-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Diálogos del panel (se abren fuera de .admin-shell). */
+.admin-dialog-panel {
+  font-family: var(--k27-font);
+
+  .mat-mdc-dialog-surface {
+    border-radius: 18px !important;
+  }
+
+  .mat-mdc-button-base {
+    letter-spacing: 0;
+    font-weight: 600;
+    --mdc-filled-button-container-shape: var(--k27-radius-sm);
+    --mdc-protected-button-container-shape: var(--k27-radius-sm);
+    --mdc-outlined-button-container-shape: var(--k27-radius-sm);
+    --mdc-text-button-container-shape: var(--k27-radius-sm);
+  }
+
+  h2,
+  h3,
+  button,
+  input,
+  textarea,
+  .mat-mdc-form-field {
+    font-family: var(--k27-font);
+  }
+}
+
+/* En celular los botones del pie de los diálogos se acomodan en varias líneas (antes se apretaban). */
+@media (max-width: 640px) {
+  .admin-dialog-panel .admin-dialog-shell .admin-dialog-actions,
+  .admin-dialog-panel .admin-dialog-shell mat-dialog-actions.admin-dialog-actions {
+    flex-wrap: wrap !important;
+    padding: 12px 16px 16px !important;
+  }
+
+  .admin-dialog-panel .admin-dialog-shell .admin-dialog-actions > .btn-primary-teal,
+  .admin-dialog-panel .admin-dialog-shell .admin-dialog-actions > [color='primary'][mat-raised-button] {
+    flex: 1 1 100%;
+    order: -1;
+    margin: 0 !important;
+  }
+}
+
+/* Títulos en tinta oscura (antes azul marino #032d60 en muchas pantallas). */
+.admin-shell {
+  h1,
+  h2,
+  h3,
+  .agenda-nombre,
+  .month-year {
+    color: var(--k27-ink);
+  }
+}
