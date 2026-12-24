@@ -248,13 +248,13 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'location_on',
       title: 'Dirección',
-      content: 'C. Zinc 318, Los Cristales 1er Sector, 67117 Guadalupe, N.L., México',
+      content: 'Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L., México',
       color: '#dc2626',
     },
     {
       icon: 'phone',
       title: 'Teléfono',
-      content: '+52 81 3602 4090',
+      content: '+52 81 3675 2633',
       color: '#0284c7',
     },
     {
@@ -268,8 +268,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       icon: 'email',
       title: 'Email',
-      content: 'info&#64;katzenvet.com',
-      link: 'mailto:info&#64;katzenvet.com',
+      content: 'katzen.mty&#64;gmail.com',
+      link: 'mailto:katzen.mty&#64;gmail.com',
       linkText: 'Enviar email',
       color: '#16a34a',
     },
