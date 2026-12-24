@@ -1550,3 +1550,29 @@
     min-height: auto;
   }
 }
+
+/* Interfaz 2027 (spec 138): tarjetas de producto más compactas cuando no hay foto, precio y existencia claros. */
+.visita-dialog.visita-dialog--pos {
+  .pos-card {
+    border-radius: 16px;
+    border-color: var(--k27-line, #e4eaea);
+  }
+  .pos-card .pos-card__foto.pos-card__foto--ph {
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    flex-basis: 64px !important;
+    background: var(--k27-accent-soft, #e6f4f4);
+  }
+  .pos-card__foto--ph mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: var(--k27-accent-ink, #065d60);
+  }
+  .pos-card__name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--k27-ink, #132022);
+  }
+}

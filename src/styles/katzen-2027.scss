@@ -260,3 +260,42 @@
   border: 1px solid var(--k27-line);
   border-radius: 18px;
 }
+
+/* ── Diálogos 2027 (spec 138): sin franja, letra Inter, título oscuro y grande. ── */
+.admin-dialog-panel .mat-mdc-dialog-surface::before,
+.admin-dialog-panel .mdc-dialog__surface::before {
+  display: none !important;
+}
+.admin-dialog-panel :is(p, span, div, label, td, th, li, strong, small, a, h1, h2, h3, h4):not(.material-icons):not(.mat-icon):not(mat-icon) {
+  font-family: var(--k27-font);
+}
+.admin-dialog-panel .admin-dialog-header {
+  border-bottom: 1px solid var(--k27-line-soft) !important;
+}
+.admin-dialog-panel .mat-mdc-dialog-container .admin-dialog-header h2.admin-dialog-title {
+  display: block !important;
+  background: transparent !important;
+  margin: 0 !important;
+}
+.admin-dialog-panel .mat-mdc-dialog-container h2.admin-dialog-title,
+.admin-dialog-panel .mat-mdc-dialog-container .admin-dialog-header .admin-dialog-title {
+  color: var(--k27-ink) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+.admin-dialog-panel .mat-mdc-dialog-container .admin-dialog-header h2.admin-dialog-title {
+  padding: 0 !important;
+  border: 0 !important;
+}
+.admin-dialog-panel .admin-dialog-title::before {
+  display: none !important;
+}
+.admin-dialog-panel .admin-dialog-badge {
+  background: var(--k27-accent-soft);
+  color: var(--k27-accent-ink);
+  letter-spacing: 0.04em;
+}
+.admin-dialog-panel .admin-dialog-subtitle {
+  color: var(--k27-muted);
+}

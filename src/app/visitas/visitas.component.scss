@@ -452,3 +452,20 @@
     border-radius: 12px;
   }
 }
+
+/* Interfaz 2027 (spec 138): botón principal plano y más bajo; tarjetas con el borde suave del sistema. */
+.visitas-contenedor.pos-home .pos-home-tile--primary {
+  min-height: 96px;
+  background: var(--k27-accent, #0a969b);
+  box-shadow: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.visitas-contenedor.pos-home .pos-home-tile--primary .pos-home-tile__title {
+  font-size: 20px;
+}
+.visitas-contenedor.pos-home .pos-home-tile {
+  border-radius: 18px;
+  box-shadow: none;
+}
