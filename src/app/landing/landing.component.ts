@@ -46,7 +46,18 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly whatsappFullUrl =
     'https://wa.me/528136024090?text=' +
     encodeURIComponent('Hola, quisiera información sobre sus servicios para mi mascota');
-  readonly facebookUrl = 'https://www.facebook.com/katzenvet'; // Actualiza con tu página de FB real
+  readonly facebookUrl = 'https://www.facebook.com/katzenVet';
+  readonly currentYear = new Date().getFullYear();
+
+  /** Spec 138 — servicios de la página de inicio (tono = color del área en el sistema). */
+  readonly serviciosInicio = [
+    { letra: 'C', tono: 'consulta', titulo: 'Consultas', texto: 'Revisión completa y diagnóstico claro.' },
+    { letra: 'V', tono: 'vacuna', titulo: 'Vacunas', texto: 'Cartilla al día y aviso antes de cada refuerzo.' },
+    { letra: '+', tono: 'cirugia', titulo: 'Cirugías', texto: 'Esterilización y cirugía general en la clínica.' },
+    { letra: 'B', tono: 'pelu', titulo: 'Peluquería', texto: 'Baño, corte y uñas con paciencia.' },
+    { letra: 'P', tono: 'pension', titulo: 'Pensión', texto: 'Se queda con nosotros mientras no estás.' },
+    { letra: 'D', tono: 'domicilio', titulo: 'A domicilio', texto: 'Vamos a tu casa si tu mascota no puede salir.' },
+  ];
 
   portalFeatures = [
     { icon: 'vaccines', title: 'Vacunas', description: 'Fechas aplicadas y el próximo refuerzo acordado' },
@@ -291,7 +302,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   horarios = [
     { dia: 'Lunes - Viernes', horario: '10:00 AM - 7:00 PM' },
     { dia: 'Sábado', horario: '10:00 AM - 4:00 PM' },
-    { dia: 'Domingo', horario: 'Cerrado (Emergencias por WhatsApp)' },
+    { dia: 'Domingo', horario: 'Cerrado' },
   ];
 
   // Testimonios reales de Google My Business
@@ -374,7 +385,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     {
       pregunta: '¿Necesito cita previa o puedo llegar sin cita?',
       respuesta:
-        'Recomendamos agendar cita para garantizar atención inmediata, pero también atendemos sin cita según disponibilidad. Para emergencias, estamos disponibles 24/7 por WhatsApp.',
+        'Recomendamos agendar cita para garantizar atención inmediata, pero también atendemos sin cita según disponibilidad. Si es urgente, escríbenos por WhatsApp al 81 3602 4090.',
       icon: 'schedule',
       expanded: false,
     },
@@ -393,9 +404,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       expanded: false,
     },
     {
-      pregunta: '¿Atienden emergencias 24/7?',
+      pregunta: '¿Qué hago si es una urgencia?',
       respuesta:
-        'Sí, atendemos emergencias las 24 horas del día, los 7 días de la semana. Contáctanos por WhatsApp al 81 3602 4090 para atención inmediata.',
+        'Escríbenos por WhatsApp al 81 3602 4090 o llama al 81 3675 2633. En horario de atención te decimos si puedes venir de inmediato. Los domingos estamos cerrados.',
       icon: 'emergency',
       expanded: false,
     },

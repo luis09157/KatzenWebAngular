@@ -1,535 +1,147 @@
-<!-- ===== NAVBAR ===== -->
-<mat-toolbar class="landing-toolbar" [class.scrolled]="isScrolled">
-  <div class="toolbar-inner">
-    <a class="brand-block" (click)="scrollToSection('inicio')" role="button" tabindex="0">
-      <img src="assets/katzen-logo.png" alt="KatzenVet" class="brand-logo" width="40" height="40" />
-      <span class="brand-name">KatzenVet</span>
+<!-- Spec 138 — página de inicio 2027: marca Katzen (vino y verde agua), un objetivo: escribir por WhatsApp. -->
+<header class="k-nav" [class.k-nav--scrolled]="isScrolled">
+  <div class="k-wrap k-nav__inner">
+    <a class="k-brand" (click)="scrollToSection('inicio')" role="button" tabindex="0" aria-label="KATZEN, ir al inicio">
+      <img src="assets/katzen-logo.jpg" alt="" width="44" height="44" />
+      <span class="k-brand__txt"><strong>KATZEN</strong><small>Servicios médicos veterinarios</small></span>
     </a>
-
-    <nav class="nav-links mobile-hidden" aria-label="Navegación principal">
-      <button mat-button (click)="scrollToSection('inicio')">Inicio</button>
-      <button mat-button (click)="scrollToSection('servicios')">Servicios</button>
-      <button mat-button (click)="scrollToSection('nosotros')">Nosotros</button>
-      <button mat-button (click)="scrollToSection('contacto')">Contacto</button>
+    <nav class="k-nav__links" aria-label="Navegación principal">
+      <button type="button" (click)="scrollToSection('servicios')">Servicios</button>
+      <button type="button" (click)="scrollToSection('como-funciona')">Cómo funciona</button>
+      <button type="button" (click)="scrollToSection('testimonios')">Reseñas</button>
+      <button type="button" (click)="scrollToSection('ubicacion')">Ubicación</button>
     </nav>
-
-    <div class="nav-actions">
-      <button
-        type="button"
-        class="btn-premium btn-premium-secondary btn-premium-sm hide-mobile nav-portal-btn"
-        (click)="openPortalLogin()"
-      >
-        Soy cliente
-      </button>
-      <button
-        type="button"
-        class="btn-premium btn-premium-primary btn-premium-sm hide-mobile"
-        (click)="agendarCita('navbar')"
-      >
-        Contactar a la clínica
-      </button>
-      <button
-        mat-icon-button
-        class="mobile-menu-button mobile-visible"
-        [matMenuTriggerFor]="mobileMenu"
-        aria-label="Menú"
-      >
+    <div class="k-nav__acciones">
+      <button type="button" class="k-btn k-btn--linea k-ocultar-movil" (click)="openPortalLogin()">Soy cliente</button>
+      <a class="k-btn k-btn--vino" [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackWhatsApp('navbar')">Agendar cita</a>
+      <button mat-icon-button class="k-solo-movil" [matMenuTriggerFor]="mobileMenu" aria-label="Menú">
         <mat-icon>menu</mat-icon>
       </button>
       <mat-menu #mobileMenu="matMenu" class="landing-mobile-menu">
-        <button mat-menu-item class="landing-menu-item" (click)="scrollToSection('inicio')">Inicio</button>
-        <button mat-menu-item class="landing-menu-item" (click)="scrollToSection('servicios')">Servicios</button>
-        <button mat-menu-item class="landing-menu-item" (click)="scrollToSection('nosotros')">Nosotros</button>
-        <button mat-menu-item class="landing-menu-item" (click)="scrollToSection('contacto')">Contacto</button>
+        <button mat-menu-item (click)="scrollToSection('servicios')">Servicios</button>
+        <button mat-menu-item (click)="scrollToSection('como-funciona')">Cómo funciona</button>
+        <button mat-menu-item (click)="scrollToSection('testimonios')">Reseñas</button>
+        <button mat-menu-item (click)="scrollToSection('ubicacion')">Ubicación</button>
+        <button mat-menu-item (click)="scrollToSection('contacto')">Contacto</button>
         <mat-divider></mat-divider>
-        <button mat-menu-item class="landing-menu-item landing-menu-item--owner" (click)="openPortalLogin()">
-          Soy cliente · Entrar al portal
-        </button>
-        <button mat-menu-item class="landing-menu-item" (click)="agendarCita('navbar_mobile')">
-          Contactar a la clínica
-        </button>
+        <button mat-menu-item (click)="openPortalLogin()">Soy cliente · Entrar al portal</button>
       </mat-menu>
     </div>
   </div>
-</mat-toolbar>
+</header>
 
-<!-- ===== HERO ===== -->
-<section id="inicio" class="landing-hero">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <div class="hero-meta-row">
-        <span class="hero-eyebrow">Clínica veterinaria · Guadalupe, N.L.</span>
-        <span class="hero-google-chip">
-          <mat-icon>star</mat-icon>
-          4.9 · Google
-        </span>
+<main class="k-landing">
+  <section id="inicio" class="k-hero">
+    <div class="k-wrap k-hero__grid">
+      <div class="k-hero__copy">
+        <span class="k-pill">Veterinaria en Guadalupe, N.L.</span>
+        <h1>Doctoras que cuidan a tu mascota <span>como si fuera suya.</span></h1>
+        <p class="k-lead">
+          Consultas, vacunas, cirugías, peluquería y pensión para perros y gatos. Agenda en un mensaje y te
+          recordamos cada vacuna.
+        </p>
+        <div class="k-hero__ctas">
+          <a class="k-btn k-btn--vino k-btn--grande" [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackWhatsApp('hero')">
+            Agendar por WhatsApp
+          </a>
+          <button type="button" class="k-btn k-btn--linea k-btn--grande" (click)="openPortalLogin()">Soy cliente</button>
+        </div>
+        <ul class="k-checks">
+          <li>Perros y gatos</li>
+          <li>Servicio a domicilio</li>
+          <li>Laboratorio, rayos X y ultrasonido</li>
+        </ul>
       </div>
-      <h1 class="hero-title">El cuidado médico que tu mascota merece, <span class="hero-accent">24/7</span></h1>
-      <p class="hero-lead">
-        Más de <strong>10 años</strong> cuidando perros y gatos en Guadalupe. Consultas, vacunas, cirugías, laboratorio
-        y emergencias con un equipo que trata a tu mascota como familia.
-      </p>
-      <div class="hero-cta-row">
-        <button type="button" class="btn-premium btn-premium-primary" (click)="agendarCita('hero')">
-          <mat-icon>call</mat-icon>
-          Contactar a la clínica
-        </button>
-        <a
-          class="btn-premium btn-premium-secondary"
-          [href]="whatsappFullUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="trackWhatsApp('hero')"
-        >
-          <mat-icon>chat</mat-icon>
-          Hablar por WhatsApp
-        </a>
+      <div class="k-hero__visual" aria-hidden="true">
+        <div class="k-hero__fondo"></div>
+        <div class="k-hero__circulo"></div>
+        <img class="k-hero__logo" src="assets/katzen-logo.jpg" alt="" width="280" height="280" />
+        <div class="k-float k-float--vacuna">
+          <span class="k-ico k-ico--vacuna">V</span>
+          <span><strong>Vacuna de tu mascota</strong><small>Te avisamos 7 días antes</small></span>
+        </div>
+        <div class="k-float k-float--rating"><strong>4.9 ★</strong><small>en Google</small></div>
       </div>
-      <div class="hero-trust-badges reveal-stagger" aria-label="Prueba social">
-        <div class="trust-badge" *ngFor="let stat of stats">
-          <div class="trust-badge-icon">
-            <mat-icon>{{ stat.materialIcon }}</mat-icon>
-          </div>
-          <div>
-            <span class="trust-num">{{ stat.numero }}</span>
-            <span class="trust-label">{{ stat.label }}</span>
-          </div>
+    </div>
+  </section>
+
+  <section id="servicios" class="k-sec k-sec--blanco">
+    <div class="k-wrap">
+      <div class="k-sec__head">
+        <span class="k-eyebrow">Servicios</span>
+        <h2>Todo lo que tu mascota necesita, en un solo lugar</h2>
+      </div>
+      <div class="k-grid3">
+        <article class="k-serv" *ngFor="let s of serviciosInicio">
+          <span class="k-ico" [ngClass]="'k-ico--' + s.tono">{{ s.letra }}</span>
+          <h3>{{ s.titulo }}</h3>
+          <p>{{ s.texto }}</p>
+          <a [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackServicio(s.titulo)">Agendar →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="como-funciona" class="k-sec">
+    <div class="k-wrap k-dos">
+      <div>
+        <span class="k-eyebrow">Cómo funciona</span>
+        <h2>Así de fácil es venir</h2>
+        <ol class="k-pasos">
+          <li><span>1</span><div><strong>Escríbenos por WhatsApp</strong><p>Te damos la hora que te quede mejor.</p></div></li>
+          <li><span>2</span><div><strong>Ven a tu cita</strong><p>Llegas y te atendemos sin esperas largas.</p></div></li>
+          <li><span>3</span><div><strong>Te recordamos lo que sigue</strong><p>Vacunas, desparasitación y revisiones, en tu teléfono.</p></div></li>
+        </ol>
+      </div>
+      <div class="k-telefono" aria-hidden="true">
+        <div class="k-telefono__pantalla">
+          <p class="k-msj k-msj--yo">Hola, ¿tienen lugar mañana para vacunar a Luna?</p>
+          <p class="k-msj">¡Hola! Sí 😊 mañana a las 11:00 o a las 5:00. ¿Cuál te queda?</p>
+          <p class="k-msj k-msj--yo">A las 5, por favor</p>
+          <p class="k-msj">Listo, Luna queda agendada ✅ Te mandamos recordatorio una hora antes.</p>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="hero-visual">
-      <div class="hero-visual-glow" aria-hidden="true"></div>
-      <div class="hero-visual-float">
-        <img
-          src="assets/pets-hero.svg"
-          alt="Veterinaria cuidando mascotas con cariño"
-          class="hero-visual-img"
-          width="420"
-          height="420"
-        />
-        <div class="hero-visual-badge">
-          <mat-icon>favorite</mat-icon>
-          <span>Mascotas felices</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ===== SERVICIOS RÁPIDOS ===== -->
-<section class="quick-services reveal" aria-label="Servicios principales">
-  <div class="container">
-    <div class="quick-services-header reveal">
-      <span class="section-eyebrow">Atención integral</span>
-      <p class="quick-services-lead">Todo lo que tu mascota necesita, en un solo lugar</p>
-    </div>
-    <div class="quick-services-grid reveal-stagger">
-      <button
-        type="button"
-        class="premium-card quick-service-item"
-        *ngFor="let s of servicios | slice: 0 : 6"
-        (click)="scrollToSection('servicios')"
-      >
-        <span class="premium-icon-wrap premium-icon-wrap-sm quick-service-icon">
-          <mat-icon>{{ s.materialIcon }}</mat-icon>
-        </span>
-        <span class="quick-service-label">{{ s.titulo }}</span>
-      </button>
-    </div>
-  </div>
-</section>
-
-<!-- ===== PORTAL DIGITAL (sin login embebido) ===== -->
-<section id="portal-duenos" class="landing-portal reveal" aria-labelledby="portal-duenos-title">
-  <div class="container">
-    <div class="portal-header reveal">
-      <span class="section-eyebrow">Soy cliente</span>
-      <h2 id="portal-duenos-title">Entra al portal de dueños</h2>
-      <p class="section-lead">
-        Vacunas, cuándo bañaron a tus perros, historial y avisos — solo consulta, desde el celular.
-      </p>
-    </div>
-
-    <div class="portal-features-grid reveal-stagger">
-      <article class="premium-card portal-feature-card" *ngFor="let feat of portalFeatures">
-        <div class="premium-icon-wrap portal-feature-icon">
-          <mat-icon>{{ feat.icon }}</mat-icon>
-        </div>
-        <h3>{{ feat.title }}</h3>
-        <p>{{ feat.description }}</p>
-      </article>
-    </div>
-
-    <div class="premium-card portal-access-bar reveal">
-      <div class="portal-access-text">
-        <div class="premium-icon-wrap premium-icon-wrap-sm">
-          <mat-icon>smartphone</mat-icon>
-        </div>
+  <section id="testimonios" class="k-sec k-sec--oscuro">
+    <div class="k-wrap">
+      <div class="k-sec__head k-sec__head--fila">
         <div>
-          <strong>¿Ya eres cliente?</strong>
-          <span>Entra al portal: cartilla, baños, vacunas y avisos</span>
+          <span class="k-eyebrow k-eyebrow--claro">Reseñas</span>
+          <h2>Lo que dicen las familias</h2>
         </div>
       </div>
-      <div class="portal-access-actions">
-        <button type="button" class="btn-premium btn-premium-secondary btn-premium-sm" (click)="openPortalLogin()">
-          <mat-icon>login</mat-icon>
-          Entrar al portal
-        </button>
-        <button type="button" class="btn-premium btn-premium-primary btn-premium-sm" (click)="openPortalRegister()">
-          <mat-icon>person_add</mat-icon>
-          Crear cuenta
-        </button>
-        <a class="btn-premium-ghost" routerLink="/portal/login">Pantalla completa</a>
+      <div class="k-grid3">
+        <figure class="k-resena" *ngFor="let t of testimonios.slice(0, 3)">
+          <span class="k-estrellas" aria-label="5 estrellas">★★★★★</span>
+          <blockquote>“{{ t.testimonio }}”</blockquote>
+          <figcaption>{{ t.nombre }} · {{ t.ubicacion }}</figcaption>
+        </figure>
       </div>
     </div>
-    <p class="portal-staff-line">¿Eres personal? <a routerLink="/admin/login">Acceso staff</a></p>
-  </div>
-</section>
+  </section>
 
-<!-- ===== POR QUÉ ELEGIRNOS ===== -->
-<section id="por-que-elegirnos" class="why-choose-us reveal" aria-labelledby="why-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Confianza y calidad</span>
-      <h2 id="why-title" class="section-title">¿Por qué elegir KatzenVet?</h2>
-      <p class="section-subtitle">Empatía, experiencia y tecnología al servicio de tu compañero de vida</p>
-    </div>
-
-    <div class="why-grid reveal-stagger">
-      <article class="premium-card why-card" *ngFor="let item of porQueElegirnos | slice: 0 : 6">
-        <div class="premium-icon-wrap why-icon-container">
-          <mat-icon class="why-icon">{{ item.icon }}</mat-icon>
-        </div>
-        <h3 class="why-card-title">{{ item.titulo }}</h3>
-        <p class="why-description">{{ item.descripcion }}</p>
-        <div class="why-stats">
-          <mat-icon class="stats-icon">check_circle</mat-icon>
-          <span>{{ item.stats }}</span>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- ===== SERVICIOS SECTION ===== -->
-<section id="servicios" class="services landing-section reveal" aria-labelledby="servicios-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Nuestros servicios</span>
-      <h2 id="servicios-title" class="section-title">Cuidado veterinario completo en Guadalupe</h2>
-      <p class="section-subtitle">
-        Consultas, vacunas, cirugías, laboratorio y emergencias 24 horas para perros y gatos.
-      </p>
-    </div>
-
-    <div class="services-grid reveal-stagger">
-      <mat-card appearance="elevated" class="service-card" *ngFor="let servicio of servicios; let i = index">
-        <div class="service-card-header">
-          <div class="premium-icon-wrap premium-icon-wrap-sm service-icon">
-            <mat-icon>{{ servicio.materialIcon }}</mat-icon>
-          </div>
-          <h3 class="service-title">{{ servicio.titulo }}</h3>
-        </div>
-
-        <p class="service-description">{{ servicio.descripcion }}</p>
-
-        <div class="service-details">
-          <div class="service-price">
-            <span class="price-amount">${{ servicio.precio }}</span>
-            <span class="price-duration">{{ servicio.duracion }}</span>
-          </div>
-
-          <div class="service-features">
-            <div class="feature-item" *ngFor="let feature of servicio.features">
-              <mat-icon class="feature-icon">check_circle</mat-icon>
-              <span>{{ feature }}</span>
-            </div>
+  <section id="ubicacion" class="k-sec">
+    <div class="k-wrap k-dos k-dos--mapa">
+      <div class="k-ubic">
+        <span class="k-eyebrow">Visítanos</span>
+        <h2>Ahora estamos en Blvd. Acapulco</h2>
+        <p class="k-ubic__dir">
+          Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L. · cerca de Bodega Aurrera
+        </p>
+        <div class="k-horario">
+          <div *ngFor="let h of horarios; let first = first" [class.k-horario--hoy]="first">
+            <span>{{ h.dia }}</span><span>{{ h.horario }}</span>
           </div>
         </div>
-
-        <!-- spec 074: no hay alta de cita en línea. Conservar markup. -->
-        <button
-          *ngIf="false"
-          mat-stroked-button
-          color="primary"
-          class="service-cta"
-          (click)="agendarCita('servicio_' + i)"
-        >
-          <mat-icon>event</mat-icon>
-          Agendar
-        </button>
-        <button mat-stroked-button color="primary" class="service-cta" (click)="agendarCita('servicio_' + i)">
-          <mat-icon>call</mat-icon>
-          Contactar
-        </button>
-
-        <button mat-button class="service-toggle" (click)="toggleService(i)">
-          <span *ngIf="!servicio.expanded">Ver más detalles</span>
-          <span *ngIf="servicio.expanded">Ocultar detalles</span>
-          <mat-icon>{{ servicio.expanded ? 'expand_less' : 'expand_more' }}</mat-icon>
-        </button>
-
-        <div class="service-expanded" *ngIf="servicio.expanded">
-          <mat-divider></mat-divider>
-          <div class="expanded-content">
-            <h4>Incluye:</h4>
-            <ul class="includes-list">
-              <li *ngFor="let item of servicio.incluye">{{ item }}</li>
-            </ul>
-          </div>
+        <div class="k-fila-btns">
+          <a class="k-btn k-btn--vino" href="https://maps.app.goo.gl/D1Yfe8RtfZnbpKug9" target="_blank" rel="noopener noreferrer" (click)="trackComoLlegar('ubicacion')">Cómo llegar</a>
+          <a class="k-btn k-btn--linea" href="tel:+528136752633" (click)="trackPhone('ubicacion')">Llamar · 81 3675 2633</a>
+          <a class="k-btn k-btn--linea" [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackWhatsApp('ubicacion')">WhatsApp · 81 3602 4090</a>
         </div>
-      </mat-card>
-    </div>
-  </div>
-</section>
-
-<!-- ===== TESTIMONIOS SECTION ===== -->
-<section id="testimonios" class="testimonials reveal" aria-labelledby="testimonios-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Reseñas verificadas</span>
-      <div class="google-badge">
-        <mat-icon class="google-icon">star</mat-icon>
-        <span class="rating-number">4.9</span>
-        <span class="review-count">· 24 reseñas en Google</span>
       </div>
-      <h2 id="testimonios-title" class="section-title">Lo que dicen nuestros clientes</h2>
-      <p class="section-subtitle">Familias de Guadalupe que confían en nosotros para el cuidado de sus mascotas</p>
-    </div>
-
-    <div class="testimonials-grid reveal-stagger">
-      <mat-card class="testimonial-card" *ngFor="let testimonio of testimonios">
-        <div class="testimonial-header">
-          <img
-            [src]="testimonio.avatar"
-            [alt]="testimonio.nombre"
-            class="testimonial-avatar"
-            loading="lazy"
-            decoding="async"
-          />
-          <div class="testimonial-info">
-            <h3 class="testimonial-name">{{ testimonio.nombre }}</h3>
-            <div class="testimonial-location">
-              <mat-icon class="location-icon">location_on</mat-icon>
-              <span>{{ testimonio.ubicacion }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="testimonial-rating">
-          <mat-icon *ngFor="let star of [1, 2, 3, 4, 5]" class="rating-star">star</mat-icon>
-          <span class="testimonial-date">{{ testimonio.fecha }}</span>
-        </div>
-
-        <p class="testimonial-text">"{{ testimonio.testimonio }}"</p>
-
-        <div class="testimonial-footer">
-          <mat-icon class="google-verified">verified</mat-icon>
-          <span>Verificado en Google</span>
-        </div>
-      </mat-card>
-    </div>
-
-    <div class="testimonials-cta">
-      <a
-        href="https://maps.app.goo.gl/D1Yfe8RtfZnbpKug9"
-        target="_blank"
-        rel="noopener noreferrer"
-        mat-flat-button
-        color="primary"
-      >
-        <mat-icon>rate_review</mat-icon>
-        Ver reseñas en Google
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ===== FAQ SECTION ===== -->
-<section id="faq" class="faq-section reveal" aria-labelledby="faq-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Dudas frecuentes</span>
-      <h2 id="faq-title" class="section-title">Preguntas frecuentes</h2>
-      <p class="section-subtitle">Resolvemos las dudas más comunes sobre nuestros servicios veterinarios</p>
-    </div>
-
-    <div class="faq-container reveal-stagger">
-      <mat-card class="faq-item" *ngFor="let faq of faqs; let i = index" [class.expanded]="faq.expanded">
-        <div class="faq-question" (click)="toggleFaq(i)">
-          <div class="faq-question-content">
-            <mat-icon class="faq-icon">{{ faq.icon }}</mat-icon>
-            <h3>{{ faq.pregunta }}</h3>
-          </div>
-          <mat-icon class="faq-toggle-icon" [class.rotated]="faq.expanded"> expand_more </mat-icon>
-        </div>
-        <div class="faq-answer" [@expandCollapse]="faq.expanded ? 'expanded' : 'collapsed'">
-          <p>{{ faq.respuesta }}</p>
-        </div>
-      </mat-card>
-    </div>
-
-    <div class="faq-footer">
-      <p class="faq-footer-text">¿No encuentras tu respuesta?</p>
-      <a
-        [href]="whatsappFullUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        mat-flat-button
-        color="primary"
-        (click)="trackWhatsApp('faq')"
-      >
-        <mat-icon>chat</mat-icon>
-        Contáctanos por WhatsApp
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ===== EQUIPO SECTION ===== -->
-<section id="nosotros" class="team reveal" aria-labelledby="equipo-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Nuestro equipo</span>
-      <h2 id="equipo-title" class="section-title">Veterinarios certificados en Guadalupe</h2>
-      <p class="section-subtitle">
-        Médicos con más de 10 años de experiencia en medicina general, cirugía y emergencias
-      </p>
-    </div>
-
-    <div class="team-grid reveal-stagger">
-      <mat-card class="doctor-card" *ngFor="let doctor of equipoMedico" itemscope itemtype="https://schema.org/Person">
-        <div class="doctor-image-container">
-          <img
-            [src]="doctor.imagen"
-            [alt]="'Veterinaria ' + doctor.nombre + ' - ' + doctor.especialidad + ' en Guadalupe, N.L.'"
-            class="doctor-image"
-            loading="lazy"
-            decoding="async"
-            itemprop="image"
-          />
-        </div>
-
-        <div class="doctor-info">
-          <h3 class="doctor-name">{{ doctor.nombre }}</h3>
-          <p class="doctor-specialty">{{ doctor.especialidad }}</p>
-          <p class="doctor-description">{{ doctor.descripcion }}</p>
-
-          <div class="doctor-credentials">
-            <div class="credential-item">
-              <mat-icon class="credential-icon">schedule</mat-icon>
-              <span>{{ doctor.experiencia }}</span>
-            </div>
-            <div class="credential-item" *ngFor="let cert of doctor.certificaciones">
-              <mat-icon class="credential-icon">school</mat-icon>
-              <span>{{ cert }}</span>
-            </div>
-          </div>
-        </div>
-      </mat-card>
-    </div>
-  </div>
-</section>
-
-<!-- ===== UBICACIÓN/MAPA SECTION ===== -->
-<section id="ubicacion" class="location-map reveal" aria-labelledby="ubicacion-title">
-  <div class="container">
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Visítanos</span>
-      <h2 id="ubicacion-title" class="section-title">Nuestra ubicación</h2>
-      <p class="section-subtitle">Blvd. Acapulco 611, Arboledas del Oriente — Guadalupe, N.L.</p>
-    </div>
-
-    <div class="location-content reveal-stagger">
-      <div class="location-info-card">
-        <mat-card>
-          <div class="location-details">
-            <div class="location-detail-item">
-              <mat-icon class="detail-icon">place</mat-icon>
-              <div class="detail-content">
-                <h3>Dirección</h3>
-                <p>Blvd. Acapulco 611, Arboledas del Oriente<br />Guadalupe, Nuevo León, 67117 · cerca de Bodega Aurrera</p>
-              </div>
-            </div>
-
-            <mat-divider></mat-divider>
-
-            <div class="location-detail-item">
-              <mat-icon class="detail-icon">schedule</mat-icon>
-              <div class="detail-content">
-                <h3>Horarios de Atención</h3>
-                <div class="horarios-list">
-                  <div class="horario-item" *ngFor="let horario of horarios">
-                    <span class="dia">{{ horario.dia }}</span>
-                    <span class="hora">{{ horario.horario }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <mat-divider></mat-divider>
-
-            <div class="location-detail-item">
-              <mat-icon class="detail-icon">phone</mat-icon>
-              <div class="detail-content">
-                <h3>Contacto</h3>
-                <a href="tel:+528136024090" class="phone-link">81 3602 4090</a>
-                <a href="https://wa.me/528136024090" target="_blank" rel="noopener noreferrer" class="whatsapp-link">
-                  <mat-icon>chat</mat-icon>
-                  WhatsApp
-                </a>
-              </div>
-            </div>
-
-            <mat-divider></mat-divider>
-
-            <div class="location-detail-item">
-              <mat-icon class="detail-icon">directions_car</mat-icon>
-              <div class="detail-content">
-                <h3>Estacionamiento</h3>
-                <p>Estacionamiento gratuito disponible</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="location-actions">
-            <a
-              href="https://maps.app.goo.gl/D1Yfe8RtfZnbpKug9"
-              target="_blank"
-              rel="noopener noreferrer"
-              mat-flat-button
-              color="primary"
-            >
-              <mat-icon>directions</mat-icon>
-              Cómo llegar
-            </a>
-
-            <!-- spec 074: oculto «Agendar cita». WhatsApp sigue siendo contacto. -->
-            <a
-              *ngIf="false"
-              href="https://wa.me/528136024090?text=Hola%2C%20quisiera%20agendar%20una%20cita"
-              target="_blank"
-              rel="noopener noreferrer"
-              mat-stroked-button
-            >
-              <mat-icon>event</mat-icon>
-              Agendar cita
-            </a>
-            <a
-              href="https://wa.me/528136024090?text=Hola%2C%20quisiera%20información%20para%20mi%20mascota"
-              target="_blank"
-              rel="noopener noreferrer"
-              mat-stroked-button
-            >
-              <mat-icon>chat</mat-icon>
-              WhatsApp
-            </a>
-          </div>
-        </mat-card>
-      </div>
-
-      <div class="map-container">
+      <div class="k-mapa">
         <iframe
           src="https://www.google.com/maps?q=25.724003,-100.1982564&amp;z=17&amp;output=embed"
           width="100%"
@@ -538,97 +150,54 @@
           allowfullscreen=""
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
-          title="Ubicación de KatzenVet - Clínica Veterinaria en Guadalupe"
-        >
-        </iframe>
+          title="Ubicación de KATZEN en Blvd. Acapulco 611, Guadalupe"
+        ></iframe>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ===== CONTACTO SECTION ===== -->
-<section id="contacto" class="contact reveal" aria-labelledby="contacto-title">
-  <div class="container">
-    <!-- spec 074: banner de escasez de citas oculto (implicaba agendar en línea). -->
-    <mat-card appearance="filled" class="urgency-inline" *ngIf="false && showUrgencyBanner">
-      <div class="urgency-content">
-        <mat-icon class="urgency-icon">schedule</mat-icon>
-        <div class="urgency-text">
-          <strong>¡Solo quedan {{ citasDisponibles }} citas disponibles hoy!</strong>
-          <span>Agenda antes de que se acaben</span>
-        </div>
-        <button mat-icon-button class="urgency-close" (click)="closeUrgencyBanner()" aria-label="Cerrar aviso">
-          <mat-icon>close</mat-icon>
-        </button>
+  <section id="portal-duenos" class="k-sec k-sec--blanco">
+    <div class="k-wrap k-portal">
+      <div>
+        <span class="k-eyebrow">Soy cliente</span>
+        <h2>La cartilla de tu mascota en tu teléfono</h2>
+        <p class="k-lead">Revisa sus vacunas, su próxima cita y lo que se hizo en cada visita.</p>
       </div>
-    </mat-card>
-
-    <div class="section-header reveal">
-      <span class="section-eyebrow">Habla con la clínica</span>
-      <h2 id="contacto-title" class="section-title">Contáctanos hoy</h2>
-      <p class="section-subtitle">Blvd. Acapulco 611, Guadalupe · WhatsApp 81 3602 4090 · Tel. 81 3675 2633 · Lunes a sábado</p>
+      <button type="button" class="k-btn k-btn--vino k-btn--grande" (click)="openPortalLogin()">Entrar al portal</button>
     </div>
+  </section>
 
-    <!-- Redes de comunicación principales -->
-    <div class="contact-redes-destacadas">
-      <p class="contact-redes-titulo">Respuesta rápida por WhatsApp o Facebook</p>
-      <div class="contact-redes-buttons">
-        <a
-          mat-flat-button
-          color="primary"
-          [href]="whatsappFullUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="trackWhatsApp('contacto')"
-        >
-          <mat-icon>chat</mat-icon>
-          Escribir por WhatsApp
-        </a>
-        <a
-          mat-stroked-button
-          [href]="facebookUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="trackFacebook('contacto')"
-        >
-          <mat-icon>facebook</mat-icon>
-          Visitar Facebook
-        </a>
+  <section id="faq" class="k-sec">
+    <div class="k-wrap k-dos k-dos--faq">
+      <div>
+        <span class="k-eyebrow">Preguntas</span>
+        <h2>Lo que más nos preguntan</h2>
       </div>
-    </div>
-
-    <div class="contact-content reveal-stagger">
-      <div class="contact-info">
-        <h3 class="contact-info-title">Información de Contacto</h3>
-
-        <div class="contact-items">
-          <div class="contact-item" *ngFor="let info of contactInfo">
-            <div class="contact-icon">
-              <mat-icon>{{ info.icon }}</mat-icon>
-            </div>
-
-            <div class="contact-details">
-              <h4 class="contact-item-title">{{ info.title }}</h4>
-              <p class="contact-item-content">{{ info.content }}</p>
-
-              <a *ngIf="info.link" [href]="info.link" class="contact-link" target="_blank">
-                {{ info.linkText }}
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <div class="schedule-info">
-          <h4>Horarios de Atención</h4>
-          <div class="schedule-list">
-            <div class="schedule-item" *ngFor="let horario of horarios">
-              <span class="schedule-day">{{ horario.dia }}</span>
-              <span class="schedule-time">{{ horario.horario }}</span>
-            </div>
+      <div class="k-faq">
+        <div class="k-faq__item" *ngFor="let faq of faqs; let i = index" [class.k-faq__item--abierta]="faq.expanded">
+          <button type="button" class="k-faq__q" (click)="toggleFaq(i)" [attr.aria-expanded]="!!faq.expanded">
+            <span>{{ faq.pregunta }}</span>
+            <span class="k-faq__mas" aria-hidden="true">{{ faq.expanded ? '−' : '+' }}</span>
+          </button>
+          <div class="k-faq__a" [@expandCollapse]="faq.expanded ? 'expanded' : 'collapsed'">
+            <p>{{ faq.respuesta }}</p>
           </div>
         </div>
       </div>
+    </div>
+  </section>
 
+  <section id="contacto" class="k-sec k-sec--blanco">
+    <div class="k-wrap k-dos k-dos--contacto">
+      <div>
+        <span class="k-eyebrow">Contacto</span>
+        <h2>¿Prefieres que te llamemos?</h2>
+        <p class="k-lead">Déjanos tus datos y te respondemos. Lo más rápido es WhatsApp.</p>
+        <div class="k-fila-btns">
+          <a class="k-btn k-btn--vino" [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackWhatsApp('contacto')">Escribir por WhatsApp</a>
+          <a class="k-btn k-btn--linea" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" (click)="trackFacebook('contacto')">Facebook</a>
+        </div>
+      </div>
       <div class="contact-form-container">
         <mat-card class="contact-form-card">
           <h3 class="form-title">Envíanos un Mensaje</h3>
@@ -688,8 +257,37 @@
         </mat-card>
       </div>
     </div>
+  </section>
+
+  <section class="k-sec k-sec--cta">
+    <div class="k-wrap">
+      <div class="k-cta">
+        <div>
+          <h2>¿Tu mascota necesita atención hoy?</h2>
+          <p>Escríbenos y te decimos a qué hora puedes venir.</p>
+        </div>
+        <a class="k-btn k-btn--blanco k-btn--grande" [href]="whatsappFullUrl" target="_blank" rel="noopener noreferrer" (click)="trackWhatsApp('band')">Escribir por WhatsApp</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="k-foot">
+  <div class="k-wrap k-foot__inner">
+    <div class="k-foot__marca">
+      <img src="assets/katzen-logo.jpg" alt="" width="40" height="40" />
+      <span>© {{ currentYear }} KATZEN Servicios Médicos Veterinarios · Guadalupe, N.L.</span>
+    </div>
+    <nav class="k-foot__links" aria-label="Enlaces">
+      <a href="mailto:katzen.mty&#64;gmail.com">katzen.mty&#64;gmail.com</a>
+      <a routerLink="/privacidad">Aviso de privacidad</a>
+      <a routerLink="/admin/login">Acceso del personal</a>
+      <button type="button" (click)="openPortalLogin()">Portal de dueños</button>
+      <a [href]="facebookUrl" target="_blank" rel="noopener noreferrer" (click)="trackFacebook('footer')">Facebook</a>
+      <a href="https://www.instagram.com/katzen_vet" target="_blank" rel="noopener noreferrer">Instagram</a>
+    </nav>
   </div>
-</section>
+</footer>
 
 <!-- FAB WhatsApp (único, sin solapamiento) -->
 <a
@@ -908,146 +506,3 @@
   </mat-card>
 </div>
 
-<!-- ===== CTA CONVERSIÓN ===== -->
-<section class="conversion-band reveal" aria-label="Contactar a la clínica">
-  <div class="container conversion-band-inner">
-    <div class="conversion-band-copy">
-      <h2>¿Tu mascota necesita atención?</h2>
-      <p>Escríbenos por WhatsApp o llama. Hoy no se agenda en línea.</p>
-    </div>
-    <div class="conversion-band-actions">
-      <!-- spec 074: botón «Agendar cita» oculto. -->
-      <button *ngIf="false" mat-flat-button class="conversion-btn-light" (click)="agendarCita('band')">
-        <mat-icon>event_available</mat-icon>
-        Agendar cita
-      </button>
-      <button mat-flat-button class="conversion-btn-light" (click)="agendarCita('band')">
-        <mat-icon>call</mat-icon>
-        Contactar a la clínica
-      </button>
-      <a
-        mat-stroked-button
-        class="conversion-btn-outline"
-        [href]="whatsappFullUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        (click)="trackWhatsApp('band')"
-      >
-        <mat-icon>chat</mat-icon>
-        WhatsApp
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ===== FOOTER ===== -->
-<footer class="footer">
-  <div class="container">
-    <div class="footer-content">
-      <div class="footer-brand">
-        <div class="footer-logo">
-          <img src="assets/katzen-logo.png" alt="KatzenVet" class="footer-logo-img" width="36" height="36" />
-          <span>Katzen</span>
-        </div>
-        <p class="footer-description">
-          Clínica veterinaria comprometida con la excelencia en el cuidado de mascotas desde 2015.
-        </p>
-      </div>
-
-      <div class="footer-links">
-        <div class="footer-section">
-          <h4>Servicios</h4>
-          <ul>
-            <li><a (click)="scrollToSection('servicios')">Consultas Generales</a></li>
-            <li><a (click)="scrollToSection('servicios')">Vacunas</a></li>
-            <li><a (click)="scrollToSection('servicios')">Cirugías</a></li>
-            <li><a (click)="scrollToSection('servicios')">Emergencias</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-section">
-          <h4>Equipo</h4>
-          <ul>
-            <li><a (click)="scrollToSection('nosotros')">Dra. Ana María</a></li>
-            <li><a (click)="scrollToSection('nosotros')">Dra. Carmen Elena</a></li>
-            <li><a (click)="scrollToSection('nosotros')">Dra. Laura Patricia</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-section">
-          <h4>Contacto</h4>
-          <ul>
-            <li><a (click)="scrollToSection('contacto')">Contactar para cita</a></li>
-            <li><a href="tel:+528136024090">+52 81 3602 4090</a></li>
-            <li><a href="https://wa.me/528136024090">WhatsApp</a></li>
-            <li><a href="mailto:katzen.mty&#64;gmail.com">katzen.mty&#64;gmail.com</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <ul>
-            <li><a routerLink="/privacidad">Aviso de Privacidad</a></li>
-            <li><a href="#">Términos y Condiciones</a></li>
-            <li><a href="#">Política de Cookies</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <mat-divider class="footer-divider"></mat-divider>
-
-    <!-- Redes de contacto destacadas -->
-    <div class="footer-contact-cta">
-      <p class="footer-contact-title">Comunícate con nosotros</p>
-      <div class="footer-contact-buttons">
-        <a
-          mat-stroked-button
-          [href]="whatsappFullUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="trackWhatsApp('footer')"
-        >
-          <mat-icon>chat</mat-icon>
-          WhatsApp
-        </a>
-        <a
-          mat-stroked-button
-          [href]="facebookUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          (click)="trackFacebook('footer')"
-        >
-          <mat-icon>facebook</mat-icon>
-          Facebook
-        </a>
-      </div>
-    </div>
-    <mat-divider class="footer-divider"></mat-divider>
-    <div class="footer-bottom">
-      <p>&copy; 2025 KatzenVet. Todos los derechos reservados.</p>
-      <div class="footer-social">
-        <a
-          [href]="facebookUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="social-link"
-          (click)="trackFacebook('footer_social')"
-          aria-label="Facebook"
-        >
-          <mat-icon>facebook</mat-icon>
-        </a>
-        <a
-          [href]="whatsappFullUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="social-link"
-          (click)="trackWhatsApp('footer_social')"
-          aria-label="WhatsApp"
-        >
-          <mat-icon>chat</mat-icon>
-        </a>
-      </div>
-    </div>
-  </div>
-</footer>
