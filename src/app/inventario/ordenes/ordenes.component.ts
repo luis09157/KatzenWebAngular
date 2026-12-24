@@ -16,6 +16,7 @@ import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { columnasCsvOrdenes, mapOrdenACsvRow, nombreArchivoCsvOrdenes } from './orden-compra-csv.util';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-ordenes',
@@ -79,6 +80,7 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private errorMessages: ErrorMessagesService,
@@ -212,11 +214,11 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (result.isConfirmed && orden.id) {
       try {
         await this.inventarioService.cancelarOrdenCompra(orden.id);
-        Swal.fire('Cancelada', 'La orden ha sido cancelada', 'success');
+        this.avisos.listo('Cancelada', 'La orden ha sido cancelada');
         this.cargarDatos();
       } catch (error) {
         console.error('❌ Error al cancelar orden:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cancelar orden'), 'error');
+        void this.avisos.error(error, 'cancelar orden');
       }
     }
   }
@@ -278,7 +280,7 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
   exportarExcel(): void {
     const filas = this.dataSource.filteredData?.length ? this.dataSource.filteredData : this.dataSource.data;
     if (!filas.length) {
-      Swal.fire('Sin datos', 'No hay órdenes para exportar.', 'info');
+      this.avisos.aviso('Sin datos', 'No hay órdenes para exportar.');
       return;
     }
     const rows = filas.map((o) => mapOrdenACsvRow(o, this.getProveedorNombre(o.proveedor_id)));

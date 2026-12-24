@@ -30,6 +30,7 @@ import {
   sinContar,
   sugerencias,
 } from './conteo.util';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 /**
  * Spec 136 — Contar inventario: escanear (o buscar), escribir cuántos hay, Enter, siguiente.
@@ -68,6 +69,7 @@ export class ConteoComponent implements OnInit, AfterViewInit {
   total = 0;
 
   constructor(
+    private avisos: AvisosService,
     private readonly inventario: InventarioService,
     private readonly dialog: MatDialog,
     private readonly cdr: ChangeDetectorRef
@@ -258,9 +260,9 @@ export class ConteoComponent implements OnInit, AfterViewInit {
       this.conteo = conteoNuevo();
       this.borrarBorrador();
       await this.cargarCatalogo();
-      void Swal.fire({ icon: 'success', title: 'Conteo terminado', timer: 1800, showConfirmButton: false });
+      this.avisos.listo('Conteo terminado', 'Las existencias quedaron como las contaste.');
     } catch (e) {
-      void Swal.fire('No se pudo ajustar', e instanceof Error ? e.message : 'Revisa tu conexión e inténtalo de nuevo. Lo contado sigue guardado.', 'error');
+      void this.avisos.error(e, 'aplicar conteo');
     } finally {
       this.aplicando = false;
       this.cdr.markForCheck();

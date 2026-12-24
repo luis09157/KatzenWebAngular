@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-alertas',
@@ -43,6 +44,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
   ];
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private router: Router,
     private dialog: MatDialog,
@@ -225,13 +227,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((ok) => {
         if (ok) {
-          Swal.fire({
-            icon: 'success',
-            title: 'Orden creada',
-            text: 'Puedes verla en Órdenes de compra.',
-            timer: 1800,
-            showConfirmButton: false,
-          });
+          this.avisos.listo('Orden creada', 'Puedes verla en Órdenes de compra.');
         }
       });
   }
@@ -281,16 +277,11 @@ export class AlertasComponent implements OnInit, OnDestroy {
     if (result.isConfirmed) {
       try {
         await this.inventarioService.resolverAlerta(alerta.id);
-        Swal.fire({
-          icon: 'success',
-          title: 'Alerta Resuelta',
-          timer: 1500,
-          showConfirmButton: false,
-        });
+        this.avisos.listo('Alerta Resuelta');
         this.cargarDatos();
       } catch (error) {
         console.error('❌ Error al resolver alerta:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'resolver alerta'), 'error');
+        void this.avisos.error(error, 'resolver alerta');
       }
     }
   }
@@ -299,7 +290,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
     const alertasActivas = this.alertasFiltradas.filter((a) => a.estado === 'pendiente' || a.estado === 'en_proceso');
 
     if (alertasActivas.length === 0) {
-      Swal.fire('Sin Alertas', 'No hay alertas pendientes para resolver', 'info');
+      this.avisos.aviso('Sin Alertas', 'No hay alertas pendientes para resolver');
       return;
     }
 
@@ -329,7 +320,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
         this.cargarDatos();
       } catch (error) {
         console.error('❌ Error al resolver alertas:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'resolver alerta'), 'error');
+        void this.avisos.error(error, 'resolver alerta');
       }
     }
   }
@@ -383,7 +374,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
       this.cargarDatos();
     } catch (error) {
       this.loading = false;
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'generar alertas'), 'error');
+      void this.avisos.error(error, 'generar alertas');
     }
   }
 }

@@ -1,3 +1,4 @@
+import { redondearCantidad } from './inventario-unidades.util';
 /**
  * Lógica pura de stock / mermas (decisión de negocio #12).
  * Probable con mocks locales — sin Firebase.
@@ -47,18 +48,18 @@ export function calcularNuevoStock(
   switch (tipo) {
     case 'entrada':
     case 'devolucion':
-      nuevoStock = cantidadAnterior + cantidad;
+      nuevoStock = redondearCantidad(cantidadAnterior + cantidad);
       break;
     case 'salida':
     case 'merma':
     case 'transferencia':
-      if (cantidadAnterior < cantidad) {
+      if (redondearCantidad(cantidadAnterior) < redondearCantidad(cantidad)) {
         return {
           ok: false,
           error: `Stock insuficiente. Disponible: ${cantidadAnterior}, Solicitado: ${cantidad}`
         };
       }
-      nuevoStock = cantidadAnterior - cantidad;
+      nuevoStock = redondearCantidad(cantidadAnterior - cantidad);
       break;
     case 'ajuste':
       nuevoStock = cantidad;

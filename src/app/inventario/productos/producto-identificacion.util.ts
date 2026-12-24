@@ -34,7 +34,11 @@ export const ETIQUETA_UNIDAD_MEDIDA: Record<UnidadMedida, string> = {
   tableta: 'Tableta',
   capsula: 'Cápsula',
   frasco: 'Frasco',
-  dosis: 'Dosis'
+  dosis: 'Dosis',
+  ampolleta: 'Ampolleta',
+  pieza: 'Pieza',
+  bolsa: 'Bolsa',
+  sobre: 'Sobre',
 };
 
 export interface PresetProductoClinica {

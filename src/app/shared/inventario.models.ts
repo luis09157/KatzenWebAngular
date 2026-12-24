@@ -3,7 +3,9 @@ export type CategoriaProducto =
   'medicamento' | 'vacuna' | 'quirurgico' | 'alimento' | 'peluqueria' | 'diagnostico' | 'accesorio';
 
 export type UnidadMedida =
-  'unidad' | 'ml' | 'gr' | 'kg' | 'litro' | 'caja' | 'paquete' | 'tableta' | 'capsula' | 'frasco' | 'dosis';
+  'unidad' | 'ml' | 'gr' | 'kg' | 'litro' | 'caja' | 'paquete' | 'tableta' | 'capsula' | 'frasco' | 'dosis'
+  /** Spec 139 — aditivas. */
+  | 'ampolleta' | 'pieza' | 'bolsa' | 'sobre';
 
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'merma' | 'devolucion' | 'transferencia';
 
@@ -69,6 +71,14 @@ export interface Producto {
    * `getProductos()` sigue filtrando `activo !== false`; el import pone ambos en sync.
    */
   visiblePos?: boolean;
+  /** Spec 139 — se compra por «frasco» (unidad_compra) que trae N (contenido_por_unidad) de la unidad de uso (unidad_medida). */
+  unidad_compra?: string;
+  contenido_por_unidad?: number;
+  /** Spec 139 — ficha de medicamento (opcional). */
+  principio_activo?: string;
+  concentracion?: string;
+  especies?: string[];
+  via_administracion?: string;
   /** Spec 064: importado desde eleventa. Opcional / aditivo. */
   origenPdv?: 'eleventa';
   /** Código Eleventa (`CODIGO`) — EAN, KTZ, VAC, BACO. No usar como key RTDB. */
@@ -108,6 +118,17 @@ export interface ProductoFormData {
   imagen_url?: string;
   /** Spec 069 — solo UI de alta; se escribe en `stock_actual` (campo existente). */
   stock_inicial?: number;
+  /** Spec 139 — se compra por «frasco» (unidad_compra) que trae N (contenido_por_unidad) de la unidad de uso (unidad_medida). */
+  unidad_compra?: string;
+  contenido_por_unidad?: number;
+  /** Spec 139 — ficha de medicamento (opcional). */
+  principio_activo?: string;
+  concentracion?: string;
+  especies?: string[];
+  via_administracion?: string;
+  /** Spec 139 — caducidad y lote de la existencia inicial (alta). */
+  fecha_caducidad?: string;
+  lote_actual?: string;
 }
 
 // ==================== LOTE ====================
@@ -149,6 +170,11 @@ export interface Movimiento {
   orden_compra_id?: string;
   observaciones: string;
   documento_soporte_url?: string;
+  /** Spec 139 — datos del lote recibido (aditivo). */
+  lote_numero?: string;
+  fecha_caducidad?: string;
+  proveedor_id?: string;
+  numero_factura?: string;
   created_at: string;
 }
 

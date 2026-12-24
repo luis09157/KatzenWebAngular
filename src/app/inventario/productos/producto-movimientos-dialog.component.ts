@@ -2,8 +2,8 @@ import { Component, OnInit, Inject, ViewEncapsulation} from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Movimiento, Producto } from '../../shared/inventario.models';
-import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-producto-movimientos-dialog',
@@ -37,6 +37,7 @@ export class ProductoMovimientosDialogComponent implements OnInit {
   ];
 
   constructor(
+    private avisos: AvisosService,
     @Inject(MAT_DIALOG_DATA) public data: { producto: Producto },
     private dialogRef: MatDialogRef<ProductoMovimientosDialogComponent>,
     private inventarioService: InventarioService,
@@ -61,7 +62,7 @@ export class ProductoMovimientosDialogComponent implements OnInit {
       error: (error) => {
         this.movimientos = [];
         this.loading = false;
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar movimientos producto'), 'error');
+        void this.avisos.error(error, 'cargar movimientos producto');
       }
     });
   }

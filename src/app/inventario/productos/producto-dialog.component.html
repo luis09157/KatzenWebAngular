@@ -36,11 +36,20 @@
               <mat-icon>close</mat-icon>
             </button>
           </div>
+          <!-- Spec 139: cámara directa o galería; la foto se reduce sola antes de subir. -->
+          <input type="file" #camaraInput (change)="onFileSelected($event)" accept="image/*" capture="environment" hidden />
           <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/*" hidden />
-          <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="isUploading || loading">
-            <mat-icon>photo_camera</mat-icon>
-            {{ imagePreview ? 'Cambiar' : 'Agregar foto' }}
-          </button>
+          <div class="producto-foto-btns">
+            <button mat-flat-button type="button" class="k27-principal" (click)="camaraInput.click()" [disabled]="isUploading || loading || preparandoFoto">
+              <mat-icon>photo_camera</mat-icon>
+              {{ imagePreview ? 'Otra foto' : 'Tomar foto' }}
+            </button>
+            <button mat-stroked-button type="button" (click)="fileInput.click()" [disabled]="isUploading || loading || preparandoFoto">
+              <mat-icon>photo_library</mat-icon>
+              Galería
+            </button>
+          </div>
+          <p class="producto-foto-estado" *ngIf="preparandoFoto">Preparando foto…</p>
           <mat-progress-bar *ngIf="isUploading" mode="determinate" [value]="uploadProgress"></mat-progress-bar>
 
           <div class="producto-ident-qr" *ngIf="qrDataUrl">
@@ -95,10 +104,77 @@
               </mat-form-field>
 
               <mat-form-field appearance="outline" *ngIf="!modoEdicion">
-                <mat-label>¿Cuántos hay ahora?</mat-label>
-                <input matInput type="number" formControlName="stock_inicial" min="0" />
-                <mat-hint>Lo que hay en el anaquel hoy</mat-hint>
+                <mat-label>¿Cuántos hay ahora? ({{ nombreUnidadUso }})</mat-label>
+                <input matInput type="number" formControlName="stock_inicial" min="0" [step]="pasoUso" />
+                <mat-hint>{{ ayudaStockInicial }}</mat-hint>
               </mat-form-field>
+            </div>
+
+            <!-- Spec 139: cómo se compra y cómo se usa (frasco de 100 ml que se usa por ml). -->
+            <div class="producto-presentacion">
+              <p class="producto-presentacion__titulo">¿Cómo se compra y cómo se usa?</p>
+              <div class="form-grid form-grid--3">
+                <mat-form-field appearance="outline">
+                  <mat-label>Se compra por</mat-label>
+                  <mat-select formControlName="unidad_compra">
+                    <mat-option value="">Igual que se usa</mat-option>
+                    <mat-option *ngFor="let u of unidadesCompra" [value]="u">{{ etiquetaUnidad[u] }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" *ngIf="productoForm.get('unidad_compra')?.value">
+                  <mat-label>Cada {{ nombreUnidadCompra }} trae</mat-label>
+                  <input matInput type="number" formControlName="contenido_por_unidad" min="0" step="0.1" />
+                  <span matTextSuffix>{{ nombreUnidadUso }}</span>
+                  <mat-error>Pon cuánto trae (mayor a 0)</mat-error>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Se usa y se cobra por</mat-label>
+                  <mat-select formControlName="unidad_medida">
+                    <mat-option *ngFor="let unidad of unidadesMedida" [value]="unidad">
+                      {{ etiquetaUnidad[unidad] }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- Spec 139: ficha de medicamento (solo medicamentos y vacunas). -->
+            <div class="producto-medicamento" *ngIf="esMedicamento">
+              <p class="producto-presentacion__titulo">Datos del medicamento <span>(opcionales)</span></p>
+              <div class="form-grid">
+                <mat-form-field appearance="outline">
+                  <mat-label>Principio activo</mat-label>
+                  <input matInput formControlName="principio_activo" placeholder="Ej: Amoxicilina + ác. clavulánico" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Concentración</mat-label>
+                  <input matInput formControlName="concentracion" placeholder="Ej: 250 mg / 5 ml" />
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Vía</mat-label>
+                  <mat-select formControlName="via_administracion">
+                    <mat-option value="">—</mat-option>
+                    <mat-option *ngFor="let v of viasAdministracion" [value]="v">{{ v }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Especie</mat-label>
+                  <mat-select formControlName="especies" multiple>
+                    <mat-option *ngFor="let e of especiesOpciones" [value]="e">{{ e }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <ng-container *ngIf="!modoEdicion">
+                  <app-datepicker-field
+                    formControlName="fecha_caducidad"
+                    label="Caducidad"
+                    hint="La del producto que tienes hoy"
+                  ></app-datepicker-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Lote</mat-label>
+                    <input matInput formControlName="lote_actual" placeholder="Viene en la caja" />
+                  </mat-form-field>
+                </ng-container>
+              </div>
             </div>
 
             <button type="button" class="producto-mas-datos" (click)="mostrarMasDatos = !mostrarMasDatos">
@@ -160,15 +236,6 @@
             <section class="form-section">
               <h3 class="form-section__title">Control de stock</h3>
               <div class="form-grid form-grid--3">
-                <mat-form-field appearance="outline">
-                  <mat-label>Unidad de Medida</mat-label>
-                  <mat-select formControlName="unidad_medida">
-                    <mat-option *ngFor="let unidad of unidadesMedida" [value]="unidad">
-                      {{ etiquetaUnidad[unidad] }}
-                    </mat-option>
-                  </mat-select>
-                </mat-form-field>
-
                 <mat-form-field appearance="outline">
                   <mat-label>Stock Mínimo</mat-label>
                   <input matInput type="number" formControlName="stock_minimo" min="0" />

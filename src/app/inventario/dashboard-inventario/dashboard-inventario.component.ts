@@ -8,7 +8,6 @@ import { EstadisticasInventario, Alerta, Producto } from '../../shared/inventari
 import { EntradaDialogComponent } from '../movimientos/entrada-dialog.component';
 import { SalidaDialogComponent } from '../movimientos/salida-dialog.component';
 import { AjusteDialogComponent } from '../movimientos/ajuste-dialog.component';
-import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
@@ -19,6 +18,8 @@ import { ProductoDialogComponent } from '../productos/producto-dialog.component'
 import { etiquetaCategoriaProducto } from '../productos/producto-identificacion.util';
 import { cantidadConUnidad, pluralizarCantidadesEnTexto } from '../inventario-textos.util';
 import { ServiciosEnInventarioDialogComponent } from '../servicios-en-inventario/servicios-en-inventario-dialog.component';
+import { AvisosService } from '../../core/avisos/avisos.service';
+import { textoExistencia } from '../inventario-unidades.util';
 
 @Component({
   selector: 'app-dashboard-inventario',
@@ -79,7 +80,8 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
   textoBusqueda = '';
 
   stockTexto(p: Producto): string {
-    return cantidadConUnidad(p.stock_actual, p.unidad_medida);
+    // Spec 139 — «500 ml · 5 frascos» si se compra por presentación.
+    return textoExistencia(p.stock_actual, p);
   }
 
   buscarProducto(): void {
@@ -103,6 +105,7 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
   }
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private router: Router,
     private dialog: MatDialog,
@@ -185,11 +188,7 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
     } catch (error) {
       this.logger.error('Error al cargar datos:', error);
       this.loading = false;
-      Swal.fire({
-        icon: 'error',
-        title: 'Error al cargar',
-        text: this.errorMessages.getUserMessage(error, 'cargar datos'),
-      });
+      void this.avisos.error(error, 'cargar datos');
     }
   }
 
@@ -224,11 +223,7 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
       this.cargarDatos();
     } catch (error) {
       this.logger.error('Error al resolver alerta:', error);
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: this.errorMessages.getUserMessage(error, 'resolver alerta'),
-      });
+      void this.avisos.error(error, 'resolver alerta');
     }
   }
 

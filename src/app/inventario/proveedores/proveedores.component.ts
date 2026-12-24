@@ -14,6 +14,7 @@ import { LoggerService } from '../../core/logger.service';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { Router } from '@angular/router';
 import { ADMIN_DIALOG_CONFIG } from '../../core/config/admin-ui.config';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-proveedores',
@@ -59,6 +60,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
   menuContext: Proveedor | null = null;
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private router: Router,
@@ -163,7 +165,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cargarProveedores();
       } catch (error) {
         this.logger.error(`Error al ${accion} proveedor:`, error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar proveedor'), 'error');
+        void this.avisos.error(error, 'guardar proveedor');
       }
     }
   }
@@ -186,17 +188,11 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
     if (result.isConfirmed && proveedor.id) {
       try {
         await this.inventarioService.eliminarProveedor(proveedor.id);
-        Swal.fire({
-          icon: 'success',
-          title: 'Borrado',
-          text: 'El proveedor ha sido borrado',
-          timer: 2000,
-          showConfirmButton: false
-        });
+        this.avisos.listo('Borrado', 'El proveedor ha sido borrado');
         this.cargarProveedores();
       } catch (error) {
         this.logger.error('Error al eliminar proveedor:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'eliminar proveedor'), 'error');
+        void this.avisos.error(error, 'eliminar proveedor');
       }
     }
   }
@@ -212,7 +208,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
 
   exportarExcel(): void {
     if (!this.proveedores.length) {
-      Swal.fire('Sin datos', 'No hay proveedores para exportar.', 'info');
+      this.avisos.aviso('Sin datos', 'No hay proveedores para exportar.');
       return;
     }
     exportToCsv(`proveedores_${Date.now()}`, this.proveedores, [

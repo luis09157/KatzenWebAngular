@@ -6,6 +6,8 @@ import { Producto } from '../../shared/inventario.models';
 import { Observable, Subject } from 'rxjs';
 import { map, startWith, takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
+import { AvisosService } from '../../core/avisos/avisos.service';
+import { minimoCantidad, nombreUnidad, pasoCantidad, redondearCantidad, textoExistencia } from '../inventario-unidades.util';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
@@ -87,7 +89,8 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     private clientesService: ClientesService,
     private visitasService: VisitasService,
     private authProfileService: AuthProfileService,
-    @Optional() @Inject(MAT_DIALOG_DATA) public data: SalidaDialogData | null
+    @Optional() @Inject(MAT_DIALOG_DATA) public data: SalidaDialogData | null,
+    private avisos: AvisosService
   ) {
     const d = data || {};
     this.contextoHistorial = !!d.historialId;
@@ -97,7 +100,7 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
 
     this.salidaForm = this.fb.group({
       producto_id: ['', Validators.required],
-      cantidad: [d.cantidad && d.cantidad > 0 ? d.cantidad : 1, [Validators.required, Validators.min(1)]],
+      cantidad: [d.cantidad && d.cantidad > 0 ? d.cantidad : 1, [Validators.required, Validators.min(0.001)]],
       motivo: [d.motivoDefault || 'uso_consulta', Validators.required],
       observaciones: [d.observaciones || ''],
       destinoCobro: ['visita' as 'caja' | 'visita'],
@@ -303,15 +306,32 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     this.salidaForm.patchValue({
       producto_id: producto.id,
     });
+    // Spec 139 — ml, g y tabletas aceptan fracciones (2.5 ml, ½ tableta); piezas, enteras.
+    const ctrl = this.salidaForm.get('cantidad');
+    ctrl?.setValidators([Validators.required, Validators.min(minimoCantidad(producto.unidad_medida))]);
+    ctrl?.updateValueAndValidity();
 
     if (producto.stock_actual <= 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Sin Stock',
-        text: `El producto "${producto.nombre}" no tiene stock disponible`,
-        confirmButtonColor: '#f44336',
-      });
+      this.avisos.aviso('Sin existencias', `«${producto.nombre}» no tiene existencias registradas.`);
     }
+  }
+
+  get pasoSalida(): number {
+    return pasoCantidad(this.productoSeleccionado?.unidad_medida);
+  }
+
+  get unidadSalida(): string {
+    return nombreUnidad(this.productoSeleccionado?.unidad_medida);
+  }
+
+  get stockResultanteTexto(): string {
+    if (!this.productoSeleccionado) return '';
+    const n = redondearCantidad(this.productoSeleccionado.stock_actual - (Number(this.salidaForm.get('cantidad')?.value) || 0));
+    return textoExistencia(n, this.productoSeleccionado);
+  }
+
+  get existenciaTexto(): string {
+    return this.productoSeleccionado ? textoExistencia(this.productoSeleccionado.stock_actual, this.productoSeleccionado) : '';
   }
 
   getStockDisponible(): number {
@@ -319,8 +339,8 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
   }
 
   isStockInsuficiente(): boolean {
-    const cantidad = this.salidaForm.get('cantidad')?.value || 0;
-    return cantidad > this.getStockDisponible();
+    const cantidad = redondearCantidad(Number(this.salidaForm.get('cantidad')?.value) || 0);
+    return cantidad > redondearCantidad(this.getStockDisponible());
   }
 
   getColorMotivo(): string {
@@ -363,30 +383,20 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
   async guardar(): Promise<void> {
     if (this.salidaForm.invalid || !this.productoSeleccionado) {
       this.salidaForm.markAllAsTouched();
-      Swal.fire('Formulario incompleto', 'Completa todos los campos requeridos, incluido el motivo', 'warning');
+      this.avisos.revisa(this.productoSeleccionado ? 'Pon la cantidad (mayor a cero) y el motivo.' : 'Elige el producto.');
       return;
     }
 
     if (this.isStockInsuficiente()) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Stock insuficiente',
-        html: `
-          Stock disponible: ${this.getStockDisponible()} ${this.productoSeleccionado.unidad_medida}<br>
-          Cantidad solicitada: ${this.salidaForm.get('cantidad')?.value}
-        `,
-        confirmButtonColor: '#f44336',
-      });
+      this.avisos.revisa(
+        `Solo hay ${this.existenciaTexto} y pediste ${this.salidaForm.get('cantidad')?.value} ${this.unidadSalida}.`,
+        'No alcanza la existencia'
+      );
       return;
     }
 
     if (this.requiereHistorialClinico(this.productoSeleccionado) && !this.data?.historialId) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Historial clínico requerido',
-        text: 'Este producto es controlado o requiere receta. Ábrelo desde un historial (Consumir inventario).',
-        confirmButtonText: 'Entendido',
-      });
+      this.avisos.aviso('Va con consulta', 'Este producto es controlado o con receta: regístralo desde la consulta del paciente.');
       return;
     }
 
@@ -394,7 +404,7 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     if (formData.motivo === 'venta_directa' && formData.destinoCobro === 'visita' && !this.hideRegistrarEnCaja) {
       const clienteId = this.resolverClienteId(formData);
       if (!clienteId) {
-        Swal.fire('Cliente requerido', 'Selecciona el cliente dueño del ticket.', 'warning');
+        this.avisos.revisa('Elige el cliente dueño del ticket.');
         return;
       }
     }
@@ -439,7 +449,7 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
         );
       }
 
-      const nuevoStock = this.productoSeleccionado.stock_actual - formData.cantidad;
+      const nuevoStock = redondearCantidad(this.productoSeleccionado.stock_actual - Number(formData.cantidad));
       const tituloExito = formData.motivo === 'merma' ? 'Merma registrada' : 'Salida registrada';
 
       this.loadingService.hide();
@@ -456,24 +466,17 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
         return;
       }
 
-      Swal.fire({
-        icon: 'success',
-        title: tituloExito,
-        html: `
-          <strong>${this.productoSeleccionado.nombre}</strong><br>
-          Cantidad: ${formData.cantidad} ${this.productoSeleccionado.unidad_medida}<br>
-          Stock restante: ${nuevoStock} ${this.productoSeleccionado.unidad_medida}
-          ${nuevoStock <= this.productoSeleccionado.stock_minimo ? '<br><span style="color:#f44336;">Stock bajo el mínimo</span>' : ''}
-        `,
-        timer: 3000,
-        showConfirmButton: false,
-      });
+      const quedan = textoExistencia(nuevoStock, this.productoSeleccionado);
+      this.avisos.listo(tituloExito, `${this.productoSeleccionado.nombre}: quedan ${quedan}`);
+      if (nuevoStock <= (this.productoSeleccionado.stock_minimo || 0)) {
+        setTimeout(() => this.avisos.aviso('Se está acabando', `${this.productoSeleccionado?.nombre}: quedan ${quedan}. Considera pedir más.`), 3200);
+      }
 
       this.dialogRef.close({ ok: true, movimientoId });
     } catch (error) {
       this.logger.error('Error al registrar salida/merma:', error);
       const contexto = this.esMerma ? 'registrar merma' : 'registrar salida';
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, contexto), 'error');
+      void this.avisos.error(error, contexto);
       this.loadingService.hide();
       this.loading = false;
     }
@@ -552,7 +555,7 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
       });
     } catch (err) {
       this.logger.error('No se pudo agregar venta→visita:', err);
-      await Swal.fire('Error', this.errorMessages.getUserMessage(err, 'agregar venta a visita'), 'error');
+      await void this.avisos.error(err, 'agregar venta a visita');
     } finally {
       this.loadingService.hide();
     }

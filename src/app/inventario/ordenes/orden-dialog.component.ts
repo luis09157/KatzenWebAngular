@@ -6,6 +6,7 @@ import { Proveedor } from '../../shared/inventario.models';
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { ProductoSelection } from '../../shared/admin/producto-picker.models';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 export interface OrdenDialogPrefill {
   productoId?: string;
@@ -26,6 +27,7 @@ export class OrdenDialogComponent implements OnInit {
   proveedores: Proveedor[] = [];
 
   constructor(
+    private avisos: AvisosService,
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<OrdenDialogComponent>,
@@ -61,7 +63,7 @@ export class OrdenDialogComponent implements OnInit {
         this.aplicarPrefillProducto();
       },
       error: (error) => {
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar proveedores orden'), 'error');
+        void this.avisos.error(error, 'cargar proveedores orden');
       }
     });
   }
@@ -167,9 +169,9 @@ export class OrdenDialogComponent implements OnInit {
       this.productosArray.controls.forEach(c => c.markAllAsTouched());
 
       if (this.productosArray.length === 0) {
-        Swal.fire('Productos Requeridos', 'Agrega al menos un producto a la orden', 'warning');
+        this.avisos.revisa('Agrega al menos un producto a la orden', 'Productos Requeridos');
       } else {
-        Swal.fire('Formulario Incompleto', 'Por favor completa todos los campos requeridos', 'warning');
+        this.avisos.revisa('Por favor completa todos los campos requeridos', 'Formulario Incompleto');
       }
       return;
     }
@@ -199,17 +201,11 @@ export class OrdenDialogComponent implements OnInit {
 
       await this.inventarioService.crearOrdenCompra(ordenData);
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Orden Creada',
-        text: 'La orden de compra ha sido registrada',
-        timer: 2000,
-        showConfirmButton: false
-      });
+      this.avisos.listo('Orden Creada', 'La orden de compra ha sido registrada');
 
       this.dialogRef.close(true);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar orden'), 'error');
+      void this.avisos.error(error, 'guardar orden');
     } finally {
       this.loading = false;
     }

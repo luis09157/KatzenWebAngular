@@ -32,6 +32,17 @@ export interface ResultadoFilaImport {
   mensaje: string;
 }
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
+import { ErrorDeDato } from '../core/avisos/avisos.util';
+import { LoteProducto, caducidadMasProxima, consumirFefo, fechaCaducidadIso } from './lotes.util';
+import { redondearCantidad } from './inventario-unidades.util';
+
+/** Spec 139 — datos del lote al registrar «Llegó mercancía» (antes se pedían y se perdían). */
+export interface DatosLoteEntrada {
+  lote_numero?: string;
+  lote_fecha_caducidad?: unknown;
+  proveedor_id?: string;
+  numero_factura?: string;
+}
 
 import { alertaSigueVigente, requiereAlertaReorden, requiereAlertaStockBajo } from './inventario-alertas.util';
 @Injectable({
@@ -42,6 +53,7 @@ export class InventarioService {
   private readonly movimientosPath = 'Katzen/Inventario/Movimientos';
   private readonly proveedoresPath = 'Katzen/Inventario/Proveedores';
   private readonly alertasPath = 'Katzen/Inventario/Alertas';
+  private readonly lotesPath = 'Katzen/Inventario/Lotes';
 
   constructor(
     private db: AngularFireDatabase,
@@ -119,13 +131,11 @@ export class InventarioService {
     try {
       console.log('🔄 Creando producto:', productoData.nombre);
 
-      // Validar código de barras único
-      const productos = await firstValueFrom(this.getProductos());
+      // Código único. Spec 139: consulta por índice en vez de bajar todo el catálogo en cada alta
+      // (con cientos de productos «Guardar y agregar otro» se sentía atorado).
       const codigo = String(productoData.codigo_barras || '').trim();
-      const duplicado = codigo && productos.find((p) => String(p.codigo_barras || '').trim() === codigo);
-
-      if (duplicado) {
-        throw new Error('Ya existe un producto con este código de barras');
+      if (codigo && (await this.existeCodigoActivo(codigo))) {
+        throw new ErrorDeDato('Ya existe un producto con este código de barras');
       }
 
       const id = await this.crearProductoSinRevisar(productoData, 'Inventario inicial (alta de producto)');
@@ -137,6 +147,18 @@ export class InventarioService {
     }
   }
 
+  /** true si un producto activo ya usa ese código (texto o número, como venga de importaciones viejas). */
+  async existeCodigoActivo(codigo: string, exceptoId?: string): Promise<boolean> {
+    const valores: (string | number)[] = [codigo];
+    if (/^\d+$/.test(codigo) && Number.isSafeInteger(Number(codigo))) valores.push(Number(codigo));
+    for (const v of valores) {
+      const snap = await this.db.database.ref(this.productosPath).orderByChild('codigo_barras').equalTo(v).once('value');
+      const filas = Object.entries((snap.val() || {}) as Record<string, { activo?: boolean }>);
+      if (filas.some(([id, p]) => id !== exceptoId && p?.activo !== false)) return true;
+    }
+    return false;
+  }
+
   /**
    * Alta sin volver a leer el catálogo (el llamador ya revisó el código). Spec 133: la existencia
    * inicial entra como movimiento «entrada» (antes se escribía directo en `stock_actual` y el
@@ -144,7 +166,7 @@ export class InventarioService {
    */
   private async crearProductoSinRevisar(productoData: ProductoFormData, motivoInicial: string): Promise<string> {
     if (!(productoData.precio_venta > productoData.precio_compra)) {
-      throw new Error(
+      throw new ErrorDeDato(
         'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
       );
     }
@@ -156,7 +178,7 @@ export class InventarioService {
 
     const timestamp = new Date().toISOString();
     const { stock_inicial, ...productoSinInicial } = productoData;
-    const inicial = Math.max(0, Number(stock_inicial) || 0);
+    const inicial = Math.max(0, redondearCantidad(Number(stock_inicial) || 0));
 
     const id = this.db.createPushId();
     const producto: Producto = omitUndefinedRtdb({
@@ -192,6 +214,17 @@ export class InventarioService {
         created_at: timestamp,
       });
     }
+    // Spec 139 — si al dar de alta ya trae caducidad (o lote), la existencia inicial queda como su primer lote.
+    const cadInicial = fechaCaducidadIso(productoData.fecha_caducidad);
+    if (inicial > 0 && (cadInicial || productoData.lote_actual)) {
+      const loteId = this.db.createPushId();
+      updates[`${this.lotesPath}/${id}/${loteId}`] = this.nuevoLote(id, loteId, inicial, {
+        lote_numero: productoData.lote_actual,
+        lote_fecha_caducidad: cadInicial,
+        proveedor_id: productoData.proveedor_principal_id,
+      }, timestamp);
+    }
+    if (cadInicial) producto.fecha_caducidad = cadInicial;
     await this.db.database.ref().update(updates);
     console.log('✅ Producto creado exitosamente con ID:', id);
     return id;
@@ -343,24 +376,102 @@ export class InventarioService {
     costoUnitario: number,
     motivo: string = 'Entrada por compra',
     ordenCompraId?: string,
-    observaciones?: string
+    observaciones?: string,
+    lote?: DatosLoteEntrada
   ): Promise<void> {
-    console.log('🔄 Registrando entrada de producto...');
     const usuarioId = await this.currentStaff.getStaffId();
-    await this.registrarMovimiento({
+    const qty = redondearCantidad(cantidad);
+    const cad = fechaCaducidadIso(lote?.lote_fecha_caducidad);
+    const numLote = String(lote?.lote_numero || '').trim();
+    const movimientoId = await this.registrarMovimiento(omitUndefinedRtdb({
       tipo: 'entrada',
       producto_id: productoId,
-      cantidad: cantidad,
+      cantidad: qty,
       costo_unitario: costoUnitario,
-      costo_total: cantidad * costoUnitario,
+      costo_total: Math.round(qty * costoUnitario * 100) / 100,
       motivo: motivo,
       ...(ordenCompraId ? { orden_compra_id: ordenCompraId } : {}),
+      ...(numLote ? { lote_numero: numLote } : {}),
+      ...(cad ? { fecha_caducidad: cad } : {}),
+      ...(lote?.proveedor_id ? { proveedor_id: lote.proveedor_id } : {}),
+      ...(lote?.numero_factura ? { numero_factura: String(lote.numero_factura).trim() } : {}),
       observaciones: observaciones || '',
       usuario_responsable_id: usuarioId,
       cantidad_anterior: 0,
       cantidad_nueva: 0,
       created_at: new Date().toISOString(),
-    });
+    }) as Movimiento);
+    // Spec 139 — el lote (con su caducidad) queda guardado y el producto muestra la caducidad más próxima.
+    if (numLote || cad) {
+      await this.guardarLoteDeEntrada(productoId, movimientoId, qty, { ...lote, lote_numero: numLote, lote_fecha_caducidad: cad });
+    }
+  }
+
+  getLotes(productoId: string): Observable<LoteProducto[]> {
+    return this.db
+      .list<LoteProducto>(`${this.lotesPath}/${productoId}`)
+      .valueChanges()
+      .pipe(map((l) => (l || []).filter((x) => x && x.activo !== false)));
+  }
+
+  private nuevoLote(productoId: string, loteId: string, cantidad: number, d: DatosLoteEntrada, fecha: string, movimientoId?: string): LoteProducto {
+    return omitUndefinedRtdb({
+      id: loteId,
+      producto_id: productoId,
+      numero_lote: String(d.lote_numero || '').trim(),
+      fecha_caducidad: fechaCaducidadIso(d.lote_fecha_caducidad),
+      cantidad_inicial: cantidad,
+      cantidad_actual: cantidad,
+      proveedor_id: d.proveedor_id || undefined,
+      numero_factura: d.numero_factura || undefined,
+      movimiento_id: movimientoId,
+      fecha_ingreso: fecha,
+      activo: true,
+    }) as LoteProducto;
+  }
+
+  private async leerLotes(productoId: string): Promise<LoteProducto[]> {
+    const snap = await this.db.database.ref(`${this.lotesPath}/${productoId}`).once('value');
+    return Object.values((snap.val() || {}) as Record<string, LoteProducto>).filter((l) => l && l.activo !== false);
+  }
+
+  /** Lote nuevo + caducidad más próxima del producto en una sola escritura. */
+  private async guardarLoteDeEntrada(productoId: string, movimientoId: string, cantidad: number, d: DatosLoteEntrada): Promise<void> {
+    const loteId = this.db.createPushId();
+    const lote = this.nuevoLote(productoId, loteId, cantidad, d, new Date().toISOString(), movimientoId);
+    const lotes = [...(await this.leerLotes(productoId)), lote];
+    const prox = caducidadMasProxima(lotes);
+    const updates: Record<string, unknown> = { [`${this.lotesPath}/${productoId}/${loteId}`]: lote };
+    if (prox.fecha) {
+      updates[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha;
+      updates[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote;
+    }
+    await this.db.database.ref().update(updates);
+  }
+
+  /**
+   * Spec 139 — al sacar producto se descuenta primero del lote que caduca antes. Si falla, la salida
+   * ya quedó (las existencias del producto mandan); solo se anota el problema.
+   */
+  private async descontarLotes(productoId: string, cantidad: number): Promise<void> {
+    try {
+      const lotes = await this.leerLotes(productoId);
+      if (!lotes.length) return;
+      const { cambios } = consumirFefo(lotes, cantidad);
+      if (!cambios.length) return;
+      const updates: Record<string, unknown> = {};
+      for (const c of cambios) updates[`${this.lotesPath}/${productoId}/${c.id}/cantidad_actual`] = c.cantidad_actual;
+      const despues = lotes.map((l) => {
+        const c = cambios.find((x) => x.id === l.id);
+        return c ? { ...l, cantidad_actual: c.cantidad_actual } : l;
+      });
+      const prox = caducidadMasProxima(despues);
+      updates[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
+      updates[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
+      await this.db.database.ref().update(updates);
+    } catch (error) {
+      console.error('No se pudo descontar el lote (la salida sí quedó):', error);
+    }
   }
 
   async registrarSalida(
@@ -379,11 +490,11 @@ export class InventarioService {
     const snap = await this.db.database.ref(`${this.productosPath}/${productoId}`).once('value');
     const producto = snap.val() as { precio_compra?: number } | null;
     const costoUnitario = Math.max(0, Number(producto?.precio_compra) || 0);
-    const qty = Number(cantidad) || 0;
+    const qty = redondearCantidad(Number(cantidad) || 0);
     const movimiento: Movimiento = {
       tipo: 'salida',
       producto_id: productoId,
-      cantidad: cantidad,
+      cantidad: qty,
       costo_unitario: costoUnitario,
       costo_total: Math.round(costoUnitario * qty * 100) / 100,
       motivo: motivo,
@@ -398,16 +509,18 @@ export class InventarioService {
     if (historialId) movimiento.historial_clinico_id = historialId;
     if (ventaId) movimiento.venta_id = ventaId;
     if (visitaId) movimiento.visitaId = visitaId;
-    return this.registrarMovimiento(movimiento);
+    const id = await this.registrarMovimiento(movimiento);
+    void this.descontarLotes(productoId, qty);
+    return id;
   }
 
   async registrarMerma(productoId: string, cantidad: number, motivo: string, observaciones?: string): Promise<string> {
-    console.log('🔄 Registrando merma de producto...');
     const usuarioId = await this.currentStaff.getStaffId();
-    return this.registrarMovimiento({
+    const qty = redondearCantidad(cantidad);
+    const id = await this.registrarMovimiento({
       tipo: 'merma',
       producto_id: productoId,
-      cantidad: cantidad,
+      cantidad: qty,
       costo_unitario: 0,
       costo_total: 0,
       motivo: motivo,
@@ -417,6 +530,8 @@ export class InventarioService {
       cantidad_nueva: 0,
       created_at: new Date().toISOString(),
     });
+    void this.descontarLotes(productoId, qty);
+    return id;
   }
 
   async registrarAjuste(productoId: string, nuevoStock: number, motivo: string, observaciones?: string): Promise<void> {
@@ -484,7 +599,7 @@ export class InventarioService {
       });
 
       if (stockError) {
-        throw new Error(stockError);
+        throw stockError === 'Producto no encontrado' ? new Error(stockError) : new ErrorDeDato(stockError);
       }
       if (!txResult.committed) {
         throw new Error('No se pudo actualizar el stock del producto');
@@ -504,8 +619,8 @@ export class InventarioService {
           .transaction((actual) => (actual == null ? actual : Number(actual) - delta));
         throw error;
       }
-      console.log('✅ Movimiento registrado en Firebase');
-      await this.verificarYCrearAlertas(movimiento.producto_id);
+      // Spec 139 — revisar alertas no detiene el guardado (antes se esperaba antes de cerrar el diálogo).
+      void this.verificarYCrearAlertas(movimiento.producto_id).catch((e) => console.error('Alertas de inventario:', e));
       console.log('✅ Movimiento completado exitosamente');
       return movimientoId;
     } catch (error) {

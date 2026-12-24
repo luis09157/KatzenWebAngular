@@ -26,7 +26,7 @@ import {
   nombreResponsable,
   stockAntesDespuesTexto,
 } from '../inventario-textos.util';
-import Swal from 'sweetalert2';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-movimientos',
@@ -102,6 +102,7 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MatSort) sort!: MatSort;
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private logger: LoggerService,
@@ -361,7 +362,7 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
   exportarExcel(): void {
     const rows = this.dataSource.data;
     if (!rows.length) {
-      Swal.fire('Sin datos', 'No hay movimientos para exportar.', 'info');
+      this.avisos.aviso('Sin datos', 'No hay movimientos para exportar.');
       return;
     }
     exportToCsv(`movimientos_${Date.now()}`, rows, [

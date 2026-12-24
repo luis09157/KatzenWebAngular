@@ -7,7 +7,10 @@ import { Subject, firstValueFrom, lastValueFrom } from 'rxjs';
 import { debounceTime, finalize, takeUntil } from 'rxjs/operators';
 import { InventarioService } from '../inventario.service';
 import { Producto, ProductoFormData, CategoriaProducto, UnidadMedida, Proveedor } from '../../shared/inventario.models';
-import Swal from 'sweetalert2';
+import { contenidoPorPresentacion, nombreUnidad, pasoCantidad, redondearCantidad } from '../inventario-unidades.util';
+import { comprimirImagen } from '../../shared/imagen/comprimir-imagen.util';
+import { AvisosService } from '../../core/avisos/avisos.service';
+import { fechaCaducidadIso } from '../lotes.util';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
@@ -55,6 +58,8 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
 
   unidadesMedida: UnidadMedida[] = [
     'unidad',
+    'pieza',
+    'ampolleta',
     'tableta',
     'capsula',
     'frasco',
@@ -69,6 +74,37 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
 
   readonly etiquetaCategoria = ETIQUETA_CATEGORIA_PRODUCTO;
   readonly etiquetaUnidad = ETIQUETA_UNIDAD_MEDIDA;
+  /** Spec 139 */
+  readonly unidadesCompra: UnidadMedida[] = ['frasco', 'caja', 'ampolleta', 'bolsa', 'paquete', 'sobre', 'pieza', 'kg', 'litro'];
+  readonly viasAdministracion = ['Oral', 'Subcutánea (SC)', 'Intramuscular (IM)', 'Intravenosa (IV)', 'Tópica', 'Ótica', 'Oftálmica'];
+  readonly especiesOpciones = ['Perro', 'Gato', 'Ave', 'Conejo', 'Hurón', 'Otra'];
+  preparandoFoto = false;
+
+  get esMedicamento(): boolean {
+    const c = this.productoForm?.get('categoria')?.value;
+    return c === 'medicamento' || c === 'vacuna';
+  }
+
+  get nombreUnidadUso(): string {
+    return nombreUnidad(this.productoForm?.get('unidad_medida')?.value);
+  }
+
+  get nombreUnidadCompra(): string {
+    return nombreUnidad(this.productoForm?.get('unidad_compra')?.value, 1);
+  }
+
+  get pasoUso(): number {
+    return pasoCantidad(this.productoForm?.get('unidad_medida')?.value);
+  }
+
+  /** «= 5 frascos» bajo «¿Cuántos hay ahora?» cuando se compra por presentación. */
+  get ayudaStockInicial(): string {
+    const raw = this.productoForm?.getRawValue?.() || {};
+    const c = contenidoPorPresentacion(raw);
+    const n = Number(raw.stock_inicial) || 0;
+    if (c > 1 && n > 0) return `= ${redondearCantidad(n / c)} ${nombreUnidad(raw.unidad_compra, n / c)}`;
+    return 'Lo que hay en el anaquel hoy';
+  }
 
   proveedores: Proveedor[] = [];
   margenCalculado = 0;
@@ -96,7 +132,8 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     private logger: LoggerService,
     private router: Router,
     private storage: AngularFireStorage,
-    private loadingService: LoadingService
+    private loadingService: LoadingService,
+    private avisos: AvisosService
   ) {
     this.modoEdicion = data.modoEdicion;
     const cat = (data.producto?.categoria || 'medicamento') as CategoriaProducto;
@@ -151,6 +188,15 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
       proveedor_principal_id: [data.producto?.proveedor_principal_id || ''],
       requiere_receta: [data.producto?.requiere_receta || false],
       controlado: [data.producto?.controlado || false],
+      // Spec 139 — presentación, contenido y ficha de medicamento (opcionales).
+      unidad_compra: [data.producto?.unidad_compra || ''],
+      contenido_por_unidad: [data.producto?.contenido_por_unidad ?? null, [Validators.min(0)]],
+      principio_activo: [data.producto?.principio_activo || '', [Validators.maxLength(120)]],
+      concentracion: [data.producto?.concentracion || '', [Validators.maxLength(60)]],
+      via_administracion: [data.producto?.via_administracion || ''],
+      especies: [data.producto?.especies || []],
+      fecha_caducidad: [''],
+      lote_actual: ['', [Validators.maxLength(60)]],
     });
 
     if (data.producto?.imagen_url) {
@@ -244,7 +290,7 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     const codigo = String(this.productoForm.get('codigo_barras')?.value || '').trim();
     const nombre = String(this.productoForm.get('nombre')?.value || '').trim() || 'Producto';
     if (codigo.length < 3) {
-      Swal.fire('Código incompleto', 'El código debe tener al menos 3 caracteres para imprimir el QR.', 'info');
+      this.avisos.revisa('El código debe tener al menos 3 caracteres para imprimir el QR.');
       return;
     }
     const qr = this.qrDataUrl || (await generarQrDataUrl(codigo));
@@ -257,27 +303,29 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     });
   }
 
-  onFileSelected(event: Event): void {
+  async onFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      Swal.fire('Error', 'Solo se permiten archivos de imagen', 'error');
-      input.value = '';
+    if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) {
+      this.avisos.revisa('Ese archivo no es una foto. Elige una imagen (JPG o PNG).');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      Swal.fire('Error', 'La imagen no puede ser mayor a 5 MB', 'error');
-      input.value = '';
-      return;
+    // Spec 139: se reduce aquí (fotos de celular de 4–12 MB quedan en unos cientos de KB).
+    this.preparandoFoto = true;
+    try {
+      const reducida = await comprimirImagen(file);
+      if (reducida.size > 8 * 1024 * 1024) {
+        this.avisos.revisa('La foto es demasiado grande y no se pudo reducir. Prueba con otra.');
+        return;
+      }
+      this.selectedFile = new File([reducida], 'producto.jpg', { type: reducida.type || 'image/jpeg' });
+      this.imagenEliminada = false;
+      this.imagePreview = URL.createObjectURL(this.selectedFile);
+    } finally {
+      this.preparandoFoto = false;
     }
-    this.selectedFile = file;
-    this.imagenEliminada = false;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      this.imagePreview = String(e.target?.result || '');
-    };
-    reader.readAsDataURL(file);
   }
 
   removeImage(): void {
@@ -388,7 +436,7 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
       this.productoForm.patchValue({ proveedor_principal_id: proveedorId });
       this.cargarProveedores();
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar proveedor'), 'error');
+      void this.avisos.error(error, 'guardar proveedor');
     }
   }
 
@@ -434,13 +482,13 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     this.productoForm.get('precio_venta')?.markAsTouched();
 
     if (this.productoForm.get('precio_venta')?.hasError('costoMayorOIgualVenta')) {
-      Swal.fire('Error', MENSAJE_COSTO_MAYOR_O_IGUAL_VENTA, 'error');
+      this.avisos.revisa(MENSAJE_COSTO_MAYOR_O_IGUAL_VENTA);
       return;
     }
 
     if (this.productoForm.invalid) {
       this.productoForm.markAllAsTouched();
-      Swal.fire('Formulario Inválido', 'Por favor completa todos los campos requeridos', 'warning');
+      this.avisos.revisa('Faltan datos marcados en rojo (nombre, categoría y precio).');
       return;
     }
 
@@ -478,16 +526,27 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         requiere_receta: raw.requiere_receta,
         controlado: raw.controlado,
         // Spec 127: al editar no viaja (RTDB rechaza `undefined` y no se tocan existencias).
-        ...(this.modoEdicion ? {} : { stock_inicial: Number(raw.stock_inicial) || 0 }),
+        ...(this.modoEdicion ? {} : { stock_inicial: redondearCantidad(Number(raw.stock_inicial) || 0) }),
+        ...this.datosMedicamento(raw),
+        ...(this.modoEdicion
+          ? {}
+          : {
+              fecha_caducidad: fechaCaducidadIso(raw.fecha_caducidad) || undefined,
+              lote_actual: String(raw.lote_actual || '').trim() || undefined,
+            }),
       };
+      if (formData.unidad_compra && !(Number(formData.contenido_por_unidad) > 0)) {
+        this.avisos.revisa(`Pon cuánto trae cada ${nombreUnidad(formData.unidad_compra, 1)}.`);
+        return;
+      }
 
       if (formData.stock_maximo <= formData.stock_minimo) {
-        Swal.fire('Error', 'El stock máximo debe ser mayor al stock mínimo', 'error');
+        this.avisos.revisa('El stock máximo debe ser mayor al mínimo (en «Más datos»).');
         return;
       }
 
       if (!(formData.precio_venta > formData.precio_compra)) {
-        Swal.fire('Error', MENSAJE_COSTO_MAYOR_O_IGUAL_VENTA, 'error');
+        this.avisos.revisa(MENSAJE_COSTO_MAYOR_O_IGUAL_VENTA);
         return;
       }
 
@@ -523,20 +582,37 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
       }
 
       this.dialogRef.close(true);
-      Swal.fire({
-        icon: 'success',
-        title: 'Éxito',
-        text: this.modoEdicion ? 'Producto actualizado correctamente' : 'Producto creado correctamente',
-        timer: 2000,
-        showConfirmButton: false,
-      });
+      this.avisos.listo(this.modoEdicion ? 'Producto actualizado' : 'Producto guardado', formData.nombre);
     } catch (error) {
-      console.error('❌ Error al guardar producto:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar producto'), 'error');
+      this.logger.error('Error al guardar producto', error);
+      void this.avisos.error(error, 'guardar producto', () => this.guardar(agregarOtro));
     } finally {
       this.loading = false;
       this.loadingService.hide();
     }
+  }
+
+  /**
+   * Spec 139 — presentación y ficha de medicamento. Solo viajan los datos con valor, o los que el
+   * producto ya tenía (para poder borrarlos al editar); así no se ensucia el catálogo con vacíos.
+   */
+  private datosMedicamento(raw: Record<string, any>): Partial<ProductoFormData> {
+    const antes = (this.data.producto || {}) as Record<string, unknown>;
+    const valores: Record<string, unknown> = {
+      unidad_compra: raw['unidad_compra'] || '',
+      contenido_por_unidad: raw['unidad_compra'] ? Number(raw['contenido_por_unidad']) || 0 : 0,
+      principio_activo: String(raw['principio_activo'] || '').trim(),
+      concentracion: String(raw['concentracion'] || '').trim(),
+      via_administracion: raw['via_administracion'] || '',
+      especies: Array.isArray(raw['especies']) ? raw['especies'] : [],
+    };
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(valores)) {
+      const vacio = v === '' || v === 0 || (Array.isArray(v) && !v.length);
+      const habia = antes[k] !== undefined && antes[k] !== null && antes[k] !== '';
+      if (!vacio || habia) out[k] = v;
+    }
+    return out as Partial<ProductoFormData>;
   }
 
   private async persistirImagen(productoId: string): Promise<void> {
@@ -546,11 +622,7 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         await this.inventarioService.actualizarProducto(productoId, { imagen_url: url });
       } catch (error) {
         this.logger.error('Producto guardado, pero la foto no se subió', error);
-        Swal.fire(
-          'Producto guardado',
-          'El catálogo se actualizó, pero la foto no se pudo subir. Puedes editar el producto e intentarlo de nuevo.',
-          'warning'
-        );
+        this.avisos.aviso('Producto guardado sin foto', 'La foto no se pudo subir. Edita el producto para intentarlo de nuevo.');
       }
       return;
     }

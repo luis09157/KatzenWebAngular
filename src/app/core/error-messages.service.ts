@@ -146,7 +146,7 @@ export class ErrorMessagesService {
       if (serverMsg) return serverMsg;
       if (functionsMsg) return functionsMsg;
 
-      const bareCode = err.code.replace(/^functions\//, '');
+      const bareCode = String(err.code).replace(/^functions\//, '');
       const firebaseMsg =
         ErrorMessagesService.FIREBASE_MESSAGES[err.code] || ErrorMessagesService.FIREBASE_MESSAGES[bareCode];
       if (firebaseMsg) return firebaseMsg;

@@ -9,6 +9,7 @@ import { ADMIN_DIALOG_CONFIG } from '../../core/config/admin-ui.config';
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-recibir-orden-dialog',
@@ -28,6 +29,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
   }
 
   constructor(
+    private avisos: AvisosService,
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
@@ -70,7 +72,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
         });
       },
       error: (error) => {
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar productos orden'), 'error');
+        void this.avisos.error(error, 'cargar productos orden');
       }
     });
   }
@@ -116,7 +118,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
     );
 
     if (productosARecibir.length === 0) {
-      Swal.fire('Sin Productos', 'Debes recibir al menos un producto', 'warning');
+      this.avisos.revisa('Debes recibir al menos un producto', 'Sin Productos');
       return;
     }
 
@@ -155,7 +157,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
 
       this.dialogRef.close(true);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'recibir orden'), 'error');
+      void this.avisos.error(error, 'recibir orden');
       this.loadingService.hide();
       this.loading = false;
     }

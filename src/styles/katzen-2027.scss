@@ -380,3 +380,80 @@
 .cdk-overlay-container .mat-mdc-option .mdc-list-item__primary-text {
   font-family: var(--k27-font) !important;
 }
+
+/* ── Avisos 2027 (spec 139): cada tipo con su color e icono ── */
+.aviso27-panel.mat-mdc-snack-bar-container {
+  --mdc-snackbar-container-color: transparent;
+  --mat-snack-bar-container-color: transparent;
+  --mdc-snackbar-supporting-text-color: inherit;
+  padding: 0 !important;
+  box-shadow: none !important;
+  max-width: min(560px, calc(100vw - 24px)) !important;
+}
+.aviso27-panel .mdc-snackbar__surface {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.aviso27-panel .mdc-snackbar__label {
+  padding: 0 !important;
+}
+.aviso27 {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 16px;
+  border: 1px solid;
+  font-family: var(--k27-font);
+  box-shadow: 0 14px 34px rgba(19, 32, 34, 0.18);
+}
+.aviso27__ico {
+  flex: none;
+  margin-top: 1px;
+}
+.aviso27__txt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.aviso27__txt strong {
+  font-size: 15px;
+}
+.aviso27__accion {
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  cursor: pointer;
+}
+.aviso27__cerrar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.aviso27__cerrar mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+.aviso27--listo { background: #ecfdf3; border-color: #a7e3bf; color: #14532d; }
+.aviso27--aviso { background: #fff8eb; border-color: #f6d59a; color: #7c4a03; }
+.aviso27--revisa { background: #eef4ff; border-color: #bfd3fb; color: #1e3a8a; }
+.aviso27--conexion { background: #f1f5f5; border-color: #cfdcdc; color: #243334; }
+.aviso27--sistema { background: #fef2f2; border-color: #f7b9b9; color: #7f1d1d; }

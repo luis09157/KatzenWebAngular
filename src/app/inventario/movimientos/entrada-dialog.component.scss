@@ -154,3 +154,34 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Spec 139 — capturar en frascos o en ml */
+.entrada-captura {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #3d4a4b;
+}
+.entrada-captura button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d9e2e2;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.entrada-captura button.is-on {
+  background: #132022;
+  border-color: #132022;
+  color: #fff;
+}
+.entrada-recomendado {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6d28d9;
+}

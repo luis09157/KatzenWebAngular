@@ -10,6 +10,7 @@ import {
   DestinoServicioInventario,
 } from '../servicios-en-inventario.util';
 import { TIPO_SERVICIO_CLINICA_LABELS } from '../../servicios-clinica/servicios-clinica.models';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 /** Lista para revisar y mover servicios guardados como producto (spec 100). */
 @Component({
@@ -26,6 +27,7 @@ export class ServiciosEnInventarioDialogComponent implements OnInit {
   readonly destinos: DestinoServicioInventario[] = ['catalogo_nuevo', 'catalogo_existente', 'peluqueria', 'pension'];
 
   constructor(
+    private avisos: AvisosService,
     private servicio: ServiciosEnInventarioService,
     private dialogRef: MatDialogRef<ServiciosEnInventarioDialogComponent>,
     private loadingService: LoadingService,
@@ -37,7 +39,7 @@ export class ServiciosEnInventarioDialogComponent implements OnInit {
       this.candidatos = await this.servicio.detectar();
       this.candidatos.filter((c) => c.sugeridoMover).forEach((c) => this.seleccion.add(c.productoId));
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'revisar inventario'), 'error');
+      void this.avisos.error(error, 'revisar inventario');
     } finally {
       this.loading = false;
     }
@@ -100,7 +102,7 @@ export class ServiciosEnInventarioDialogComponent implements OnInit {
       });
       this.dialogRef.close(r);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'mover servicios'), 'error');
+      void this.avisos.error(error, 'mover servicios');
     } finally {
       this.loadingService.hide();
     }

@@ -25,6 +25,8 @@ import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { desglosarPrecioIvaIncluido } from '../../core/utils/precio-margen.util';
+import { AvisosService } from '../../core/avisos/avisos.service';
+import { textoExistencia } from '../inventario-unidades.util';
 
 @Component({
   selector: 'app-productos',
@@ -146,6 +148,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   constructor(
+    private avisos: AvisosService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private route: ActivatedRoute,
@@ -202,7 +205,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       },
       error: (error) => {
         this.logger.error('Error al cargar productos:', error);
-        Swal.fire('Error', 'No se pudieron cargar los productos', 'error');
+        void this.avisos.error(error, 'cargar productos', () => this.cargarProductos());
         this.loading = false;
       }
     });
@@ -220,7 +223,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       .afterClosed()
       .subscribe((guardo) => {
         if (guardo) {
-          Swal.fire({ icon: 'success', title: 'Inventario actualizado', text: 'Los cambios ya se ven en el catálogo.', timer: 2200, showConfirmButton: false });
+          this.avisos.listo('Inventario actualizado', 'Los cambios ya se ven en el catálogo.');
         }
       });
   }
@@ -325,17 +328,11 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     if (result.isConfirmed && producto.id) {
       try {
         await this.inventarioService.eliminarProducto(producto.id);
-        Swal.fire({
-          icon: 'success',
-          title: 'Borrado',
-          text: 'El producto ha sido borrado',
-          timer: 2000,
-          showConfirmButton: false
-        });
+        this.avisos.listo('Borrado', 'El producto ha sido borrado');
         this.cargarProductos();
       } catch (error) {
         this.logger.error('Error al eliminar producto:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'eliminar producto'), 'error');
+        void this.avisos.error(error, 'eliminar producto');
       }
     }
   }
@@ -349,7 +346,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
 
   exportarExcel(): void {
     if (!this.productos.length) {
-      Swal.fire('Sin datos', 'No hay productos para exportar.', 'info');
+      this.avisos.aviso('Sin datos', 'No hay productos para exportar.');
       return;
     }
     exportToCsv(`productos_${Date.now()}`, this.productos, [
@@ -373,7 +370,8 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** «0 unidades», «3 cajas». */
   stockTexto(p: Producto): string {
-    return cantidadConUnidad(p.stock_actual, p.unidad_medida);
+    // Spec 139 — «500 ml · 5 frascos» si se compra por presentación.
+    return textoExistencia(p.stock_actual, p);
   }
 
   etiquetaCategoria(categoria: string): string {
@@ -383,7 +381,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   async imprimirQr(producto: Producto): Promise<void> {
     const codigo = String(producto.codigo_barras || '').trim();
     if (codigo.length < 3) {
-      Swal.fire('Sin código', 'Este producto no tiene un código válido para el QR.', 'info');
+      this.avisos.aviso('Sin código', 'Este producto no tiene un código válido para el QR.');
       return;
     }
     try {
@@ -396,7 +394,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       });
     } catch (error) {
       this.logger.error('No se pudo generar el QR', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'generar QR'), 'error');
+      void this.avisos.error(error, 'generar QR');
     }
   }
 }

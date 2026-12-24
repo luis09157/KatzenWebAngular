@@ -11,6 +11,7 @@ import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import { AuthProfileService } from '../../core/services/auth-profile.service';
 import { staffRoleIsVeterinarioOperativo } from '../../core/config/staff-role.config';
 import { ProductoSelection } from '../../shared/admin/producto-picker.models';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-ajuste-dialog',
@@ -36,6 +37,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
   ];
 
   constructor(
+    private avisos: AvisosService,
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<AjusteDialogComponent>,
@@ -121,17 +123,13 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
 
   async guardar(): Promise<void> {
     if (!this.puedeAjustar) {
-      Swal.fire(
-        'Sin autorización',
-        'Solo un supervisor (administrador o veterinario) puede registrar ajustes',
-        'error'
-      );
+      this.avisos.revisa('Solo un supervisor (administrador o veterinario) puede registrar ajustes', 'Sin autorización');
       return;
     }
 
     if (this.ajusteForm.invalid || !this.productoSeleccionado) {
       this.ajusteForm.markAllAsTouched();
-      Swal.fire('Formulario incompleto', 'Completa todos los campos requeridos, incluido el motivo', 'warning');
+      this.avisos.revisa('Completa todos los campos requeridos, incluido el motivo', 'Formulario incompleto');
       return;
     }
 
@@ -199,7 +197,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
       this.dialogRef.close(true);
     } catch (error) {
       this.logger.error('Error al registrar ajuste:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar ajuste'), 'error');
+      void this.avisos.error(error, 'registrar ajuste');
     } finally {
       this.loadingService.hide();
       this.loading = false;

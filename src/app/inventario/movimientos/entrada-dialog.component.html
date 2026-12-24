@@ -27,7 +27,7 @@
               class="value"
               [class.stock-bajo]="productoSeleccionado.stock_actual <= productoSeleccionado.stock_minimo"
             >
-              {{ productoSeleccionado.stock_actual }} {{ productoSeleccionado.unidad_medida }}
+              {{ existenciaTexto }}
             </span>
           </div>
           <div class="info-row">
@@ -40,17 +40,28 @@
       <section class="form-section">
         <h3 class="form-section__title">Cantidad y costo</h3>
         <div class="form-grid">
+          <div class="full-span entrada-captura" *ngIf="tienePresentacion">
+            <span>Capturar en:</span>
+            <button type="button" [class.is-on]="enPresentacion" (click)="cambiarCaptura(true)">
+              {{ nombreCompraPlural }}
+            </button>
+            <button type="button" [class.is-on]="!enPresentacion" (click)="cambiarCaptura(false)">
+              {{ nombreUsoPlural }}
+            </button>
+          </div>
+
           <mat-form-field appearance="outline">
-            <mat-label>Cantidad</mat-label>
-            <input matInput type="number" formControlName="cantidad" min="1" step="1" />
-            <span matTextSuffix *ngIf="productoSeleccionado"> &nbsp;{{ productoSeleccionado.unidad_medida }} </span>
+            <mat-label>¿Cuántos {{ nombreCaptura }} llegaron?</mat-label>
+            <input matInput type="number" formControlName="cantidad" min="0" [step]="pasoCaptura" />
+            <span matTextSuffix *ngIf="productoSeleccionado"> &nbsp;{{ nombreCaptura }} </span>
+            <mat-hint *ngIf="conversionTexto">{{ conversionTexto }}</mat-hint>
             <mat-error *ngIf="hasError('cantidad', 'required') || hasError('cantidad', 'min')">
-              Ingresa una cantidad válida
+              Pon una cantidad mayor a cero
             </mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-            <mat-label>Costo unitario</mat-label>
+            <mat-label>Costo por {{ enPresentacion ? (productoSeleccionado?.unidad_compra || 'unidad') : (productoSeleccionado?.unidad_medida || 'unidad') }}</mat-label>
             <input matInput type="number" formControlName="costo_unitario" min="0" step="0.01" />
             <span matTextPrefix>$ &nbsp;</span>
             <mat-error *ngIf="hasError('costo_unitario', 'required') || hasError('costo_unitario', 'min')">
@@ -68,7 +79,7 @@
       </section>
 
       <section class="form-section">
-        <h3 class="form-section__title">Información del lote (opcional)</h3>
+        <h3 class="form-section__title">Lote y caducidad <span class="entrada-recomendado">recomendado en medicamentos</span></h3>
         <div class="form-grid">
           <mat-form-field appearance="outline">
             <mat-label>Número de lote</mat-label>

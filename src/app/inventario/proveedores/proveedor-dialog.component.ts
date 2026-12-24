@@ -5,6 +5,7 @@ import { InventarioService } from '../inventario.service';
 import { Proveedor, ProveedorFormData } from '../../shared/inventario.models';
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
+import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
   selector: 'app-proveedor-dialog',
@@ -32,6 +33,7 @@ export class ProveedorDialogComponent implements OnInit {
   ];
 
   constructor(
+    private avisos: AvisosService,
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<ProveedorDialogComponent>,
@@ -248,7 +250,7 @@ export class ProveedorDialogComponent implements OnInit {
       }
     } catch (error) {
       console.error('❌ Error al guardar proveedor:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar proveedor'), 'error');
+      void this.avisos.error(error, 'guardar proveedor');
     } finally {
       this.loading = false;
     }

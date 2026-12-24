@@ -101,13 +101,15 @@ describe('ConteoComponent (spec 136)', () => {
   });
 
   it('si no es supervisor, no ajusta nada y lo contado se conserva', async () => {
-    const swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+    spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+    const avisos = spyOn((c as any).avisos, 'error').and.resolveTo();
     const inv = (c as any).inventario;
     spyOn(inv, 'importarFilas').and.rejectWith(new Error('Solo un supervisor (administrador o veterinario) puede registrar ajustes de inventario'));
     escanear('7501', 8);
     await c.aplicar();
     expect(c.conteo.renglones.length).toBe(1);
-    expect(swal.calls.mostRecent().args[0]).toBe('No se pudo ajustar');
+    // Spec 139 — sale como aviso (dato/permiso), no como ventana de «Error».
+    expect(avisos).toHaveBeenCalledWith(jasmine.any(Error), 'aplicar conteo');
   });
 
   it('recupera el borrador al volver a entrar', async () => {

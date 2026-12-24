@@ -108,3 +108,70 @@
   width: 20px;
   height: 20px;
 }
+
+/* Spec 139 — foto con dos botones; presentación y ficha de medicamento */
+.producto-foto-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.producto-foto-btns button {
+  flex: 1 1 120px;
+  min-height: 44px;
+}
+.producto-foto-estado {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #5d6b6c;
+}
+.producto-presentacion,
+.producto-medicamento {
+  margin-top: 8px;
+  padding: 14px 14px 4px;
+  border-radius: 16px;
+  background: #f6f8f8;
+}
+.producto-medicamento {
+  background: #f7f2ff;
+}
+.producto-presentacion__titulo {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #132022;
+}
+.producto-presentacion__titulo span {
+  font-weight: 400;
+  color: #5d6b6c;
+}
+.producto-foto-btns {
+  flex-direction: column;
+}
+.producto-foto-btns button {
+  flex: none;
+  width: 100%;
+}
+@media (max-width: 700px) {
+  /* En celular la foto va primero: es lo que hace la doctora con el producto en la mano. */
+  .producto-form .admin-dialog-layout {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .producto-form .admin-dialog-aside {
+    order: -1;
+  }
+  .producto-foto-btns {
+    flex-direction: row;
+  }
+  .producto-foto-btns button {
+    flex: 1 1 0;
+  }
+  .producto-ident-qr {
+    display: none !important;
+  }
+}
+.producto-foto-btns button {
+  white-space: nowrap;
+  padding: 0 10px;
+}
