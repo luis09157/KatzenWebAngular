@@ -53,6 +53,12 @@ await t(
   'aparta ticket del día (spec 124)',
   assertSucceeds(set(ref(staff, 'Katzen/Caja/TicketDelDia/2026-11-17/c1'), 'v1'))
 );
+await t('registra un error (spec 134)', assertSucceeds(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
+await t('NO cambia un error ya guardado (spec 134)', assertFails(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e1'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
+await t('NO guarda un error sin mensaje (spec 134)', assertFails(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23/e2'), { tipo: 'x' })));
+await t('suma uso del día (spec 134)', assertSucceeds(update(ref(staff, 'Katzen/Diagnostico/Uso/2026-12-23'), { 'pantallas/admin_inicio': 3 })));
+await t('lee diagnóstico (spec 134)', assertSucceeds(get(ref(staff, 'Katzen/Diagnostico'))));
+await t('borra un día viejo de errores (spec 134)', assertSucceeds(set(ref(staff, 'Katzen/Diagnostico/Errores/2026-12-23'), null)));
 
 console.log('Cliente del portal');
 await t('NO lee todos los clientes', assertFails(get(ref(client, 'Katzen/Cliente'))));
@@ -63,6 +69,7 @@ await t(
   assertSucceeds(get(query(ref(client, 'Katzen/Mascota'), orderByChild('idCliente'), equalTo('c1'))))
 );
 await t('NO escribe mascotas', assertFails(update(ref(client, 'Katzen/Mascota/m1'), { nombre: 'X' })));
+await t('NO lee diagnóstico (spec 134)', assertFails(get(ref(client, 'Katzen/Diagnostico'))));
 await t(
   'NO toca contadores de caja (spec 124)',
   assertFails(set(ref(client, 'Katzen/Caja/FoliosTicket/20261117'), 99))
@@ -78,6 +85,8 @@ for (const [quien, db] of [
   await t('NO escribe clientes', assertFails(update(ref(db, 'Katzen/Cliente/c2'), { nota: 'x' })));
   await t('NO lee caja', assertFails(get(ref(db, 'Katzen/Caja'))));
   await t('NO lee mascotas', assertFails(get(ref(db, 'Katzen/Mascota'))));
+  await t('NO lee diagnóstico (spec 134)', assertFails(get(ref(db, 'Katzen/Diagnostico'))));
+  await t('NO escribe errores (spec 134)', assertFails(set(ref(db, 'Katzen/Diagnostico/Errores/2026-12-23/z'), { tipo: 'no_controlado', mensaje: 'x', firma: 'e1', fecha: '2026-12-23T00:00:00Z' })));
 }
 
 console.log('Inicio de sesión (antes de tener rol)');

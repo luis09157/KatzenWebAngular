@@ -273,6 +273,23 @@
           }
         }
       },
+      "Diagnostico": {
+        ".read": "auth != null && auth.token.role == 'staff'",
+        "Errores": {
+          "$dia": {
+            ".write": "auth != null && auth.token.role == 'staff' && newData.exists() == false",
+            "$id": {
+              ".write": "auth != null && auth.token.role == 'staff' && !data.exists()",
+              ".validate": "newData.hasChildren(['tipo', 'mensaje', 'firma', 'fecha']) && newData.child('mensaje').isString() && newData.child('mensaje').val().length <= 500"
+            }
+          }
+        },
+        "Uso": {
+          "$dia": {
+            ".write": "auth != null && auth.token.role == 'staff'"
+          }
+        }
+      },
       "Gasolina": {
         ".read": "auth != null && auth.token.role == 'staff'",
         ".write": "auth != null && auth.token.role == 'staff'"

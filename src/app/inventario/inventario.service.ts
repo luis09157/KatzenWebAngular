@@ -21,6 +21,7 @@ import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
 import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 import type { EntradaPendiente } from '../visitas/ticket-atomico.util';
 import { sugerirIvaPorCategoria } from '../core/utils/precio-margen.util';
+import { contarAccion } from '../core/diagnostico/diagnostico.service';
 import type { FilaPlan } from './importar/importar-inventario.util';
 
 /** Spec 133 — cómo terminó cada fila de una importación. */
@@ -127,7 +128,9 @@ export class InventarioService {
         throw new Error('Ya existe un producto con este código de barras');
       }
 
-      return await this.crearProductoSinRevisar(productoData, 'Inventario inicial (alta de producto)');
+      const id = await this.crearProductoSinRevisar(productoData, 'Inventario inicial (alta de producto)');
+      contarAccion('Alta de producto');
+      return id;
     } catch (error) {
       console.error('❌ Error al crear producto:', error);
       throw error;
@@ -274,6 +277,8 @@ export class InventarioService {
       hechas++;
       onProgreso?.(hechas, aplicar.length);
     }
+    const ok = resultados.filter((r) => r.ok).length;
+    if (ok) contarAccion('Productos importados', ok);
     return resultados;
   }
 

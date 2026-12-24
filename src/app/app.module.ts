@@ -1,4 +1,5 @@
-import { NgModule, APP_INITIALIZER } from '@angular/core';
+import { NgModule, APP_INITIALIZER, ErrorHandler } from '@angular/core';
+import { ErrorGlobalHandler } from './core/diagnostico/error-global.handler';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -47,6 +48,9 @@ import { PaginatorEs } from './core/paginator-es';
       useFactory: () => () => connectRtdbEmulatorIfEnabled()
     },
     provideAnimationsAsync(),
+    // Spec 134 — errores y uso del panel (Configuración → Diagnóstico).
+    { provide: ErrorHandler, useClass: ErrorGlobalHandler },
+
     // Paginador en español en todas las tablas (Etapa A, 2026-10-27).
     { provide: MatPaginatorIntl, useClass: PaginatorEs },
   ],

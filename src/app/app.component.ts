@@ -7,6 +7,7 @@ import { PwaInstallService } from './core/services/pwa-install.service';
 import { PwaManifestService } from './core/services/pwa-manifest.service';
 import { refreshFirebaseMessagingSw } from './core/utils/firebase-messaging-sw-register';
 import { RTDB_READ_TIMEOUT_MS } from './core/utils/rtdb-read-timeout.util';
+import { DiagnosticoService } from './core/diagnostico/diagnostico.service';
 
 @Component({
   selector: 'app-root',
@@ -24,9 +25,12 @@ export class AppComponent implements OnInit, OnDestroy {
     public globalLoading: LoadingService,
     private router: Router,
     private pwaManifest: PwaManifestService,
-    private pwaInstall: PwaInstallService
+    private pwaInstall: PwaInstallService,
+    diagnostico: DiagnosticoService
   ) {
     void refreshFirebaseMessagingSw();
+    // Spec 134 — errores y uso del panel (Configuración → Diagnóstico).
+    diagnostico.iniciar();
   }
 
   ngOnInit(): void {

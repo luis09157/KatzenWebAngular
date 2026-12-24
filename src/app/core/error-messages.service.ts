@@ -122,7 +122,15 @@ export class ErrorMessagesService {
       'No se pudo guardar la configuración de la clínica. Revisa tu conexión e inténtalo de nuevo.',
   };
 
+  /** Spec 134 — Diagnóstico se engancha aquí para registrar los errores que ve la persona. */
+  static alMostrarError: ((error: unknown, context?: string) => void) | null = null;
+
   getUserMessage(error: unknown, context?: string): string {
+    try {
+      ErrorMessagesService.alMostrarError?.(error, context);
+    } catch {
+      /* registrar nunca debe impedir mostrar el mensaje */
+    }
     if (error == null) {
       return this.getGenericMessage(context);
     }

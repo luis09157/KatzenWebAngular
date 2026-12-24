@@ -9,9 +9,11 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SharedModule } from '../shared/shared.module';
 import { ConfiguracionRoutingModule } from './configuracion-routing.module';
 import { ConfiguracionComponent } from './configuracion.component';
+import { DiagnosticoComponent } from './diagnostico/diagnostico.component';
+import { RouterModule } from '@angular/router';
 
 @NgModule({
-  declarations: [ConfiguracionComponent],
+  declarations: [ConfiguracionComponent, DiagnosticoComponent],
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -22,6 +24,7 @@ import { ConfiguracionComponent } from './configuracion.component';
     MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    RouterModule,
   ],
 })
 export class ConfiguracionModule {}

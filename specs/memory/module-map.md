@@ -145,3 +145,4 @@ Core / Shared ──► sin UI de negocio propia
 6. Modularización de código = **incremental**; sheets UI POS cerrados en **081**–**082**.
 
 | Inventario: importar / contar | `inventario/importar/` (`tabla-archivo.util`, `importar-inventario.util`, `importar-inventario-dialog`) | Spec **133** — productos por Excel/CSV con vista previa; existencia contada = `ajuste`, alta = `entrada` «Inventario inicial». No es importador clínico. |
+| Diagnóstico: errores y uso | `core/diagnostico/` (`diagnostico.util`, `DiagnosticoService`, `contarAccion`, `ErrorGlobalHandler`); pantalla `configuracion/diagnostico/` | Spec **134** — `Katzen/Diagnostico` (Errores por día, Uso con contadores). Nunca lanza; sin datos de clientes. |

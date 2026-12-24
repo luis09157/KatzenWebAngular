@@ -1,3 +1,4 @@
+import { contarAccion } from '../core/diagnostico/diagnostico.service';
 import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
@@ -466,6 +467,7 @@ export class VisitasService {
       console.error('Cobro registrado; falta terminar de guardarlo:', e);
       this.programarTerminar(visitaId);
     }
+    contarAccion('Cobro registrado');
     return { movIds: cobrada.cajaMovimientoIds || [], pagado: cobrada.pagado };
   }
 
@@ -556,6 +558,7 @@ export class VisitasService {
       console.error('Devolución registrada; falta terminar de guardarla:', e);
       this.programarTerminar(visitaId);
     }
+    contarAccion('Devolución');
     if (noEncontrados.length) {
       throw new Error(
         `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${this.nombresDeProductos(sel, noEncontrados)}. Ajústalo a mano en Inventario.`

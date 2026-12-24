@@ -1,0 +1,163 @@
+<div class="admin-page diag">
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="teal"
+      icon="monitor_heart"
+      title="Diagnóstico del sistema"
+      subtitle="Qué está fallando, qué pantallas se usan y cuáles nadie abre. No guarda datos de clientes."
+    >
+      <div bannerActions class="diag-periodo" role="group" aria-label="Periodo">
+        <button mat-stroked-button type="button" [class.diag-periodo--activo]="periodo === 1" (click)="cambiarPeriodo(1)">Hoy</button>
+        <button mat-stroked-button type="button" [class.diag-periodo--activo]="periodo === 7" (click)="cambiarPeriodo(7)">7 días</button>
+        <button mat-stroked-button type="button" [class.diag-periodo--activo]="periodo === 30" (click)="cambiarPeriodo(30)">30 días</button>
+      </div>
+    </app-admin-page-banner>
+
+    <div class="diag-cargando" *ngIf="cargando"><mat-spinner diameter="40"></mat-spinner><span>Leyendo diagnóstico…</span></div>
+    <p class="diag-error" role="alert" *ngIf="error && !cargando"><mat-icon>error_outline</mat-icon>{{ error }}</p>
+
+    <ng-container *ngIf="!cargando && !error">
+      <div class="diag-kpis">
+        <div class="diag-kpi" [class.diag-kpi--mal]="totalFallas > 0">
+          <mat-icon>bug_report</mat-icon>
+          <span class="diag-kpi__n">{{ totalFallas }}</span>
+          <span class="diag-kpi__t">Fallas del sistema</span>
+          <span class="diag-kpi__s">{{ fallas.length }} {{ fallas.length === 1 ? 'distinta' : 'distintas' }}</span>
+        </div>
+        <div class="diag-kpi">
+          <mat-icon>feedback</mat-icon>
+          <span class="diag-kpi__n">{{ totalAvisos }}</span>
+          <span class="diag-kpi__t">Avisos de error vistos</span>
+          <span class="diag-kpi__s">{{ avisos.length }} {{ avisos.length === 1 ? 'distinto' : 'distintos' }}</span>
+        </div>
+        <div class="diag-kpi">
+          <mat-icon>group</mat-icon>
+          <span class="diag-kpi__n">{{ personas }}</span>
+          <span class="diag-kpi__t">Personas usando el sistema</span>
+        </div>
+        <div class="diag-kpi">
+          <mat-icon>visibility</mat-icon>
+          <span class="diag-kpi__n">{{ visitas }}</span>
+          <span class="diag-kpi__t">Pantallas abiertas</span>
+        </div>
+      </div>
+
+      <!-- Fallas -->
+      <app-admin-data-panel accent="teal" title="Lo que está fallando" description="Errores que se escaparon del sistema. Toca uno para ver qué estaba haciendo la persona." [showLegend]="false">
+<div class="diag-cuerpo">
+        <div class="diag-vacio" *ngIf="!fallas.length">
+          <mat-icon>verified</mat-icon>
+          <span>Sin fallas en este periodo.</span>
+        </div>
+        <ul class="diag-lista" *ngIf="fallas.length">
+          <ng-container *ngTemplateOutlet="listaGrupos; context: { $implicit: fallas }"></ng-container>
+        </ul>
+      </div>
+</app-admin-data-panel>
+
+      <app-admin-data-panel accent="teal" title="Avisos de error que vio el personal" description="Mensajes como «No se pudo guardar». Si uno se repite mucho, algo estorba." [showLegend]="false">
+<div class="diag-cuerpo">
+        <div class="diag-vacio" *ngIf="!avisos.length">
+          <mat-icon>thumb_up</mat-icon>
+          <span>Nadie vio avisos de error.</span>
+        </div>
+        <ul class="diag-lista" *ngIf="avisos.length">
+          <ng-container *ngTemplateOutlet="listaGrupos; context: { $implicit: avisos }"></ng-container>
+        </ul>
+      </div>
+</app-admin-data-panel>
+
+      <!-- Uso -->
+      <div class="diag-dos">
+        <app-admin-data-panel accent="teal" title="Pantallas más usadas" [showLegend]="false">
+<div class="diag-cuerpo">
+          <p class="diag-vacio" *ngIf="!pantallas.length">Aún no hay uso registrado.</p>
+          <ol class="diag-barras">
+            <li *ngFor="let p of pantallas.slice(0, 15)">
+              <span class="diag-barras__nombre">{{ p.nombre }}</span>
+              <span class="diag-barras__barra"><span [style.width.%]="(p.total / maxPantalla) * 100"></span></span>
+              <span class="diag-barras__n">{{ p.total }}</span>
+            </li>
+          </ol>
+        </div>
+</app-admin-data-panel>
+
+        <app-admin-data-panel accent="teal" title="Botones más usados" [showLegend]="false">
+<div class="diag-cuerpo">
+          <p class="diag-vacio" *ngIf="!botones.length">Aún no hay uso registrado.</p>
+          <ol class="diag-botones">
+            <li *ngFor="let b of botones">
+              <span><strong>{{ b.boton }}</strong><small>{{ b.pantalla }}</small></span>
+              <span class="diag-barras__n">{{ b.total }}</span>
+            </li>
+          </ol>
+        </div>
+</app-admin-data-panel>
+      </div>
+
+      <div class="diag-dos">
+        <app-admin-data-panel accent="teal" title="Movimientos del negocio" description="Se cuentan desde que se activó el diagnóstico. Las ventas y ganancias están en Hoy." [showLegend]="false">
+<div class="diag-cuerpo">
+          <p class="diag-vacio" *ngIf="!negocio.length">Todavía no hay cobros, devoluciones ni altas registradas.</p>
+          <ul class="diag-negocio">
+            <li *ngFor="let n of negocio"><span>{{ n.nombre }}</span><strong>{{ n.total }}</strong></li>
+          </ul>
+          <a mat-stroked-button routerLink="/admin/inicio" class="diag-link"><mat-icon>insights</mat-icon>Ver ventas y ganancias</a>
+        </div>
+</app-admin-data-panel>
+
+        <app-admin-data-panel accent="teal" title="Pantallas que nadie abrió" description="Candidatas a esconder del menú si siguen sin uso." [showLegend]="false">
+<div class="diag-cuerpo">
+          <p class="diag-vacio" *ngIf="!sinUso.length">Todas las pantallas del menú se usaron.</p>
+          <div class="diag-chips">
+            <span class="diag-chip" *ngFor="let s of sinUso">{{ s }}</span>
+          </div>
+        </div>
+</app-admin-data-panel>
+      </div>
+
+      <div class="diag-pie">
+        <button mat-button type="button" (click)="borrarViejos()"><mat-icon>delete_sweep</mat-icon>Borrar errores de más de 30 días</button>
+        <button mat-button type="button" (click)="cargar()"><mat-icon>refresh</mat-icon>Actualizar</button>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<ng-template #listaGrupos let-lista>
+  <li class="diag-grupo" *ngFor="let g of lista; trackBy: trackGrupo" [class.diag-grupo--abierto]="abierto === g.firma">
+    <button type="button" class="diag-grupo__cab" (click)="alternar(g.firma)" [attr.aria-expanded]="abierto === g.firma">
+      <span class="diag-grupo__veces" [attr.aria-label]="g.veces + ' veces'">{{ g.veces }}×</span>
+      <span class="diag-grupo__texto">
+        <strong>{{ g.mensaje }}</strong>
+        <small>
+          <span class="diag-tipo" [ngClass]="'diag-tipo--' + g.tipo">{{ etiquetaTipo(g.tipo) }}</span>
+          {{ g.usuarios }} {{ g.usuarios === 1 ? 'persona' : 'personas' }} · última {{ cuando(g.ultima) }}
+        </small>
+      </span>
+      <mat-icon class="diag-grupo__flecha">expand_more</mat-icon>
+    </button>
+    <div class="diag-grupo__det" *ngIf="abierto === g.firma">
+      <dl>
+        <dt>Pantallas</dt>
+        <dd>{{ nombresPantallas(g.pantallas) }}</dd>
+        <dt>Quién</dt>
+        <dd>{{ g.ejemplo.usuario }} · {{ g.ejemplo.navegador }}</dd>
+        <dt>Versión</dt>
+        <dd>{{ g.ejemplo.version }}</dd>
+        <dt>Desde</dt>
+        <dd>{{ cuando(g.primera) }}</dd>
+      </dl>
+      <div *ngIf="g.ejemplo.pasos?.length">
+        <h4>Lo último que hizo</h4>
+        <ol class="diag-pasos">
+          <li *ngFor="let p of g.ejemplo.pasos">{{ p }}</li>
+        </ol>
+      </div>
+      <details *ngIf="g.ejemplo.pila">
+        <summary>Detalle técnico</summary>
+        <pre>{{ g.ejemplo.pila }}</pre>
+      </details>
+    </div>
+  </li>
+</ng-template>
