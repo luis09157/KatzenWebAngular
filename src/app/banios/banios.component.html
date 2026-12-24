@@ -19,6 +19,48 @@
     </app-admin-page-banner>
 
 
+    <!-- Spec 138 — tablero del día: cada tarjeta con su siguiente paso. -->
+    <section class="tablero27" *ngIf="!loading && tableroTieneBanios" aria-label="Peluquería de hoy">
+      <header class="tablero27__head">
+        <h2>Hoy en peluquería</h2>
+        <button mat-button type="button" (click)="tableroVisible = !tableroVisible">
+          {{ tableroVisible ? 'Ocultar tablero' : 'Ver tablero' }}
+        </button>
+      </header>
+      <div class="tablero27__cols" *ngIf="tableroVisible">
+        <div class="tablero27__col" *ngFor="let col of tablero; trackBy: trackTablero">
+          <div class="tablero27__col-head">
+            <span class="tablero27__dot" [style.background]="col.color"></span>
+            <strong>{{ col.titulo }}</strong>
+            <span class="tablero27__count">{{ col.filas.length }}</span>
+          </div>
+          <article
+            class="tablero27__card"
+            *ngFor="let b of col.filas; trackBy: trackFilaTablero"
+            (click)="verBanio(b)"
+          >
+            <div class="tablero27__card-top">
+              <strong>{{ b.paciente }}</strong>
+              <span>{{ b.hora_banio }}</span>
+            </div>
+            <span class="tablero27__serv">{{ b.tipo_servicio_texto }}</span>
+            <span class="tablero27__cli" *ngIf="b.cliente !== 'N/P' || (b.peluquero && b.peluquero !== 'N/P')">{{ b.cliente !== 'N/P' ? b.cliente : '' }}<ng-container *ngIf="b.peluquero && b.peluquero !== 'N/P'"> · {{ b.peluquero }}</ng-container></span>
+            <button
+              *ngIf="accionPrincipalBanio(b).tipo !== 'ver'"
+              mat-stroked-button
+              type="button"
+              class="tablero27__accion"
+              (click)="ejecutarAccionPrincipalBanio(b, $event)"
+            >
+              <mat-icon>{{ accionPrincipalBanio(b).icon }}</mat-icon>
+              {{ accionPrincipalBanio(b).label }}
+            </button>
+          </article>
+          <p class="tablero27__vacio" *ngIf="!col.filas.length">—</p>
+        </div>
+      </div>
+    </section>
+
     <app-admin-data-panel
       accent="teal"
       title="Listado de baños"

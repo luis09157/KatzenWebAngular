@@ -299,3 +299,66 @@
 .admin-dialog-panel .admin-dialog-subtitle {
   color: var(--k27-muted);
 }
+
+/* ── Listados 2027 (spec 138): estados suaves, secciones por día limpias, tablas legibles. ── */
+.admin-shell .admin-content .estado-badge {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.admin-shell .admin-content .estado-badge--success,
+.admin-shell .admin-content .estado-badge--vivo { background: #e6f6ec; color: #15803d; }
+.admin-shell .admin-content .estado-badge--pending { background: #fff3e0; color: #b45309; }
+.admin-shell .admin-content .estado-badge--info { background: #e7eeff; color: #1d4ed8; }
+.admin-shell .admin-content .estado-badge--danger { background: #fef2f2; color: #b91c1c; }
+.admin-shell .admin-content .estado-badge--neutral,
+.admin-shell .admin-content .estado-badge--fallecido { background: #f1f5f5; color: #3d4a4b; }
+
+.admin-shell .admin-content .listado-seccion,
+.admin-shell .admin-content .listado-seccion--hoy,
+.admin-shell .admin-content .listado-seccion--manana {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.admin-shell .admin-content .listado-seccion__header,
+.admin-shell .admin-content .listado-seccion--hoy .listado-seccion__header,
+.admin-shell .admin-content .listado-seccion--manana .listado-seccion__header {
+  margin: 0 4px 8px;
+  padding: 0;
+  border-bottom: 0;
+}
+.admin-shell .admin-content .listado-seccion__icon {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  border-radius: 10px;
+}
+.admin-shell .admin-content .listado-seccion__title,
+.admin-shell .admin-content .listado-seccion--hoy .listado-seccion__title,
+.admin-shell .admin-content .listado-seccion--manana .listado-seccion__title {
+  font-size: 16px;
+  color: var(--k27-ink);
+}
+
+.admin-shell .admin-content th.mat-mdc-header-cell,
+.admin-shell .admin-content .mat-mdc-header-cell {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--k27-muted) !important;
+}
+.admin-shell .admin-content .mat-mdc-cell strong,
+.admin-shell .admin-content .cell-title,
+.admin-shell .admin-content .paciente-nombre {
+  color: var(--k27-ink);
+}
+.admin-shell .admin-content input::placeholder,
+.admin-shell .admin-content .mat-mdc-input-element,
+.admin-shell .admin-content .mat-mdc-select {
+  font-family: var(--k27-font) !important;
+}

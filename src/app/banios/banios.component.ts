@@ -31,6 +31,8 @@ import {
   textoLeyendaCobroBanio,
 } from './banio-tipos-servicio.util';
 import { BanioListadoFila, banioFechaIso, banioListadoCoincideBusqueda } from './banio-listado-filtro.util';
+import { ColumnaTableroVista, tableroPeluqueria } from './banio-tablero.util';
+import { diaLocal } from '../core/diagnostico/diagnostico.util';
 import { ClasificadorAgenda, FiltroAgenda } from '../core/utils/agenda-filtros.util';
 import { AgendaListadoState } from '../shared/admin/agenda-listado.state';
 
@@ -220,6 +222,26 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     }
   }
 
+  /** Spec 138 — tablero de hoy (por llegar → bañando → listo → entregado). */
+  tablero: ColumnaTableroVista<BanioListadoFila>[] = [];
+  tableroVisible = true;
+
+  get tableroTieneBanios(): boolean {
+    return this.tablero.some((c) => c.filas.length > 0);
+  }
+
+  trackTablero(_: number, c: { id: string }): string {
+    return c.id;
+  }
+
+  trackFilaTablero(_: number, f: { id?: string }): string {
+    return String(f?.id || _);
+  }
+
+  private actualizarTablero(): void {
+    this.tablero = tableroPeluqueria(this.todasFilas, diaLocal());
+  }
+
   /** Filas visibles para CSV (lo que se ve con el filtro o la búsqueda actual). */
   get filasVisiblesCsv(): BanioListadoFila[] {
     return this.agenda.visibles;
@@ -326,6 +348,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
             });
             this.baniosActivos = baniosActivos as Banio[];
             this.todasFilas = nuevosDatos;
+            this.actualizarTablero();
             this.actualizarTablaSegura();
             this.calcularEstadisticas();
             this.loading = false;

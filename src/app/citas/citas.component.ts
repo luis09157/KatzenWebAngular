@@ -1,3 +1,6 @@
+import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
+import { ColumnaAgendaDia, agendaDelDia, horaDeCita } from './agenda-dia.util';
+import { diaLocal } from '../core/diagnostico/diagnostico.util';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject } from 'rxjs';
@@ -137,6 +140,18 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     private router: Router
   ) {}
 
+  /** Spec 138 — agenda de hoy por veterinario. */
+  agendaHoy: ColumnaAgendaDia<any>[] = [];
+  readonly horaDeCita = horaDeCita;
+
+  trackColAgenda(_: number, c: { veterinario: string }): string {
+    return c.veterinario;
+  }
+
+  trackCitaAgenda(_: number, c: { id?: string }): string {
+    return String(c?.id || _);
+  }
+
   /** Tarjeta de celular (spec 096): «Atender» si se puede; si no, «Ver detalle». */
   citaSePuedeAtenderAhora(cita: any): boolean {
     const estado = String(cita?.estado || '').toLowerCase();
@@ -233,6 +248,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
                           const fechaB = new Date(b.fecha || b.fecha_hora || 0);
                           return fechaA.getTime() - fechaB.getTime();
                         });
+                      this.agendaHoy = agendaDelDia(this.todasFilas, diaLocal());
                       this.aplicarVistaListado();
                       this.tablaInicializada = true;
                       this.loading = false;
@@ -315,6 +331,9 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   getFechaParte(cita: any): string {
+    // Spec 138 — «2026-12-24» es fecha local: con new Date() se mostraba el día anterior en Monterrey.
+    const local = formatearFechaLocalEs(cita?.fecha || cita?.fecha_hora);
+    if (local) return local;
     if (cita?.fecha) {
       try {
         const fecha = new Date(cita.fecha);

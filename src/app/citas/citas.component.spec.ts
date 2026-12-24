@@ -29,4 +29,9 @@ describe('CitasComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('muestra la fecha de la cita sin correrla un día (spec 138)', () => {
+    expect(component.getFechaParte({ fecha: '2026-12-24' })).toBe('24/12/2026');
+    expect(component.getFechaParte({ fecha_hora: '2026-12-24T09:00' })).toBe('24/12/2026');
+  });
 });

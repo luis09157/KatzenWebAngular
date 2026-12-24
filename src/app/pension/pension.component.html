@@ -20,6 +20,50 @@
         </div>
       </app-admin-page-banner>
 
+      <!-- Spec 138 — lugares: quién está hoy y quién llega. -->
+      <section class="lugares27" *ngIf="hospedadas.length || porLlegar.length" aria-label="Lugares de pensión">
+        <header class="lugares27__head">
+          <h2>Hospedados ahora <span>{{ hospedadas.length }}</span></h2>
+        </header>
+        <div class="lugares27__grid">
+          <article
+            class="lugares27__card"
+            *ngFor="let r of hospedadas; trackBy: trackEstancia"
+            (click)="editar(r)"
+          >
+            <div class="lugares27__top">
+              <span class="lugares27__ini" aria-hidden="true">{{ (r.paciente || '?').charAt(0) }}</span>
+              <div class="lugares27__txt">
+                <strong>{{ r.paciente }}</strong>
+                <span>{{ r.cliente }}</span>
+              </div>
+            </div>
+            <span class="lugares27__sale">Sale {{ fechaCorta(r.fecha_salida_prevista) }} · {{ diasEstancia(r) }} noches</span>
+            <button mat-stroked-button type="button" (click)="ejecutarAccionPension(r, $event)">
+              <mat-icon>{{ accionPrincipalPension(r).icon }}</mat-icon>
+              {{ accionPrincipalPension(r).label }}
+            </button>
+          </article>
+          <article
+            class="lugares27__card lugares27__card--llega"
+            *ngFor="let r of porLlegar; trackBy: trackEstancia"
+            (click)="editar(r)"
+          >
+            <div class="lugares27__top">
+              <span class="lugares27__ini lugares27__ini--llega" aria-hidden="true">{{ (r.paciente || '?').charAt(0) }}</span>
+              <div class="lugares27__txt">
+                <strong>{{ r.paciente }}</strong>
+                <span>Llega {{ fechaCorta(r.fecha_ingreso) }}</span>
+              </div>
+            </div>
+            <button mat-stroked-button type="button" (click)="ejecutarAccionPension(r, $event)">
+              <mat-icon>{{ accionPrincipalPension(r).icon }}</mat-icon>
+              {{ accionPrincipalPension(r).label }}
+            </button>
+          </article>
+        </div>
+      </section>
+
       <app-admin-data-panel
         accent="teal"
         title="Estancias"

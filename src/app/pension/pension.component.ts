@@ -247,6 +247,24 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** Spec 138 — lugares de hoy: quién está hospedado y quién llega (reservas). */
+  get hospedadas(): PensionEstancia[] {
+    return this.todasFilas
+      .filter((r) => r.estado === 'activa')
+      .sort((a, b) => String(a.fecha_salida_prevista || '').localeCompare(String(b.fecha_salida_prevista || '')));
+  }
+
+  get porLlegar(): PensionEstancia[] {
+    return this.todasFilas
+      .filter((r) => r.estado === 'reservada')
+      .sort((a, b) => String(a.fecha_ingreso || '').localeCompare(String(b.fecha_ingreso || '')))
+      .slice(0, 4);
+  }
+
+  trackEstancia(_: number, r: PensionEstancia): string {
+    return String((r as { id?: string }).id || _);
+  }
+
   /** Fecha legible en tarjetas (dd/mm/aaaa) sin voltear día/mes. */
   fechaCorta(valor: unknown): string {
     return formatearFechaLocalEs(valor) || String(valor || '');

@@ -15,6 +15,29 @@
     </app-admin-page-banner>
 
 
+    <!-- Spec 138 — agenda de hoy, una columna por veterinario. -->
+    <section class="agenda27" *ngIf="!loading && agendaHoy.length" aria-label="Agenda de hoy">
+      <h2 class="agenda27__titulo">Hoy</h2>
+      <div class="agenda27__cols">
+        <div class="agenda27__col" *ngFor="let col of agendaHoy; trackBy: trackColAgenda">
+          <div class="agenda27__col-head">{{ col.veterinario }} <span>{{ col.filas.length }}</span></div>
+          <article
+            *ngFor="let c of col.filas; trackBy: trackCitaAgenda"
+            class="agenda27__cita"
+            [class.agenda27__cita--hecha]="(c.estado || '').toLowerCase() === 'completada'"
+            (click)="accionPrincipalCita(c, $event)"
+          >
+            <span class="agenda27__hora">{{ horaDeCita(c) || '—' }}</span>
+            <div class="agenda27__txt">
+              <strong>{{ c.paciente }}<ng-container *ngIf="c.cliente && c.cliente !== 'N/P'"> · {{ c.cliente }}</ng-container></strong>
+              <span>{{ c.motivo || 'Consulta' }}</span>
+              <span class="estado-badge" [ngClass]="(c.estado || 'pendiente') | adminEstadoClass">{{ c.estado || 'pendiente' }}</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <app-admin-data-panel
       accent="purple"
       title="Listado de citas"

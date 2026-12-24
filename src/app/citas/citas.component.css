@@ -93,3 +93,76 @@
     height: 44px;
   }
 }
+
+/* Spec 138 — agenda de hoy por veterinario */
+.agenda27 {
+  margin: 0 0 16px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e4eaea;
+  border-radius: 18px;
+}
+.agenda27__titulo {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #132022;
+}
+.agenda27__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.agenda27__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.agenda27__col-head {
+  padding: 0 4px 6px;
+  border-bottom: 1px solid #eef3f3;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d4a4b;
+}
+.agenda27__col-head span {
+  float: right;
+  color: #5d6b6c;
+}
+.agenda27__cita {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e3f5f2;
+  border-left: 4px solid #0a969b;
+  cursor: pointer;
+}
+.agenda27__cita--hecha {
+  opacity: 0.6;
+}
+.agenda27__hora {
+  flex: none;
+  width: 44px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #065d60;
+}
+.agenda27__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.agenda27__txt strong {
+  font-size: 14px;
+  color: #132022;
+}
+.agenda27__txt span {
+  font-size: 13px;
+  color: #3d4a4b;
+}
+.agenda27__txt .estado-badge {
+  text-transform: capitalize;
+  align-self: flex-start;
+}
