@@ -1,4 +1,5 @@
 import { FotosExpedienteComponent } from '../historiales/fotos-expediente.component';
+import { SalidaDialogModule } from '../inventario/movimientos/salida-dialog.module';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -56,6 +57,7 @@ import { SharedModule } from '../shared/shared.module';
 @NgModule({
   declarations: [PacientesComponent, PacienteDialogComponent, BaniosPacienteComponent],
   imports: [
+    SalidaDialogModule,
     FotosExpedienteComponent,
     CommonModule,
     FormsModule,

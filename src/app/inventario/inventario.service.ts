@@ -327,7 +327,7 @@ export class InventarioService {
           const precioVenta = cambios.precio_venta ?? productoActual.precio_venta;
 
           if (!(precioVenta > precioCompra)) {
-            throw new Error(
+            throw new ErrorDeDato(
               'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
             );
           }
@@ -354,15 +354,17 @@ export class InventarioService {
   }
 
   buscarProductos(texto: string): Observable<Producto[]> {
-    const textoLower = texto.toLowerCase();
+    const textoLower = String(texto || '').toLowerCase();
+    // Spec 140 — productos viejos pueden traer código numérico o sin descripción/marca: no tronar.
+    const t = (v: unknown) => String(v ?? '').toLowerCase();
     return this.getProductos().pipe(
       map((productos) =>
         productos.filter(
           (p) =>
-            p.nombre.toLowerCase().includes(textoLower) ||
-            p.codigo_barras.toLowerCase().includes(textoLower) ||
-            p.descripcion.toLowerCase().includes(textoLower) ||
-            p.marca.toLowerCase().includes(textoLower)
+            t(p.nombre).includes(textoLower) ||
+            t(p.codigo_barras).includes(textoLower) ||
+            t(p.descripcion).includes(textoLower) ||
+            t(p.marca).includes(textoLower)
         )
       )
     );
@@ -801,7 +803,8 @@ export class InventarioService {
         updated_at: timestamp,
       };
 
-      const ref = await this.db.list<Proveedor>(this.proveedoresPath).push(proveedor);
+      // Spec 140 — campos opcionales sin valor no viajan (Firebase rechaza `undefined`).
+      const ref = await this.db.list<Proveedor>(this.proveedoresPath).push(omitUndefinedRtdb(proveedor as unknown as Record<string, unknown>) as unknown as Proveedor);
       await stampRtdbIdAfterPush(this.db, this.proveedoresPath, ref.key);
       console.log('✅ Proveedor creado con ID:', ref.key);
       return ref.key!;
@@ -812,8 +815,9 @@ export class InventarioService {
   }
 
   actualizarProveedor(id: string, cambios: Partial<Proveedor>): Promise<void> {
-    cambios.updated_at = new Date().toISOString();
-    return this.db.object<Proveedor>(`${this.proveedoresPath}/${id}`).update(cambios);
+    return this.db
+      .object<Proveedor>(`${this.proveedoresPath}/${id}`)
+      .update(omitUndefinedRtdb({ ...cambios, updated_at: new Date().toISOString() } as Record<string, unknown>) as Partial<Proveedor>);
   }
 
   // ==================== ALERTAS ====================
@@ -1002,54 +1006,56 @@ export class InventarioService {
       created_at: new Date().toISOString(),
     };
 
-    const ref = await this.db.list('Katzen/Inventario/OrdenesCompra').push(orden);
+    const ref = await this.db.list('Katzen/Inventario/OrdenesCompra').push(omitUndefinedRtdb(orden as unknown as Record<string, unknown>));
     if (ref.key) {
       await this.db.object(`Katzen/Inventario/OrdenesCompra/${ref.key}`).update({ id: ref.key });
     }
   }
 
-  async recibirOrdenCompra(ordenId: string, productos: any[], observaciones: string): Promise<void> {
-    // Actualizar cantidades recibidas en la orden
+  /**
+   * Spec 140 — primero entran las existencias (con su lote y caducidad) y al final se marca la orden.
+   * Antes se marcaba recibida antes de sumar: si algo fallaba, la orden decía «recibida» sin existencias.
+   */
+  async recibirOrdenCompra(
+    ordenId: string,
+    productos: { producto_id: string; cantidad_a_recibir: number; lote_numero?: string; lote_fecha_caducidad?: unknown }[],
+    observaciones: string
+  ): Promise<void> {
     const ordenRef = this.db.object(`Katzen/Inventario/OrdenesCompra/${ordenId}`);
     const orden = await firstValueFrom(ordenRef.valueChanges() as Observable<OrdenCompra>);
+    if (!orden) throw new Error('No se encontró la orden de compra');
 
-    if (orden) {
-      // Actualizar items recibidos
-      productos.forEach((p) => {
-        const item = orden.items.find((i) => i.producto_id === p.producto_id);
-        if (item) {
-          item.cantidad_recibida += p.cantidad_a_recibir;
+    const items = (orden.items || []).map((i) => ({ ...i, cantidad_recibida: Number(i.cantidad_recibida) || 0 }));
+    for (const p of productos) {
+      const qty = redondearCantidad(Number(p.cantidad_a_recibir) || 0);
+      if (qty <= 0) continue;
+      const item = items.find((i) => i.producto_id === p.producto_id);
+      await this.registrarEntrada(
+        p.producto_id,
+        qty,
+        item?.precio_unitario || 0,
+        `Recepción de orden ${orden.folio}. ${observaciones || ''}`.trim(),
+        ordenId,
+        undefined,
+        {
+          lote_numero: p.lote_numero,
+          lote_fecha_caducidad: p.lote_fecha_caducidad,
+          proveedor_id: orden.proveedor_id,
         }
-      });
-
-      // Determinar nuevo estado
-      const todoRecibido = orden.items.every((i) => i.cantidad_recibida >= i.cantidad_solicitada);
-      const algoRecibido = orden.items.some((i) => i.cantidad_recibida > 0);
-
-      await ordenRef.update({
-        items: orden.items,
-        estado: todoRecibido ? 'recibida' : algoRecibido ? 'parcial' : orden.estado,
-        fecha_entrega_real: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      // Registrar entradas de inventario
-      for (const p of productos) {
-        if (p.cantidad_a_recibir > 0) {
-          const item = orden.items.find((i) => i.producto_id === p.producto_id);
-          const precioUnitario = item?.precio_unitario || 0;
-
-          await this.registrarEntrada(
-            p.producto_id,
-            p.cantidad_a_recibir,
-            precioUnitario,
-            `Recepción de orden ${orden.folio}. ${observaciones}`,
-            ordenId
-          );
-        }
-      }
-      await this.generarAlertasAutomaticas();
+      );
+      if (item) item.cantidad_recibida = redondearCantidad(item.cantidad_recibida + qty);
     }
+
+    const todoRecibido = items.every((i) => i.cantidad_recibida >= i.cantidad_solicitada);
+    const algoRecibido = items.some((i) => i.cantidad_recibida > 0);
+    await ordenRef.update({
+      items,
+      estado: todoRecibido ? 'recibida' : algoRecibido ? 'parcial' : orden.estado,
+      fecha_entrega_real: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    // Revisar alertas no detiene a quien recibe.
+    void this.generarAlertasAutomaticas().catch((e) => console.error('Alertas tras recibir orden:', e));
   }
 
   async cancelarOrdenCompra(ordenId: string): Promise<void> {

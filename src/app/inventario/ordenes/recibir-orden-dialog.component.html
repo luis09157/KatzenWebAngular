@@ -65,6 +65,13 @@
                    min="0">
             <span matTextSuffix>{{getProductoUnidad(producto.get('producto_id')?.value)}}</span>
           </mat-form-field>
+          <div class="recibir-lote" *ngIf="producto.get('cantidad_a_recibir')?.value > 0">
+            <mat-form-field appearance="outline">
+              <mat-label>Lote</mat-label>
+              <input matInput formControlName="lote_numero" placeholder="Viene en la caja" />
+            </mat-form-field>
+            <app-datepicker-field formControlName="lote_fecha_caducidad" label="Caducidad"></app-datepicker-field>
+          </div>
         </div>
       </div>
     </div>

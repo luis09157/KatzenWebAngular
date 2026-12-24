@@ -7,6 +7,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { MatDialog } from '@angular/material/dialog';
+import { SalidaDialogComponent } from '../inventario/movimientos/salida-dialog.component';
 import { PacientesService } from './pacientes.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { HistorialesService } from '../historiales/historiales.service';
@@ -332,6 +333,29 @@ export class PacientesComponent implements OnInit, OnDestroy {
           this.warnPacienteNoEncontrado();
         },
       });
+  }
+
+  /**
+   * Spec 140 — descontar del inventario lo que se usó en esta consulta (2.5 ml de amoxicilina, ½ tableta…),
+   * ligado al paciente y a la consulta. Sale primero del lote que caduca antes.
+   */
+  medicamentosUsados(historial: { id?: string } | null): void {
+    if (!historial?.id || !this.pacienteSeleccionado?.id) return;
+    const nombre = this.nombrePaciente(this.pacienteSeleccionado);
+    this.dialog.open(SalidaDialogComponent, {
+      ...ADMIN_DIALOG_CONFIG,
+      width: '720px',
+      disableClose: true,
+      data: {
+        historialId: historial.id,
+        pacienteId: this.pacienteSeleccionado.id,
+        pacienteNombre: nombre,
+        motivoDefault: 'uso_consulta',
+        hideRegistrarEnCaja: true,
+        titulo: 'Medicamentos usados',
+        subtitulo: `${nombre} · se descuenta del inventario y queda en su consulta`,
+      },
+    });
   }
 
   cargarHistorialClinico(pacienteId: string, extraIds: string[] = []) {

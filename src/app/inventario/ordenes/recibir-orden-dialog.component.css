@@ -15,3 +15,11 @@
   line-height: 1.4;
 }
 
+
+/* Spec 140 — lote y caducidad por producto recibido */
+.recibir-lote {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}

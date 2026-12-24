@@ -58,8 +58,8 @@
           <mat-error *ngIf="hasError('cantidad', 'required') || hasError('cantidad', 'min')">
             Ingresa una cantidad válida
           </mat-error>
-          <mat-hint *ngIf="isStockInsuficiente()" class="stock-insuficiente">
-            ⚠️ Stock insuficiente. Disponible: {{ getStockDisponible() }}
+          <mat-hint *ngIf="productoSeleccionado && isStockInsuficiente()" class="stock-insuficiente">
+            No alcanza: hay {{ existenciaTexto }}
           </mat-hint>
         </mat-form-field>
 

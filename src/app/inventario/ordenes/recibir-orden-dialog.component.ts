@@ -65,7 +65,10 @@ export class RecibirOrdenDialogComponent implements OnInit {
             cantidad_solicitada: [p.cantidad_solicitada],
             cantidad_recibida: [p.cantidad_recibida || 0],
             cantidad_a_recibir: [p.cantidad_solicitada - (p.cantidad_recibida || 0)],
-            precio_unitario: [p.precio_unitario || 0]
+            precio_unitario: [p.precio_unitario || 0],
+            // Spec 140 — lote y caducidad de lo que llega (igual que «Llegó mercancía»).
+            lote_numero: [''],
+            lote_fecha_caducidad: ['']
           });
 
           this.productosArray.push(productoGroup);
@@ -147,13 +150,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
         return;
       }
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Orden Recibida',
-        text: `Se han recibido ${productosARecibir.length} productos`,
-        timer: 2000,
-        showConfirmButton: false
-      });
+      this.avisos.listo('Orden recibida', `${productosARecibir.length} producto(s) entraron al inventario.`);
 
       this.dialogRef.close(true);
     } catch (error) {
