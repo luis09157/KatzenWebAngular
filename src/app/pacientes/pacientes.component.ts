@@ -14,7 +14,7 @@ import { HistorialesService } from '../historiales/historiales.service';
 import { RecordatoriosService } from '../recordatorios/recordatorios.service';
 import { VacunasService } from '../vacunas/vacunas.service';
 import { BaniosPacienteService } from './banios-paciente.service';
-import { PacienteDialogComponent } from './paciente-dialog.component';
+
 import { Router, ActivatedRoute } from '@angular/router';
 import Swal from 'sweetalert2';
 import { HistorialDialogComponent } from '../historiales/historial-dialog.component';

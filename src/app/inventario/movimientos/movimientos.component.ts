@@ -14,7 +14,7 @@ import { AjusteDialogComponent } from './ajuste-dialog.component';
 import { LoggerService } from '../../core/logger.service';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { MovimientoDetalleDialogComponent } from './movimiento-detalle-dialog.component';
-import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
+import { ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { AuthProfileService } from '../../core/services/auth-profile.service';
 import { staffRoleIsVeterinarioOperativo } from '../../core/config/staff-role.config';
 import { AngularFireDatabase } from '@angular/fire/compat/database';

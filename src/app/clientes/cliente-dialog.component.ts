@@ -6,7 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { ClientesService } from './clientes.service';
 import { PacientesService } from '../pacientes/pacientes.service';
-import { Observable, map, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService } from '../core/loading.service';

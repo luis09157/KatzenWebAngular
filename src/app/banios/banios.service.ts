@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
-import { Observable, map, catchError, throwError, firstValueFrom } from 'rxjs';
+import { Observable, map, catchError, throwError } from 'rxjs';
 import { Banio, TipoServicio, ProductoPeluqueria } from '../shared/banio.model';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
 import { formatLocalDateTimeStamp } from '../shared/datepicker/datepicker.util';

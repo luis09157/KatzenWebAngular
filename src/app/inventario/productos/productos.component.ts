@@ -14,7 +14,7 @@ import {
   generarQrDataUrl,
   imprimirEtiquetaProducto
 } from './producto-identificacion.util';
-import { cantidadConUnidad } from '../inventario-textos.util';
+
 import { FiltroCatalogo, categoriasDelCatalogo, coincideCatalogo, esPorPedir } from '../inventario-catalogo-filtro.util';
 import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
 import { ProductoMovimientosDialogComponent } from './producto-movimientos-dialog.component';
@@ -22,7 +22,7 @@ import { ImportarInventarioDialogComponent } from '../importar/importar-inventar
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
-import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
+import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { desglosarPrecioIvaIncluido } from '../../core/utils/precio-margen.util';
 import { AvisosService } from '../../core/avisos/avisos.service';

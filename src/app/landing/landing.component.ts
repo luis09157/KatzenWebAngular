@@ -59,12 +59,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     { letra: 'D', tono: 'domicilio', titulo: 'A domicilio', texto: 'Vamos a tu casa si tu mascota no puede salir.' },
   ];
 
-  portalFeatures = [
-    { icon: 'vaccines', title: 'Vacunas', description: 'Fechas aplicadas y el próximo refuerzo acordado' },
-    { icon: 'content_cut', title: 'Baños', description: 'Cuándo bañaron a tus perros y el tipo de servicio' },
-    { icon: 'medical_information', title: 'Historial', description: 'Consultas visibles de cada mascota' },
-    { icon: 'notifications', title: 'Avisos', description: 'Recordatorios de la clínica en tu teléfono' },
-  ];
 
   // Tracking de tiempo en página
   private startTime: number = Date.now();
@@ -88,37 +82,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   isRegistering = false;
   registerLoadingTitle = 'Creando tu cuenta…';
   registerLoadingHint = 'Enviando acceso por correo';
-
-  // Equipo Médico
-  equipoMedico = [
-    {
-      nombre: 'Dra. Ana María González',
-      especialidad: 'Medicina Veterinaria General',
-      descripcion: 'Especialista en atención integral de mascotas con más de 8 años de experiencia.',
-      imagen: 'assets/doctor-1.svg',
-      altText: 'Doctora Ana María González',
-      experiencia: '8+ años',
-      certificaciones: ['Medicina Veterinaria UANL', 'Especialista en Pequeñas Especies'],
-    },
-    {
-      nombre: 'Dra. Carmen Elena Rodríguez',
-      especialidad: 'Cirugía Veterinaria',
-      descripcion: 'Cirujana veterinaria especializada en procedimientos complejos y emergencias.',
-      imagen: 'assets/doctor-2.svg',
-      altText: 'Doctora Carmen Elena Rodríguez',
-      experiencia: '12+ años',
-      certificaciones: ['Cirugía Veterinaria UNAM', 'Especialista en Traumatología'],
-    },
-    {
-      nombre: 'Dra. Laura Patricia Martínez',
-      especialidad: 'Medicina Interna y Emergencias',
-      descripcion: 'Especialista en medicina interna y atención de emergencias 24/7.',
-      imagen: 'assets/doctor-3.svg',
-      altText: 'Doctora Laura Patricia Martínez',
-      experiencia: '10+ años',
-      certificaciones: ['Medicina Interna UANL', 'Especialista en Emergencias'],
-    },
-  ];
 
   // Servicios completos con propiedades expandibles
   servicios = [
@@ -212,89 +175,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         'Recomendaciones de seguimiento',
       ],
       expanded: false,
-    },
-  ];
-
-  // Características premium de la clínica
-  premiumFeatures = [
-    {
-      materialIcon: 'verified',
-      title: 'Experiencia Comprobada',
-      description: 'Más de una década cuidando mascotas con excelencia y profesionalismo.',
-      color: '#0284c7',
-      highlights: ['10+ años de experiencia', 'Profesionales certificados', 'Miles de pacientes atendidos'],
-    },
-    {
-      materialIcon: 'medical_services',
-      title: 'Tecnología Avanzada',
-      description: 'Equipos modernos y diagnósticos precisos para el mejor cuidado de tu mascota.',
-      color: '#16a34a',
-      highlights: ['Equipos de última generación', 'Diagnósticos precisos', 'Resultados rápidos'],
-    },
-    {
-      materialIcon: 'favorite',
-      title: 'Trato Personalizado',
-      description: 'Cada mascota es única y recibe atención personalizada y amorosa.',
-      color: '#dc2626',
-      highlights: ['Atención individualizada', 'Seguimiento continuo', 'Relación de confianza'],
-    },
-    {
-      materialIcon: 'schedule',
-      title: 'Horarios Flexibles',
-      description: 'Atención cuando más lo necesitas, con horarios extendidos y emergencias 24/7.',
-      color: '#7c3aed',
-      highlights: ['Horarios extendidos', 'Emergencias 24/7', 'Citas programadas'],
-    },
-  ];
-
-  // Estadísticas del hero (datos reales)
-  stats = [
-    { numero: '10+', label: 'Años de Experiencia', materialIcon: 'star', color: '#fbbf24' },
-    { numero: '4.9', label: 'Rating en Google', materialIcon: 'grade', color: '#f59e0b' },
-    { numero: '24+', label: 'Reseñas Verificadas', materialIcon: 'verified', color: '#10b981' },
-  ];
-
-  // Información de contacto
-  contactInfo = [
-    {
-      icon: 'location_on',
-      title: 'Dirección',
-      content: 'Blvd. Acapulco 611, Arboledas del Oriente, 67117 Guadalupe, N.L., México',
-      color: '#dc2626',
-    },
-    {
-      icon: 'phone',
-      title: 'Teléfono',
-      content: '+52 81 3675 2633',
-      color: '#0284c7',
-    },
-    {
-      icon: 'whatsapp',
-      title: 'WhatsApp',
-      content: '+52 81 3602 4090',
-      link: 'https://wa.me/528136024090',
-      linkText: 'Enviar mensaje',
-      color: '#25d366',
-    },
-    {
-      icon: 'email',
-      title: 'Email',
-      content: 'katzen.mty&#64;gmail.com',
-      link: 'mailto:katzen.mty&#64;gmail.com',
-      linkText: 'Enviar email',
-      color: '#16a34a',
-    },
-    {
-      icon: 'schedule',
-      title: 'Horarios',
-      content: 'Lunes a Viernes: 10:00 AM - 7:00 PM | Sábado: 10:00 AM - 4:00 PM',
-      color: '#7c3aed',
-    },
-    {
-      icon: 'emergency',
-      title: 'Emergencias',
-      content: '24 horas, 7 días a la semana',
-      color: '#ea580c',
     },
   ];
 
@@ -451,66 +331,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         'Sí, contamos con área de hospitalización con monitoreo constante para pacientes que requieren cuidados especiales post-cirugía o tratamientos intensivos.',
       icon: 'hotel',
       expanded: false,
-    },
-  ];
-
-  // Por Qué Elegirnos - Diferenciadores
-  porQueElegirnos = [
-    {
-      titulo: '+10 Años de Experiencia',
-      descripcion: 'Más de una década cuidando mascotas en Guadalupe, N.L.',
-      icon: 'star',
-      color: '#f59e0b',
-      stats: '10+ años',
-    },
-    {
-      titulo: 'Tecnología de Punta',
-      descripcion: 'Equipos médicos modernos para diagnósticos precisos y tratamientos efectivos',
-      icon: 'biotech',
-      color: '#0284c7',
-      stats: 'Equipos modernos',
-    },
-    {
-      titulo: 'Atención Personalizada',
-      descripcion: 'Cada mascota recibe un plan de cuidado único adaptado a sus necesidades',
-      icon: 'favorite',
-      color: '#dc2626',
-      stats: 'Trato único',
-    },
-    {
-      titulo: 'Emergencias 24/7',
-      descripcion: 'Disponibles por WhatsApp cualquier día, cualquier hora del año',
-      icon: 'emergency',
-      color: '#ea580c',
-      stats: '24/7/365',
-    },
-    {
-      titulo: 'Precios Justos',
-      descripcion: 'Calidad profesional a precios accesibles para todas las familias',
-      icon: 'savings',
-      color: '#16a34a',
-      stats: 'Desde $250',
-    },
-    {
-      titulo: '4.9 ⭐ en Google',
-      descripcion: '24+ clientes satisfechos nos respaldan con reseñas reales verificadas',
-      icon: 'verified',
-      color: '#7c3aed',
-      stats: '4.9/5 rating',
-    },
-    {
-      titulo: 'Servicio a Domicilio',
-      descripcion: 'Atención veterinaria en la comodidad de tu hogar cuando lo necesites',
-      icon: 'home',
-      color: '#0891b2',
-      stats: 'A domicilio',
-    },
-    {
-      titulo: 'Instalaciones Certificadas',
-      descripcion: 'Clínica con todos los permisos, certificaciones y estándares de calidad',
-      icon: 'verified_user',
-      color: '#059669',
-      stats: 'Certificada',
     },
   ];
 

@@ -16,7 +16,7 @@ import { staffRoleIsVeterinarioOperativo } from '../../core/config/staff-role.co
 import { ServiciosEnInventarioService } from '../servicios-en-inventario.service';
 import { ProductoDialogComponent } from '../productos/producto-dialog.component';
 import { etiquetaCategoriaProducto } from '../productos/producto-identificacion.util';
-import { cantidadConUnidad, pluralizarCantidadesEnTexto } from '../inventario-textos.util';
+import { pluralizarCantidadesEnTexto } from '../inventario-textos.util';
 import { ServiciosEnInventarioDialogComponent } from '../servicios-en-inventario/servicios-en-inventario-dialog.component';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { textoExistencia } from '../inventario-unidades.util';

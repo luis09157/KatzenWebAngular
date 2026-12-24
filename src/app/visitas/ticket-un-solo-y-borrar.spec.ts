@@ -5,7 +5,7 @@ import { CurrentStaffService } from '../core/services/current-staff.service';
 import { AuthProfileService } from '../core/services/auth-profile.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { CajaService } from '../finanzas/caja.service';
-import { InventarioService } from '../inventario/inventario.service';
+
 import { VisitasService } from './visitas.service';
 
 const PRODUCTOS = {

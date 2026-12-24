@@ -19,7 +19,7 @@ import { VisitasService } from '../visitas/visitas.service';
 import { VisitaDialogComponent } from '../visitas/visita-dialog.component';
 import { promptMontoVisita } from '../visitas/visita-atalho.util';
 import { fechaParaFormulario } from '../core/utils/fecha-formulario.util';
-import { bloquearCobroDirectoEnCaja } from '../core/utils/cobro-integridad.util';
+
 import { contarRefuerzosClinicos } from './esquema-vacuna.util';
 import {
   coincidenciaTextoListado,

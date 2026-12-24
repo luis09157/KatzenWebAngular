@@ -5,7 +5,7 @@ import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { BaniosService } from './banios.service';
 import { BaniosPacienteService } from '../pacientes/banios-paciente.service';
-import { Banio } from '../shared/banio.model';
+
 import Swal from 'sweetalert2/dist/sweetalert2.js';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { DefaultsBanioService } from '../finanzas/defaults-banio.service';

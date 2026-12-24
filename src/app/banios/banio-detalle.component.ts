@@ -1,6 +1,6 @@
 import { Component, Inject, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Banio } from '../shared/banio.model';
+
 import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 
 @Component({
