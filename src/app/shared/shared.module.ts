@@ -42,6 +42,7 @@ import { FlowHintComponent } from './components/flow-hint/flow-hint.component';
 import { MatCardModule } from '@angular/material/card';
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterModule } from '@angular/router';
+import { AbrirAlTocarDirective } from './directives/abrir-al-tocar.directive';
 
 @NgModule({
   declarations: [
@@ -67,6 +68,7 @@ import { RouterModule } from '@angular/router';
     FlowHintComponent,
   ],
   imports: [
+    AbrirAlTocarDirective,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
@@ -94,6 +96,7 @@ import { RouterModule } from '@angular/router';
     ValidationService,
   ],
   exports: [
+    AbrirAlTocarDirective,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,

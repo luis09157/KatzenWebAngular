@@ -141,7 +141,7 @@
             *matRowDef="let row; columns: displayedColumns"
             class="data-row data-row--interactive"
             title="Doble clic para ver detalle"
-            (dblclick)="editarProveedor(row)"
+            (dblclick)="editarProveedor(row)" appAbrirAlTocar (abrirAlTocar)="editarProveedor(row)"
           ></tr>
 
           <tr class="mat-row" *matNoDataRow>

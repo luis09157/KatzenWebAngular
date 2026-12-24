@@ -251,7 +251,7 @@ for (const f of walk(path.join(SRC, 'app'), ['.html'])) {
   while ((m = re.exec(src))) {
     const attrs = m[2];
     if (/stopPropagation\(\)\s*"$/.test(m[3])) continue; // solo corta burbujeo
-    if (/\(click\)=/.test(attrs) || /\(tap\)|\(pointerup\)/.test(attrs)) continue;
+    if (/\(click\)=/.test(attrs) || /\(tap\)|\(pointerup\)|\(abrirAlTocar\)=/.test(attrs)) continue;
     add('AVISO', 'dblclick-sin-tap', f, lineAt(src, m.index),
       `<${m[1]} (dblclick)=${m[3]}> sin (click): en celular no se puede abrir el detalle tocando.`);
   }

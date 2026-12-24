@@ -133,7 +133,7 @@
               *matRowDef="let row; columns: displayedColumns"
               class="data-row data-row--interactive"
               title="Doble clic para ver detalle"
-              (dblclick)="editar(row)"
+              (dblclick)="editar(row)" appAbrirAlTocar (abrirAlTocar)="editar(row)"
             ></tr>
           </table>
         </div>

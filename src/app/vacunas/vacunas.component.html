@@ -244,7 +244,7 @@
           *matRowDef="let row; columns: displayedColumns"
           class="data-row data-row--interactive"
           title="Doble clic para ver detalle"
-          (dblclick)="verVacuna(row)"
+          (dblclick)="verVacuna(row)" appAbrirAlTocar (abrirAlTocar)="verVacuna(row)"
         ></tr>
       </table>
     </div>

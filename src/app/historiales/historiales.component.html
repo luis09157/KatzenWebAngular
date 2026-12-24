@@ -225,7 +225,7 @@
           *matRowDef="let row; columns: displayedColumns"
           class="data-row data-row--interactive"
           title="Doble clic para ver detalle"
-          (dblclick)="verHistorialDetalle(row)"
+          (dblclick)="verHistorialDetalle(row)" appAbrirAlTocar (abrirAlTocar)="verHistorialDetalle(row)"
         ></tr>
       </table>
     </div>

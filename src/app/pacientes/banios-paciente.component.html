@@ -23,7 +23,7 @@
       *ngFor="let banio of baniosFiltrados"
       class="clinical-list__item"
       [class.clinical-list__item--active]="banio.estado === 'en_proceso'"
-      (dblclick)="verDetalleBanio(banio)"
+      (dblclick)="verDetalleBanio(banio)" appAbrirAlTocar (abrirAlTocar)="verDetalleBanio(banio)"
     >
       <div class="clinical-list__icon clinical-list__icon--purple">
         <mat-icon>{{ getTipoServicioIcon(banio.tipo_servicio) }}</mat-icon>

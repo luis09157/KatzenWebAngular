@@ -154,7 +154,7 @@
               class="data-row data-row--interactive"
               [class.fila-pendiente]="!row.leido"
               title="Doble clic para ver detalle"
-              (dblclick)="verDetalle(row)"
+              (dblclick)="verDetalle(row)" appAbrirAlTocar (abrirAlTocar)="verDetalle(row)"
             ></tr>
           </table>
         </div>

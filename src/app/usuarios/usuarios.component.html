@@ -166,7 +166,7 @@
                 *matRowDef="let row; columns: displayedColumns"
                 class="data-row data-row--interactive"
                 title="Doble clic para ver detalle"
-                (dblclick)="verUsuario(row)"
+                (dblclick)="verUsuario(row)" appAbrirAlTocar (abrirAlTocar)="verUsuario(row)"
               ></tr>
             </table>
           </div>
@@ -276,7 +276,7 @@
                 *matRowDef="let row; columns: portalColumns"
                 class="data-row data-row--interactive"
                 title="Doble clic para ver detalle"
-                (dblclick)="verDetalleCliente(row)"
+                (dblclick)="verDetalleCliente(row)" appAbrirAlTocar (abrirAlTocar)="verDetalleCliente(row)"
               ></tr>
             </table>
           </div>
@@ -384,7 +384,7 @@
                   *matRowDef="let row; columns: portalColumns"
                   class="data-row data-row--interactive"
                   title="Doble clic para ver detalle"
-                  (dblclick)="verDetalleCliente(row)"
+                  (dblclick)="verDetalleCliente(row)" appAbrirAlTocar (abrirAlTocar)="verDetalleCliente(row)"
                 ></tr>
               </table>
             </div>
@@ -479,7 +479,7 @@
                 *matRowDef="let row; columns: portalSinCorreoColumns"
                 class="data-row data-row--interactive"
                 title="Doble clic para ver detalle"
-                (dblclick)="verDetalleCliente(row)"
+                (dblclick)="verDetalleCliente(row)" appAbrirAlTocar (abrirAlTocar)="verDetalleCliente(row)"
               ></tr>
             </table>
           </div>

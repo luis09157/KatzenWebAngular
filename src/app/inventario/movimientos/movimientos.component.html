@@ -234,7 +234,7 @@
             *matRowDef="let row; columns: columnas"
             class="data-row data-row--interactive"
             title="Doble clic para ver detalle"
-            (dblclick)="verDetalle(row)"
+            (dblclick)="verDetalle(row)" appAbrirAlTocar (abrirAlTocar)="verDetalle(row)"
           ></tr>
 
           <tr class="mat-row" *matNoDataRow>

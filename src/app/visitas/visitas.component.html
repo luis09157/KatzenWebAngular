@@ -249,7 +249,7 @@
             *matRowDef="let row; columns: displayedColumns"
             class="data-row data-row--interactive"
             title="Doble clic para abrir el ticket"
-            (dblclick)="editar(row)"
+            (dblclick)="editar(row)" appAbrirAlTocar (abrirAlTocar)="editar(row)"
           ></tr>
 
           <tr class="mat-row" *matNoDataRow>
