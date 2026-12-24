@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **126** specs · `done`: 87 · `in_progress`: 17 · `sin`: 14 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **127** specs · `done`: 87 · `in_progress`: 17 · `sin`: 15 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -134,3 +134,4 @@ Total: **126** specs · `done`: 87 · `in_progress`: 17 · `sin`: 14 · `impleme
 | 126 | [indice-expediente](126-indice-expediente/spec.md) | Spec 126 — Índice de expediente en Mascota | sin Estado |
 | 127 | [editar-sin-perder-y-ticket-sin-fugas](127-editar-sin-perder-y-ticket-sin-fugas/spec.md) | Spec 127 — Editar sin perder datos, inventario completo y un solo ticket | sin Estado |
 | 132 | [cobro-dos-equipos-y-ticket-borrado](132-cobro-dos-equipos-y-ticket-borrado/spec.md) | Spec 132 — Cobro con dos equipos, ticket borrado y folio con tickets viejos | sin Estado |
+| 133 | [importar-inventario-inicial](133-importar-inventario-inicial/spec.md) | Spec 133 — Importar productos y conteo inicial del almacén | sin Estado |

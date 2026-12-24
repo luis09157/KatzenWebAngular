@@ -426,7 +426,10 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     return 'danger';
   }
 
-  async guardar(): Promise<void> {
+  /** Spec 133 — productos dados de alta con «Guardar y agregar otro» (para avisar al cerrar). */
+  creadosEnSerie = 0;
+
+  async guardar(agregarOtro = false): Promise<void> {
     this.revalidarPrecios();
     this.productoForm.get('precio_venta')?.markAsTouched();
 
@@ -511,6 +514,14 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         await this.persistirImagen(productoId);
       }
 
+      if (agregarOtro && !this.modoEdicion) {
+        // Spec 133: alta en serie (inventario inicial). Se queda abierto con la misma categoría.
+        this.creadosEnSerie++;
+        this.ultimoCreado = formData.nombre;
+        this.prepararOtro(formData.categoria);
+        return;
+      }
+
       this.dialogRef.close(true);
       Swal.fire({
         icon: 'success',
@@ -583,8 +594,29 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     }
   }
 
+  ultimoCreado = '';
+
+  /** Limpia lo propio de cada producto y deja categoría, unidad, IVA y proveedor para el siguiente. */
+  private prepararOtro(categoria: CategoriaProducto): void {
+    this.productoForm.patchValue({
+      codigo_barras: generarCodigoInternoProducto(categoria),
+      nombre: '',
+      descripcion: '',
+      marca: '',
+      stock_inicial: 0,
+      precio_compra: 0,
+      precio_venta: 0,
+    });
+    this.productoForm.markAsPristine();
+    this.productoForm.markAsUntouched();
+    this.selectedFile = null;
+    this.imagePreview = null;
+    this.imagenEliminada = false;
+    setTimeout(() => (document.querySelector('.admin-dialog-panel input[formcontrolname="nombre"]') as HTMLInputElement | null)?.focus());
+  }
+
   cancelar(): void {
-    this.dialogRef.close(false);
+    this.dialogRef.close(this.creadosEnSerie > 0);
   }
 
   hasError(campo: string, error: string): boolean {

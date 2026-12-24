@@ -143,3 +143,5 @@ Core / Shared ──► sin UI de negocio propia
 4. Spec nueva: enlazar carpetas afectadas aquí (una línea en `tasks.md` basta).
 5. Al cerrar feature: actualizar este mapa si hubo extracto (spec **078**).
 6. Modularización de código = **incremental**; sheets UI POS cerrados en **081**–**082**.
+
+| Inventario: importar / contar | `inventario/importar/` (`tabla-archivo.util`, `importar-inventario.util`, `importar-inventario-dialog`) | Spec **133** — productos por Excel/CSV con vista previa; existencia contada = `ajuste`, alta = `entrada` «Inventario inicial». No es importador clínico. |

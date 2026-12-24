@@ -92,3 +92,19 @@
     order: 1;
   }
 }
+
+/* Spec 133 — alta en serie */
+.serie-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: #15803d;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.serie-aviso mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}

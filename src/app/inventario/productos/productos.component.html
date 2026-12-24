@@ -7,6 +7,10 @@
       subtitle="Administra stock, precios, foto opcional y código QR de cada producto."
     >
       <div bannerActions>
+        <button mat-stroked-button type="button" (click)="abrirImportar()">
+          <mat-icon>upload_file</mat-icon>
+          Importar / contar
+        </button>
         <button mat-stroked-button type="button" (click)="exportarExcel()">
           <mat-icon>file_download</mat-icon>
           Exportar

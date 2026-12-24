@@ -321,7 +321,22 @@
   </mat-dialog-content>
 
   <mat-dialog-actions class="admin-dialog-actions">
-    <button mat-button (click)="cancelar()" [disabled]="loading">Cancelar</button>
+    <span class="serie-aviso" *ngIf="creadosEnSerie" role="status">
+      <mat-icon>check_circle</mat-icon>
+      {{ creadosEnSerie === 1 ? '«' + ultimoCreado + '» guardado' : creadosEnSerie + ' guardados · último: «' + ultimoCreado + '»' }}
+    </span>
+    <button mat-button (click)="cancelar()" [disabled]="loading">{{ creadosEnSerie ? 'Terminar' : 'Cancelar' }}</button>
+    <button
+      *ngIf="!modoEdicion"
+      mat-stroked-button
+      type="button"
+      (click)="guardar(true)"
+      [disabled]="loading || productoForm.invalid"
+      matTooltip="Guarda y deja la ventana lista para el siguiente producto (misma categoría)"
+    >
+      <mat-icon>playlist_add</mat-icon>
+      Guardar y agregar otro
+    </button>
     <button
       mat-raised-button
       color="primary"

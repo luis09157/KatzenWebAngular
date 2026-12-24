@@ -1,0 +1,187 @@
+<div class="admin-dialog-shell imp">
+  <header class="admin-dialog-header">
+    <div class="admin-dialog-header__text">
+      <h2 class="admin-dialog-title">Importar productos e inventario</h2>
+      <p class="admin-dialog-subtitle">
+        <ng-container [ngSwitch]="paso">
+          <span *ngSwitchCase="'elegir'">Paso 1 de 3 · Sube tu lista de Excel o CSV.</span>
+          <span *ngSwitchCase="'revisar'">Paso 2 de 3 · Revisa qué va a pasar. Todavía no se guarda nada.</span>
+          <span *ngSwitchCase="'guardando'">Paso 3 de 3 · Guardando… no cierres esta ventana.</span>
+          <span *ngSwitchCase="'listo'">Listo.</span>
+        </ng-container>
+      </p>
+    </div>
+    <button mat-icon-button type="button" class="admin-dialog-close" (click)="cerrar()" [disabled]="paso === 'guardando'" aria-label="Cerrar">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <mat-dialog-content class="admin-dialog-body">
+    <!-- ================= Paso 1 ================= -->
+    <ng-container *ngIf="paso === 'elegir'">
+      <ol class="imp-pasos">
+        <li>
+          <strong>Descarga la lista para contar.</strong>
+          Trae todos los productos que ya están en el sistema; solo llena la columna «Contado».
+          Los productos que no estén, agrégalos al final con su nombre y precio.
+          <div class="imp-descargas">
+            <button mat-stroked-button type="button" (click)="descargarPlantillaConCatalogo()" [disabled]="cargandoCatalogo">
+              <mat-icon>checklist</mat-icon>
+              Lista para contar ({{ cargandoCatalogo ? '…' : 'catálogo actual' }})
+            </button>
+            <button mat-button type="button" (click)="descargarPlantillaVacia()">
+              <mat-icon>description</mat-icon>
+              Plantilla vacía
+            </button>
+          </div>
+        </li>
+        <li><strong>Súbela aquí</strong> (.xlsx o .csv). También sirve tu propio archivo: reconocemos columnas como «Producto», «Clave», «Cantidad», «Precio».</li>
+      </ol>
+
+      <label
+        class="imp-zona"
+        [class.imp-zona--sobre]="arrastrando"
+        (dragover)="$event.preventDefault(); arrastrando = true"
+        (dragleave)="arrastrando = false"
+        (drop)="alSoltar($event)"
+      >
+        <input type="file" accept=".xlsx,.csv,.txt,.xls" (change)="alElegir($event)" [disabled]="leyendo || cargandoCatalogo" hidden />
+        <mat-icon class="imp-zona__icono">upload_file</mat-icon>
+        <span class="imp-zona__titulo">{{ leyendo ? 'Leyendo ' + nombreArchivo + '…' : 'Arrastra tu archivo o toca para elegirlo' }}</span>
+        <span class="imp-zona__sub">Excel (.xlsx) o CSV · hasta 5,000 productos</span>
+      </label>
+
+      <details class="imp-pegar">
+        <summary>¿Prefieres copiar y pegar desde Excel?</summary>
+        <mat-form-field appearance="outline" class="imp-pegar__campo">
+          <mat-label>Pega aquí las celdas (con la fila de encabezados)</mat-label>
+          <textarea matInput rows="6" [(ngModel)]="textoPegado"></textarea>
+        </mat-form-field>
+        <button mat-stroked-button type="button" (click)="usarPegado()" [disabled]="!textoPegado.trim() || cargandoCatalogo">Revisar lo pegado</button>
+      </details>
+
+      <p class="imp-error" role="alert" *ngIf="errorArchivo"><mat-icon>error_outline</mat-icon>{{ errorArchivo }}</p>
+    </ng-container>
+
+    <!-- ================= Paso 2 ================= -->
+    <ng-container *ngIf="(paso === 'revisar' || paso === 'guardando') && plan as p">
+      <div class="imp-archivo">
+        <mat-icon>table_view</mat-icon>
+        <span class="imp-archivo__nombre">{{ nombreArchivo }}</span>
+        <span class="imp-archivo__cols">Columnas: {{ columnasReconocidas.join(' · ') }}</span>
+      </div>
+      <p class="imp-aviso" *ngIf="p.ignoradas.length">No se usan: {{ p.ignoradas.join(', ') }}.</p>
+      <p class="imp-aviso imp-aviso--fuerte" *ngIf="faltaColumnaExistencia">
+        <mat-icon>info</mat-icon>
+        El archivo no trae columna de existencia («Contado», «Existencia» o «Cantidad»): solo se darán de alta productos y, si lo eliges, se actualizarán precios.
+      </p>
+
+      <div class="imp-resumen" role="group" aria-label="Filtrar filas">
+        <button type="button" class="imp-tarjeta" [class.imp-tarjeta--activa]="filtro === 'todos'" (click)="filtro = 'todos'; limite = 100">
+          <span class="imp-tarjeta__n">{{ p.filas.length }}</span><span>Filas</span>
+        </button>
+        <button type="button" class="imp-tarjeta imp-tarjeta--nuevo" [class.imp-tarjeta--activa]="filtro === 'crear'" (click)="filtro = 'crear'; limite = 100">
+          <span class="imp-tarjeta__n">{{ p.resumen.crear }}</span><span>Nuevos</span>
+        </button>
+        <button type="button" class="imp-tarjeta imp-tarjeta--act" [class.imp-tarjeta--activa]="filtro === 'actualizar'" (click)="filtro = 'actualizar'; limite = 100">
+          <span class="imp-tarjeta__n">{{ p.resumen.actualizar }}</span><span>Se actualizan</span>
+        </button>
+        <button type="button" class="imp-tarjeta" [class.imp-tarjeta--activa]="filtro === 'sin_cambios'" (click)="filtro = 'sin_cambios'; limite = 100">
+          <span class="imp-tarjeta__n">{{ p.resumen.sinCambios }}</span><span>Sin cambios</span>
+        </button>
+        <button type="button" class="imp-tarjeta imp-tarjeta--error" [class.imp-tarjeta--activa]="filtro === 'error'" (click)="filtro = 'error'; limite = 100">
+          <span class="imp-tarjeta__n">{{ p.resumen.errores }}</span><span>Con error</span>
+        </button>
+      </div>
+
+      <div class="imp-opciones">
+        <mat-checkbox [(ngModel)]="opciones.sumarRepetidos" (change)="replanear()" [disabled]="paso === 'guardando'">
+          Si un producto aparece dos veces, sumar lo contado
+        </mat-checkbox>
+        <mat-checkbox [(ngModel)]="opciones.actualizarPrecios" (change)="replanear()" [disabled]="paso === 'guardando'">
+          Actualizar precio y costo de los que ya existen
+        </mat-checkbox>
+        <mat-form-field appearance="outline" class="imp-opciones__cat" subscriptSizing="dynamic">
+          <mat-label>Categoría si no la trae</mat-label>
+          <mat-select [(ngModel)]="opciones.categoriaPorDefecto" (selectionChange)="replanear()" [disabled]="paso === 'guardando'">
+            <mat-option *ngFor="let c of categorias" [value]="c.valor">{{ c.etiqueta }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="imp-tabla" role="table" aria-label="Vista previa">
+        <div class="imp-fila imp-fila--cab" role="row">
+          <span role="columnheader">Fila</span>
+          <span role="columnheader">Producto</span>
+          <span role="columnheader">Qué pasa</span>
+          <span role="columnheader">Detalle</span>
+        </div>
+        <div class="imp-fila" role="row" *ngFor="let f of filasVisibles; trackBy: trackFila" [class.imp-fila--error]="f.accion === 'error'">
+          <span class="imp-fila__n" role="cell">{{ f.fila }}</span>
+          <span class="imp-fila__prod" role="cell">
+            <strong>{{ f.nombre || '—' }}</strong>
+            <small *ngIf="f.codigo">{{ f.codigo }}</small>
+          </span>
+          <span role="cell"><span class="imp-chip" [ngClass]="'imp-chip--' + f.accion">{{ etiquetaAccion(f.accion) }}</span></span>
+          <span class="imp-fila__det" role="cell">
+            <span *ngFor="let e of f.errores" class="imp-det imp-det--error">{{ e }}</span>
+            <span *ngFor="let c of f.cambios" class="imp-det">{{ c }}</span>
+            <span *ngFor="let a of f.avisos" class="imp-det imp-det--aviso">{{ a }}</span>
+          </span>
+        </div>
+        <p class="imp-vacio" *ngIf="!totalFiltradas">Nada en este grupo.</p>
+      </div>
+      <button mat-button type="button" class="imp-mas" *ngIf="totalFiltradas > limite" (click)="limite = limite + 200">
+        Ver más ({{ totalFiltradas - limite }} restantes)
+      </button>
+
+      <p class="imp-error" role="alert" *ngIf="errorGuardar"><mat-icon>error_outline</mat-icon>{{ errorGuardar }}</p>
+
+      <div class="imp-progreso" *ngIf="paso === 'guardando'" aria-live="polite">
+        <mat-progress-bar mode="determinate" [value]="total ? (hechas / total) * 100 : 0"></mat-progress-bar>
+        <span>Guardando {{ hechas }} de {{ total }}…</span>
+      </div>
+    </ng-container>
+
+    <!-- ================= Listo ================= -->
+    <ng-container *ngIf="paso === 'listo'">
+      <div class="imp-listo">
+        <mat-icon class="imp-listo__icono" [class.imp-listo__icono--parcial]="fallidas.length">{{ fallidas.length ? 'warning' : 'check_circle' }}</mat-icon>
+        <h3>{{ okGuardadas }} {{ okGuardadas === 1 ? 'producto guardado' : 'productos guardados' }}</h3>
+        <p *ngIf="!fallidas.length">Cada cambio de existencia quedó en Movimientos como «Inventario inicial» o «Conteo de inventario».</p>
+        <ng-container *ngIf="fallidas.length">
+          <p>{{ fallidas.length }} no se pudieron guardar. Puedes volver a subir el mismo archivo: lo que ya quedó no se repite.</p>
+          <ul class="imp-fallidas">
+            <li *ngFor="let r of fallidas.slice(0, 20)"><strong>Fila {{ r.fila }}:</strong> {{ r.mensaje }}</li>
+          </ul>
+          <button mat-stroked-button type="button" (click)="descargarFallidas()"><mat-icon>download</mat-icon>Descargar lista</button>
+        </ng-container>
+      </div>
+    </ng-container>
+  </mat-dialog-content>
+
+  <mat-dialog-actions class="admin-dialog-actions">
+    <ng-container [ngSwitch]="paso">
+      <ng-container *ngSwitchCase="'elegir'">
+        <button mat-button type="button" (click)="cerrar()">Cancelar</button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'revisar'">
+        <button mat-button type="button" (click)="volverAElegir()"><mat-icon>arrow_back</mat-icon>Otro archivo</button>
+        <span class="imp-acciones__esp"></span>
+        <button mat-stroked-button type="button" *ngIf="plan?.resumen?.errores" (click)="descargarErrores()">
+          <mat-icon>download</mat-icon>Filas con error
+        </button>
+        <button mat-raised-button class="btn-primary-teal" type="button" [disabled]="!porAplicar" (click)="importar()">
+          <mat-icon>cloud_upload</mat-icon>
+          {{ porAplicar ? 'Importar ' + porAplicar + (porAplicar === 1 ? ' producto' : ' productos') : 'Nada que importar' }}
+        </button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'guardando'">
+        <button mat-raised-button type="button" disabled>Guardando…</button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'listo'">
+        <button mat-raised-button class="btn-primary-teal" type="button" (click)="cerrar()">Terminar</button>
+      </ng-container>
+    </ng-container>
+  </mat-dialog-actions>
+</div>

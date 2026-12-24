@@ -18,10 +18,11 @@ import { cantidadConUnidad } from '../inventario-textos.util';
 import { FiltroCatalogo, categoriasDelCatalogo, coincideCatalogo, esPorPedir } from '../inventario-catalogo-filtro.util';
 import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
 import { ProductoMovimientosDialogComponent } from './producto-movimientos-dialog.component';
+import { ImportarInventarioDialogComponent } from '../importar/importar-inventario-dialog.component';
 import Swal from 'sweetalert2';
 import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
-import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
+import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { desglosarPrecioIvaIncluido } from '../../core/utils/precio-margen.util';
 
@@ -210,6 +211,18 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   aplicarFiltro(event: Event): void {
     this.filtro = { ...this.filtro, texto: (event.target as HTMLInputElement).value || '' };
     this.refiltrar();
+  }
+
+  /** Spec 133 — subir la lista de productos y lo contado (alta masiva + conteo inicial). */
+  abrirImportar(): void {
+    this.dialog
+      .open(ImportarInventarioDialogComponent, { ...ADMIN_DIALOG_FICHA, width: '1040px' })
+      .afterClosed()
+      .subscribe((guardo) => {
+        if (guardo) {
+          Swal.fire({ icon: 'success', title: 'Inventario actualizado', text: 'Los cambios ya se ven en el catálogo.', timer: 2200, showConfirmButton: false });
+        }
+      });
   }
 
   abrirDialogoNuevoProducto(): void {

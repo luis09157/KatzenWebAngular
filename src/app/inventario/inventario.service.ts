@@ -20,6 +20,16 @@ import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
 import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
 import { cambiosParaEditar } from '../core/utils/rtdb-editar.util';
 import type { EntradaPendiente } from '../visitas/ticket-atomico.util';
+import { sugerirIvaPorCategoria } from '../core/utils/precio-margen.util';
+import type { FilaPlan } from './importar/importar-inventario.util';
+
+/** Spec 133 — cómo terminó cada fila de una importación. */
+export interface ResultadoFilaImport {
+  fila: number;
+  ok: boolean;
+  productoId?: string;
+  mensaje: string;
+}
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
 
 import { alertaSigueVigente, requiereAlertaReorden, requiereAlertaStockBajo } from './inventario-alertas.util';
@@ -52,7 +62,7 @@ export class InventarioService {
           const productos = changes
             .map((c) => ({ id: c.payload.key, ...c.payload.val() }))
             .filter((p) => p.activo !== false)
-            .sort((a, b) => a.nombre.localeCompare(b.nombre));
+            .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
 
           console.log(`✅ ${productos.length} productos obtenidos`);
           return productos;
@@ -62,6 +72,15 @@ export class InventarioService {
           return throwError(() => error);
         })
       );
+  }
+
+  /** Spec 133 — todo el catálogo, también los productos ocultos (para no duplicarlos al importar). */
+  async leerCatalogoCompleto(): Promise<Producto[]> {
+    const snap = await this.db.database.ref(this.productosPath).once('value');
+    const val = (snap.val() || {}) as Record<string, Producto>;
+    return Object.entries(val)
+      .filter(([, p]) => p && typeof p === 'object')
+      .map(([id, p]) => ({ ...p, id }));
   }
 
   getProductosPorCategoria(categoria: string): Observable<Producto[]> {
@@ -101,46 +120,161 @@ export class InventarioService {
 
       // Validar código de barras único
       const productos = await firstValueFrom(this.getProductos());
-      const duplicado = productos.find((p) => p.codigo_barras === productoData.codigo_barras);
+      const codigo = String(productoData.codigo_barras || '').trim();
+      const duplicado = codigo && productos.find((p) => String(p.codigo_barras || '').trim() === codigo);
 
       if (duplicado) {
         throw new Error('Ya existe un producto con este código de barras');
       }
 
-      // Calcular margen de ganancia
-      if (!(productoData.precio_venta > productoData.precio_compra)) {
-        throw new Error(
-          'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
-        );
-      }
-
-      const margen =
-        productoData.precio_compra > 0
-          ? ((productoData.precio_venta - productoData.precio_compra) / productoData.precio_compra) * 100
-          : 0;
-
-      const timestamp = new Date().toISOString();
-      const { stock_inicial, ...productoSinInicial } = productoData;
-
-      const producto: Producto = {
-        ...productoSinInicial,
-        tasa_iva: productoData.tasa_iva != null ? Number(productoData.tasa_iva) : productoData.iva_aplicable ? 16 : 0,
-        stock_actual: Number(stock_inicial) || 0,
-        margen_ganancia: parseFloat(margen.toFixed(2)),
-        proveedores_alternos: [],
-        activo: true,
-        created_at: timestamp,
-        updated_at: timestamp,
-      };
-
-      const ref = await this.db.list<Producto>(this.productosPath).push(producto);
-      await stampRtdbIdAfterPush(this.db, this.productosPath, ref.key);
-      console.log('✅ Producto creado exitosamente con ID:', ref.key);
-      return ref.key!;
+      return await this.crearProductoSinRevisar(productoData, 'Inventario inicial (alta de producto)');
     } catch (error) {
       console.error('❌ Error al crear producto:', error);
       throw error;
     }
+  }
+
+  /**
+   * Alta sin volver a leer el catálogo (el llamador ya revisó el código). Spec 133: la existencia
+   * inicial entra como movimiento «entrada» (antes se escribía directo en `stock_actual` y el
+   * historial del producto no explicaba de dónde salieron esas piezas).
+   */
+  private async crearProductoSinRevisar(productoData: ProductoFormData, motivoInicial: string): Promise<string> {
+    if (!(productoData.precio_venta > productoData.precio_compra)) {
+      throw new Error(
+        'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
+      );
+    }
+
+    const margen =
+      productoData.precio_compra > 0
+        ? ((productoData.precio_venta - productoData.precio_compra) / productoData.precio_compra) * 100
+        : 0;
+
+    const timestamp = new Date().toISOString();
+    const { stock_inicial, ...productoSinInicial } = productoData;
+    const inicial = Math.max(0, Number(stock_inicial) || 0);
+
+    const id = this.db.createPushId();
+    const producto: Producto = omitUndefinedRtdb({
+      ...productoSinInicial,
+      id,
+      tasa_iva: productoData.tasa_iva != null ? Number(productoData.tasa_iva) : productoData.iva_aplicable ? 16 : 0,
+      stock_actual: 0,
+      margen_ganancia: parseFloat(margen.toFixed(2)),
+      proveedores_alternos: [],
+      activo: true,
+      created_at: timestamp,
+      updated_at: timestamp,
+    }) as Producto;
+
+    const updates: Record<string, unknown> = { [`${this.productosPath}/${id}`]: producto };
+    if (inicial > 0) {
+      // Producto y su movimiento de entrada en UNA escritura: quedan los dos o ninguno.
+      producto.stock_actual = inicial;
+      const movimientoId = this.db.createPushId();
+      const costo = Number(productoData.precio_compra) || 0;
+      updates[`${this.movimientosPath}/${movimientoId}`] = omitUndefinedRtdb({
+        id: movimientoId,
+        tipo: 'entrada',
+        producto_id: id,
+        cantidad: inicial,
+        costo_unitario: costo,
+        costo_total: Math.round(inicial * costo * 100) / 100,
+        motivo: motivoInicial,
+        observaciones: '',
+        usuario_responsable_id: await this.currentStaff.getStaffId(),
+        cantidad_anterior: 0,
+        cantidad_nueva: inicial,
+        created_at: timestamp,
+      });
+    }
+    await this.db.database.ref().update(updates);
+    console.log('✅ Producto creado exitosamente con ID:', id);
+    return id;
+  }
+
+  /**
+   * Spec 133 — aplica las filas de una importación ya revisada (ver `planearImportacion`). Va fila
+   * por fila: si una falla, se anota y se sigue con las demás. Volver a importar el mismo archivo
+   * no duplica: lo que ya quedó igual sale «sin cambios» en el plan.
+   * - crear: producto nuevo + su entrada «Inventario inicial (importado)» en una escritura.
+   * - actualizar: precios (si se pidió) y existencia contada como «ajuste» (deja el número contado).
+   */
+  async importarFilas(
+    filas: FilaPlan[],
+    catalogo: Producto[],
+    onProgreso?: (hechas: number, total: number) => void
+  ): Promise<ResultadoFilaImport[]> {
+    const aplicar = filas.filter((f) => f.accion === 'crear' || f.accion === 'actualizar');
+    if (aplicar.some((f) => f.accion === 'actualizar' && f.existencia !== null)) {
+      await this.assertPuedeRegistrarAjuste();
+    }
+    const ident = await import('./productos/producto-identificacion.util');
+    const usados = new Set(
+      catalogo.flatMap((p) => [p.codigo_barras, p.pdvCodigo]).map((c) => String(c || '').replace(/\s+/g, '').toUpperCase()).filter(Boolean)
+    );
+    const resultados: ResultadoFilaImport[] = [];
+    let hechas = 0;
+    for (const f of aplicar) {
+      try {
+        if (f.accion === 'crear' && f.nuevo) {
+          const n = f.nuevo;
+          let codigo = n.codigo.trim();
+          if (codigo && usados.has(codigo.replace(/\s+/g, '').toUpperCase())) {
+            throw new Error(`El código ${codigo} ya lo usa otro producto.`);
+          }
+          while (!codigo || usados.has(codigo.toUpperCase())) codigo = ident.generarCodigoInternoProducto(n.categoria);
+          usados.add(codigo.replace(/\s+/g, '').toUpperCase());
+          const preset = ident.presetProductoPorCategoria(n.categoria);
+          const iva = sugerirIvaPorCategoria(n.categoria);
+          const minimo = n.stock_minimo ?? 0;
+          const productoId = await this.crearProductoSinRevisar(
+            omitUndefinedRtdb({
+              codigo_barras: codigo,
+              nombre: n.nombre,
+              descripcion: '',
+              categoria: n.categoria,
+              subcategoria: '',
+              marca: ident.marcaProductoODefault(n.marca),
+              presentacion: n.presentacion || preset.presentacion,
+              unidad_medida: n.unidad || preset.unidad,
+              stock_minimo: minimo,
+              stock_maximo: Math.max(100, Math.ceil(minimo * 4)),
+              punto_reorden: minimo,
+              ubicacion_almacen: n.ubicacion,
+              requiere_refrigeracion: preset.requiere_refrigeracion,
+              fecha_caducidad_alerta_dias: preset.fecha_caducidad_alerta_dias,
+              precio_compra: n.precio_compra,
+              precio_venta: n.precio_venta,
+              iva_aplicable: iva.iva_aplicable,
+              tasa_iva: iva.tasa_iva,
+              proveedor_principal_id: '',
+              requiere_receta: false,
+              controlado: false,
+              stock_inicial: f.existencia ?? 0,
+              ...(n.caducidad ? { fecha_caducidad: n.caducidad } : {}),
+            }) as ProductoFormData,
+            'Inventario inicial (importado)'
+          );
+          resultados.push({ fila: f.fila, ok: true, productoId, mensaje: 'Producto dado de alta' });
+        } else if (f.accion === 'actualizar' && f.productoId) {
+          const campos: Partial<Producto> = { ...(f.precios || {}), ...(f.ubicacion ? { ubicacion_almacen: f.ubicacion } : {}) };
+          if (Object.keys(campos).length) {
+            await this.actualizarProducto(f.productoId, campos);
+          }
+          if (f.existencia !== null && f.existencia !== f.existenciaAnterior) {
+            await this.registrarAjuste(f.productoId, f.existencia, 'Conteo de inventario (importado)', `Fila ${f.fila} del archivo`);
+          }
+          resultados.push({ fila: f.fila, ok: true, productoId: f.productoId, mensaje: 'Actualizado' });
+        }
+      } catch (error) {
+        resultados.push({ fila: f.fila, ok: false, mensaje: error instanceof Error ? error.message : String(error) });
+      }
+      hechas++;
+      onProgreso?.(hechas, aplicar.length);
+    }
+    return resultados;
   }
 
   async actualizarProducto(id: string, cambios: Partial<Producto>): Promise<void> {
@@ -527,7 +661,7 @@ export class InventarioService {
           changes
             .map((c) => ({ id: c.payload.key, ...c.payload.val() }))
             .filter((p) => p.activo !== false)
-            .sort((a, b) => a.nombre_comercial.localeCompare(b.nombre_comercial))
+            .sort((a, b) => String(a.nombre_comercial || '').localeCompare(String(b.nombre_comercial || '')))
         )
       );
   }

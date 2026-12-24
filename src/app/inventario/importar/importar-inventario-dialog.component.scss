@@ -1,0 +1,376 @@
+:host {
+  display: block;
+}
+
+.imp-pasos {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  color: var(--admin-text-secondary, #475569);
+  line-height: 1.45;
+
+  strong {
+    color: var(--admin-text, #0f172a);
+  }
+}
+
+.imp-descargas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.imp-zona {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 2px dashed var(--admin-border, #cbd5e1);
+  border-radius: var(--admin-radius-lg, 16px);
+  background: var(--admin-bg, #f8fafc);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover,
+  &--sobre {
+    border-color: var(--katzen-verde, #0d9488);
+    background: var(--katzen-verde-soft, #ecfdf5);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--katzen-verde, #0d9488);
+    outline-offset: 2px;
+  }
+
+  &__icono {
+    width: 40px;
+    height: 40px;
+    font-size: 40px;
+    color: var(--katzen-verde, #0d9488);
+  }
+
+  &__titulo {
+    font-weight: 650;
+    color: var(--admin-text, #0f172a);
+  }
+
+  &__sub {
+    font-size: 0.8125rem;
+    color: var(--admin-text-muted, #64748b);
+  }
+}
+
+.imp-pegar {
+  margin-top: 14px;
+
+  summary {
+    cursor: pointer;
+    color: var(--admin-text-secondary, #475569);
+    font-size: 0.875rem;
+    padding: 6px 0;
+  }
+
+  &__campo {
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+
+.imp-error {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--admin-radius-md, 12px);
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.imp-archivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+
+  mat-icon {
+    color: var(--katzen-verde, #0d9488);
+  }
+
+  &__nombre {
+    font-weight: 650;
+  }
+
+  &__cols {
+    color: var(--admin-text-muted, #64748b);
+    font-size: 0.8125rem;
+  }
+}
+
+.imp-aviso {
+  margin: 0 0 8px;
+  color: var(--admin-text-muted, #64748b);
+  font-size: 0.8125rem;
+
+  &--fuerte {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--admin-radius-md, 12px);
+    background: #fffbeb;
+    color: #92400e;
+  }
+}
+
+.imp-resumen {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.imp-tarjeta {
+  display: grid;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid var(--admin-border, #e2e8f0);
+  border-radius: var(--admin-radius-md, 12px);
+  background: var(--admin-surface, #fff);
+  color: var(--admin-text-secondary, #475569);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  text-align: center;
+  min-height: 56px;
+
+  &__n {
+    font-size: 1.375rem;
+    font-weight: 750;
+    color: var(--admin-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &--nuevo .imp-tarjeta__n {
+    color: #0f766e;
+  }
+
+  &--act .imp-tarjeta__n {
+    color: #1d4ed8;
+  }
+
+  &--error .imp-tarjeta__n {
+    color: #b91c1c;
+  }
+
+  &--activa {
+    border-color: var(--katzen-verde, #0d9488);
+    box-shadow: 0 0 0 1px var(--katzen-verde, #0d9488) inset;
+    background: var(--katzen-verde-soft, #ecfdf5);
+  }
+}
+
+.imp-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+
+  &__cat {
+    width: 220px;
+  }
+}
+
+.imp-tabla {
+  border: 1px solid var(--admin-border, #e2e8f0);
+  border-radius: var(--admin-radius-md, 12px);
+  overflow: hidden;
+}
+
+.imp-fila {
+  display: grid;
+  grid-template-columns: 52px minmax(160px, 1.3fr) 120px minmax(160px, 2fr);
+  gap: 10px;
+  align-items: start;
+  padding: 8px 12px;
+  border-top: 1px solid var(--admin-border, #e2e8f0);
+  font-size: 0.875rem;
+
+  &--cab {
+    border-top: 0;
+    background: var(--admin-bg, #f8fafc);
+    font-weight: 650;
+    color: var(--admin-text-secondary, #475569);
+    font-size: 0.8125rem;
+  }
+
+  &--error {
+    background: #fffafa;
+  }
+
+  &__n {
+    color: var(--admin-text-muted, #64748b);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__prod {
+    display: grid;
+    min-width: 0;
+
+    strong {
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--admin-text-muted, #64748b);
+    }
+  }
+
+  &__det {
+    display: grid;
+    gap: 2px;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 40px 1fr;
+
+    &--cab span:nth-child(n + 3) {
+      display: none;
+    }
+
+    > span:nth-child(3),
+    > span:nth-child(4) {
+      grid-column: 2;
+    }
+  }
+}
+
+.imp-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+
+  &--crear {
+    background: #ccfbf1;
+    color: #0f766e;
+  }
+
+  &--actualizar {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &--error {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}
+
+.imp-det {
+  color: var(--admin-text, #0f172a);
+
+  &--error {
+    color: #b91c1c;
+  }
+
+  &--aviso {
+    color: var(--admin-text-muted, #64748b);
+    font-size: 0.8125rem;
+  }
+}
+
+.imp-vacio {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--admin-text-muted, #64748b);
+}
+
+.imp-mas {
+  margin-top: 6px;
+}
+
+.imp-progreso {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.875rem;
+  color: var(--admin-text-secondary, #475569);
+}
+
+.imp-listo {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 16px 0;
+  text-align: center;
+
+  h3 {
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    color: var(--admin-text-secondary, #475569);
+    max-width: 52ch;
+  }
+
+  &__icono {
+    width: 48px;
+    height: 48px;
+    font-size: 48px;
+    color: #16a34a;
+
+    &--parcial {
+      color: #d97706;
+    }
+  }
+}
+
+.imp-fallidas {
+  text-align: left;
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.imp-acciones__esp {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  /* Más específico que el `nowrap !important` global de inventario-dialog.scss. */
+  .imp.admin-dialog-shell .admin-dialog-actions {
+    padding: 12px 16px 16px !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 8px;
+
+    .btn-primary-teal {
+      order: -1;
+      flex: 1 1 100% !important;
+      width: 100%;
+      margin: 0 !important;
+    }
+  }
+
+  .imp-acciones__esp {
+    display: none;
+  }
+}
