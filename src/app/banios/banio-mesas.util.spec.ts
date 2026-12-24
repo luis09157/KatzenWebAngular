@@ -68,7 +68,7 @@ describe('banio-mesas.util (spec 143)', () => {
   it('textos de apoyo', () => {
     expect(iniciales('Mónica')).toBe('M');
     expect(iniciales('')).toBe('?');
-    expect(mensajeListoWhatsapp('Ana López', 'Simba')).toContain('Hola Ana, Simba ya está lista');
+    expect(mensajeListoWhatsapp('Ana López', 'Simba')).toContain('Hola Ana, el baño de Simba ya terminó');
     expect(haceCuanto(ahora.getTime() - 25 * 60000, ahora)).toBe('hace 25 min');
     expect(haceCuanto(ahora.getTime() - 70 * 60000, ahora)).toBe('hace 1 h 10 min');
     expect(haceCuanto(undefined, ahora)).toBe('');

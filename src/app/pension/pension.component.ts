@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
-import { hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
+import { formatMoneyMx, hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
 import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 import { Subject, firstValueFrom } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -25,6 +25,19 @@ import { promptMontoVisita } from '../visitas/visita-atalho.util';
 import { coincidenciaTextoListado, listadoFechaIso } from '../core/utils/listado-hoy-manana.util';
 import { ClasificadorAgenda, FiltroAgenda } from '../core/utils/agenda-filtros.util';
 import { AgendaListadoState } from '../shared/admin/agenda-listado.state';
+import { avisoBreve } from '../core/ui/aviso-breve';
+import { ClientesService } from '../clientes/clientes.service';
+import { PacientesService } from '../pacientes/pacientes.service';
+import { buildWhatsappUrl, normalizarTelefonoMx } from '../recordatorios/recordatorio-whatsapp.util';
+import {
+  VistaPension,
+  mensajeSalidaWhatsapp,
+  montoAlEntregar,
+  nocheDe,
+  textoLlegada,
+  textoSalida,
+  vistaPension,
+} from './pension-dia.util';
 
 /**
  * Estancia en la agenda (2026-10-26):
@@ -92,10 +105,8 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get listadoMeta(): string {
-    if (this.loading || !this.todasFilas.length) return '';
-    if (this.vistaSecciones) {
-      return `Pendientes · ${this.agenda.cuentas.pendientes || 0}`;
-    }
+    // Spec 144 — en Pendientes el número ya está en el botón del filtro.
+    if (this.loading || !this.todasFilas.length || this.vistaSecciones) return '';
     return `${this.tituloListaPlana} · ${this.dataSource.data.length}`;
   }
 
@@ -137,8 +148,150 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
-    private visitasService: VisitasService
+    private visitasService: VisitasService,
+    private clientesService: ClientesService,
+    private pacientesService: PacientesService
   ) {}
+
+  /** Spec 144 — pestañas: el día (hospedados, salen, entran) o reservas e historial. */
+  vistaPen: 'hoy' | 'historial' = 'hoy';
+  dia: VistaPension<PensionEstancia> = vistaPension([], hoyLocalIsoDate());
+  clientesContacto: { [id: string]: { nombre: string; telefono: string } } = {};
+  pacientesInfo: { [id: string]: { raza?: string; especie?: string; peso?: string | number; alergias?: string[] } } = {};
+
+  private actualizarDia(): void {
+    this.dia = vistaPension(this.todasFilas, hoyLocalIsoDate());
+  }
+
+  private cargarContactos(): void {
+    this.clientesService
+      .getClientes()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((clientes) => {
+        for (const c of (clientes || []) as Array<{ id: string; nombre?: string; nombreCliente?: string; telefono?: unknown }>) {
+          this.clientesContacto[c.id] = { nombre: String(c.nombre || c.nombreCliente || ''), telefono: String(c.telefono ?? '') };
+        }
+      });
+    this.pacientesService
+      .getPacientes()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((pacientes) => {
+        for (const p of (pacientes || []) as Array<{ id: string; raza?: string; especie?: string; peso?: string | number; alergias?: unknown }>) {
+          const alergias = Array.isArray(p.alergias) ? p.alergias.map(String).filter((a) => a.trim()) : [];
+          this.pacientesInfo[p.id] = { raza: p.raza, especie: p.especie, peso: p.peso, alergias };
+        }
+      });
+  }
+
+  descripcionMascota(r: PensionEstancia): string {
+    const info = this.pacientesInfo[r.paciente_id] || {};
+    const peso = info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
+    return [info.raza || info.especie || '', peso].filter(Boolean).join(' · ');
+  }
+
+  alergiasDe(r: PensionEstancia): string[] {
+    return this.pacientesInfo[r.paciente_id]?.alergias || [];
+  }
+
+  noche(r: PensionEstancia): { actual: number; total: number; avance: number } {
+    return nocheDe(r, hoyLocalIsoDate());
+  }
+
+  salidaTexto(r: PensionEstancia): string {
+    return textoSalida(r, hoyLocalIsoDate());
+  }
+
+  llegadaTexto(r: PensionEstancia): string {
+    return textoLlegada(r, hoyLocalIsoDate());
+  }
+
+  salidaAtrasada(r: PensionEstancia): boolean {
+    return String(r.fecha_salida_prevista || '').slice(0, 10) < hoyLocalIsoDate();
+  }
+
+  llegadaAtrasada(r: PensionEstancia): boolean {
+    return String(r.fecha_ingreso || '').slice(0, 10) < hoyLocalIsoDate();
+  }
+
+  montoHoy(r: PensionEstancia): number {
+    return montoAlEntregar(r, hoyLocalIsoDate());
+  }
+
+  primerNombreDueno(r: PensionEstancia): string {
+    const n = this.clientesContacto[r.cliente_id]?.nombre || String(r.cliente || '');
+    return n.split(/\s+/)[0] || 'el dueño';
+  }
+
+  haceDe(ms: number | undefined): string {
+    if (!ms) return '';
+    const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (min < 1) return 'hace un momento';
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.floor(min / 60);
+    return min % 60 ? `hace ${h} h ${min % 60} min` : `hace ${h} h`;
+  }
+
+  get resumenHoy(): string {
+    const k = this.dia.kpis;
+    if (!k.hospedados && !k.entranHoy) return 'Sin huéspedes hoy';
+    const partes = [`${k.hospedados} ${k.hospedados === 1 ? 'huésped' : 'huéspedes'}`];
+    if (k.salenHoy) partes.push(`${k.salenHoy} ${k.salenHoy === 1 ? 'sale' : 'salen'} hoy`);
+    if (k.entranHoy) partes.push(`${k.entranHoy} ${k.entranHoy === 1 ? 'entra' : 'entran'} hoy`);
+    return partes.join(' · ');
+  }
+
+  /** Ya llegó: pasa a hospedado sin ventana de confirmación. */
+  async llego(r: PensionEstancia, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!r?.id) return;
+    try {
+      await this.pensionService.actualizarEstancia(r.id, { estado: 'activa' });
+      void avisoBreve(`${r.paciente || 'La mascota'} ya está hospedada`);
+    } catch (error) {
+      this.logger.error('Error al registrar ingreso:', error);
+      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar ingreso'), 'error');
+    }
+  }
+
+  async avisarSalida(r: PensionEstancia, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    const c = this.clientesContacto[r.cliente_id];
+    const tel = normalizarTelefonoMx(c?.telefono || '');
+    if (!tel || !r.id) {
+      void avisoBreve('Sin celular', 'Este dueño no tiene celular guardado. Agrégalo en Clientes.', 4000);
+      return;
+    }
+    const ventana = window.open(buildWhatsappUrl(tel, mensajeSalidaWhatsapp(c?.nombre || '', String(r.paciente || ''))), '_blank', 'noopener');
+    if (!ventana) {
+      void avisoBreve('No se abrió WhatsApp', 'Vuelve a tocar «Avisar por WhatsApp».', 4000);
+      return;
+    }
+    try {
+      await this.pensionService.actualizarEstancia(r.id, { avisado_at: Date.now() });
+      void avisoBreve(`Avisado a ${this.primerNombreDueno(r)}`);
+    } catch (error) {
+      this.logger.error('Error al guardar aviso de salida:', error);
+    }
+  }
+
+  /** Registra la salida de hoy y manda al ticket con el monto de las noches reales. */
+  async entregarYCobrar(r: PensionEstancia, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    if (!r?.id) return;
+    const hoy = hoyLocalIsoDate();
+    try {
+      if (r.estado === 'activa') {
+        await this.pensionService.actualizarEstancia(r.id, { estado: 'finalizada', fecha_salida_real: hoy });
+      }
+    } catch (error) {
+      this.logger.error('Error al registrar salida:', error);
+      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar salida'), 'error');
+      return;
+    }
+    const monto = r.estado === 'activa' ? this.montoHoy(r) : Number(r.precio_total) || 0;
+    await this.agregarAVisita({ ...r, estado: 'finalizada', fecha_salida_real: r.fecha_salida_real || hoy, precio_total: monto });
+  }
+
 
   /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
   abrirMenu(fila: PensionEstancia): void {
@@ -148,6 +301,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarContactos();
   }
 
   ngAfterViewInit(): void {
@@ -175,6 +329,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
             .filter((r) => r.estado === 'activa' || r.estado === 'reservada')
             .reduce((sum, r) => sum + (Number(r.precio_total) || 0), 0);
           this.aplicarVistaListado();
+          this.actualizarDia();
           this.tablaInicializada = true;
           this.loading = false;
         },
@@ -245,20 +400,6 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       default:
         this.editar(row);
     }
-  }
-
-  /** Spec 138 — lugares de hoy: quién está hospedado y quién llega (reservas). */
-  get hospedadas(): PensionEstancia[] {
-    return this.todasFilas
-      .filter((r) => r.estado === 'activa')
-      .sort((a, b) => String(a.fecha_salida_prevista || '').localeCompare(String(b.fecha_salida_prevista || '')));
-  }
-
-  get porLlegar(): PensionEstancia[] {
-    return this.todasFilas
-      .filter((r) => r.estado === 'reservada')
-      .sort((a, b) => String(a.fecha_ingreso || '').localeCompare(String(b.fecha_ingreso || '')))
-      .slice(0, 4);
   }
 
   trackEstancia(_: number, r: PensionEstancia): string {
@@ -554,6 +695,6 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatMoney(n: number | undefined): string {
-    return `$${(Number(n) || 0).toFixed(0)}`;
+    return formatMoneyMx(Number(n) || 0, 0);
   }
 }

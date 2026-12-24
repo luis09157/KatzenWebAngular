@@ -23,6 +23,8 @@ export interface PensionEstancia {
   /** Spec 039/040 — ticket de visita. */
   visitaId?: string;
   cobradaEnVisitaId?: string;
+  /** Spec 144 — cuándo se avisó al dueño que hoy sale (ms; aditivo, la app lo ignora). */
+  avisado_at?: number;
   activo: boolean;
   created_at: string;
   updated_at?: string;

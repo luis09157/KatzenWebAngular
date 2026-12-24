@@ -197,7 +197,7 @@ function calcularLibreA<T extends FilaMesa>(m: MesaPeluquera<T>, ahora: Date): s
 export function mensajeListoWhatsapp(nombreDueno: string, nombreMascota: string): string {
   const saludo = nombreDueno ? `Hola ${nombreDueno.split(/\s+/)[0]}` : 'Hola';
   const mascota = nombreMascota || 'tu mascota';
-  return `${saludo}, ${mascota} ya está lista y guapa 🐾. Puedes pasar por ella cuando gustes a KATZEN, Blvd. Acapulco 611. ¡Gracias!`;
+  return `${saludo}, el baño de ${mascota} ya terminó 🐾. Puedes pasar cuando gustes a KATZEN, Blvd. Acapulco 611. ¡Gracias!`;
 }
 
 /** «hace 25 min» / «hace 1 h 10 min». */

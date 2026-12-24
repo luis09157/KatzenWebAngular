@@ -120,77 +120,19 @@
   }
 }
 
-/* Spec 138 — lugares de pensión */
-.lugares27 {
-  margin: 0 0 16px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid #e4eaea;
-  border-radius: 18px;
+/* Spec 144 — anchos de la tabla de estancias (lo demás vive en styles/_dia27.scss). */
+.table-scroll table .mat-column-fechas {
+  width: 200px;
 }
-.lugares27__head h2 {
-  margin: 0 0 12px;
-  font-size: 18px;
-  color: #132022;
+.table-scroll table .mat-column-tamano {
+  width: 110px;
 }
-.lugares27__head h2 span {
-  margin-left: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #5d6b6c;
+.table-scroll table .mat-column-precio {
+  width: 150px;
 }
-.lugares27__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+.table-scroll table .mat-column-estado {
+  width: 120px;
 }
-.lugares27__card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid #e4eaea;
-  border-radius: 16px;
-  cursor: pointer;
-}
-.lugares27__card--llega {
-  border-style: dashed;
-}
-.lugares27__top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.lugares27__ini {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #fff3e0;
-  color: #b45309;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-}
-.lugares27__ini--llega {
-  background: #f1f5f5;
-  color: #3d4a4b;
-}
-.lugares27__txt {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.lugares27__txt strong {
-  font-size: 15px;
-  color: #132022;
-}
-.lugares27__txt span,
-.lugares27__sale {
-  font-size: 13px;
-  color: #5d6b6c;
-}
-.lugares27__card button {
-  min-height: 40px;
+.table-scroll table .mat-column-acciones {
+  width: 96px;
 }

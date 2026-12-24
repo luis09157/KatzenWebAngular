@@ -1,0 +1,620 @@
+/*
+ * Vista del día 2027 (spec 143/144): piezas compartidas por Peluquería y Pensión.
+ * Pestañas, números de arriba, tarjeta «actual» con avance, filas de «sigue», columna lateral
+ * (para entregar / sale hoy) y resumen del período. --dia-color cambia el color del área.
+ */
+
+.dia-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 16px;
+  background: #eef3f3;
+  border-radius: 12px;
+}
+.dia-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--k27-muted, #5d6b6c);
+  cursor: pointer;
+}
+.dia-tabs button.on {
+  background: #fff;
+  color: var(--k27-ink, #132022);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.dia.dia--pension {
+  --dia-color: #d97706;
+  --dia-suave: #fef3c7;
+  --dia-tinta: #92400e;
+  --dia-borde: #fcd9a0;
+  --dia-halo: #fff7e6;
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+  --dia-color: #2563eb;
+  --dia-suave: #e7eeff;
+  --dia-tinta: #1d4ed8;
+  --dia-borde: #bfd3ff;
+  --dia-halo: #eef3ff;
+  --dia-linea: var(--k27-line, #e4eaea);
+}
+.dia-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.dia-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--dia-linea);
+  border-radius: 16px;
+  min-width: 0;
+}
+.dia-kpi span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-kpi strong {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.dia-kpi strong.azul {
+  color: var(--dia-color);
+}
+.dia-kpi small {
+  font-size: 12px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-kpi--aviso {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.dia-kpi--aviso strong,
+.dia-kpi--aviso small {
+  color: #92400e;
+}
+.dia-cargando {
+  padding: 24px;
+  color: var(--k27-muted, #5d6b6c);
+}
+
+.dia-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+.dia-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.dia-mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.dia-mesa__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dia-mesa__head div {
+  display: flex;
+  flex-direction: column;
+}
+.dia-mesa__head strong {
+  font-size: 16px;
+}
+.dia-mesa__head div span,
+.dia-fila__txt > span,
+.dia-entregar__id span,
+.dia-sin span,
+.dia-actual__nom span {
+  font-size: 12.5px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 99px;
+  background: var(--dia-color);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: none;
+}
+.dia-mesa:nth-child(3n + 2) .dia-avatar {
+  background: #7c3aed;
+}
+.dia-mesa:nth-child(3n + 3) .dia-avatar {
+  background: #0f766e;
+}
+.dia-ini {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--dia-suave, #e7eeff);
+  color: var(--dia-tinta, #1d4ed8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+}
+.dia-ini--lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 20px;
+}
+.dia-ini--verde {
+  background: #e8f7ee;
+  color: #166534;
+}
+.dia-ini--ambar {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dia-actual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--dia-borde, #bfd3ff);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--dia-halo, #eef3ff);
+  cursor: pointer;
+}
+.dia-etapa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dia-color);
+}
+.dia-etapa i,
+.dia-tit i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--dia-color);
+}
+.dia-actual__id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dia-actual__nom {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.dia-actual__nom strong {
+  font-size: 19px;
+}
+.dia-actual__serv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dia-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dia-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #f1f5f5;
+  color: var(--k27-ink, #132022);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dia-chip--aviso {
+  background: #fef3c7;
+  color: #92400e;
+}
+.dia-chip--alerta {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.dia-chip--ok {
+  background: #e8f7ee;
+  color: #166534;
+}
+.dia-chip--gato {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+.dia-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dia-avance__txt {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-avance__barra {
+  height: 8px;
+  border-radius: 99px;
+  background: #eef3f3;
+  overflow: hidden;
+}
+.dia-avance__barra div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--dia-color);
+  transition: width 0.4s ease;
+}
+.dia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dia-precio {
+  margin-left: auto;
+  font-size: 15px;
+}
+.dia-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-fila,
+.dia-sin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--dia-linea);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.dia-fila__txt,
+.dia-sin > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.dia-fila__txt > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dia-fila__txt strong,
+.dia-sin strong {
+  font-size: 14px;
+}
+.dia-fila__txt > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dia-libre,
+.dia-vacio {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--k27-muted, #5d6b6c);
+}
+
+.dia-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.dia-tit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dia-tit strong {
+  font-size: 16px;
+}
+.dia-tit span {
+  font-size: 13px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-tit i.verde {
+  background: #16a34a;
+}
+.dia-tit i.ambar {
+  background: #f59e0b;
+}
+.dia-entregar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--dia-linea);
+  border-radius: 18px;
+  cursor: pointer;
+}
+.dia-entregar__id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dia-entregar__id div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.dia-estado {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.dia-estado--ok {
+  color: #166534;
+}
+.dia-estado--aviso {
+  color: #92400e;
+}
+.dia-wa.mat-mdc-unelevated-button {
+  --mdc-filled-button-container-color: #e8f7ee;
+  --mdc-filled-button-label-text-color: #166534;
+  font-weight: 600;
+}
+.dia-sin {
+  border: 1px dashed #f59e0b;
+  background: #fffbeb;
+}
+.dia-sin span {
+  color: #92400e;
+}
+.dia-entregados {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--dia-linea);
+  border-radius: 18px;
+  font-size: 13px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-entregados strong {
+  font-size: 14px;
+  color: var(--k27-ink, #132022);
+}
+.dia-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--k27-accent, #0a969b);
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .dia-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .dia-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dia-tabs {
+    display: flex;
+  }
+  .dia-tabs button {
+    flex: 1;
+  }
+  .dia-fila {
+    flex-wrap: wrap;
+  }
+  .dia-fila__txt {
+    flex-basis: calc(100% - 50px);
+  }
+  .dia-fila > .dia-chip {
+    margin-left: 44px;
+  }
+  .dia-fila > button {
+    margin-left: auto;
+  }
+}
+
+
+/* Celdas de dos líneas y resumen del período en una tarjeta. */
+.celda2 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.celda2 strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--k27-ink, #132022);
+}
+.celda2 span,
+.celda-muted {
+  font-size: 12.5px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 4px 0 24px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--k27-line, #e4eaea);
+  border-radius: 18px;
+}
+.dia-resumen__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dia-resumen__head strong {
+  font-size: 16px;
+}
+.dia-tabs--mini {
+  margin: 0;
+}
+.dia-tabs--mini button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.dia-resumen__nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.dia-resumen__nums > * {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f6f8f8;
+  min-width: 0;
+  text-align: left;
+}
+.dia-resumen__nums span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-resumen__nums strong {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--k27-ink, #132022);
+}
+.dia-resumen__nums small {
+  font-size: 12px;
+  color: var(--k27-muted, #5d6b6c);
+}
+.dia-resumen__clic {
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.dia-resumen__clic:hover {
+  border-color: var(--k27-accent, #0a969b);
+  background: var(--k27-accent-soft, #e3f4f4);
+}
+.dia-resumen__tam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dia-resumen__lbl {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--k27-muted, #5d6b6c);
+}
+
+@media (max-width: 720px) {
+  .dia-resumen__nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Spec 144 — piezas que agrega Pensión. */
+.dia-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.dia-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.dia-cards .dia-actual {
+  border-color: var(--k27-line, #e4eaea);
+  box-shadow: none;
+}
+.dia-tit i.gris {
+  background: #94a3b8;
+}
+.dia-tit {
+  margin-top: 4px;
+}
+.dia-notas {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f8f8;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--k27-ink-2, #2b3b3c);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dia-fila--suave {
+  background: transparent;
+}
+.dia-estado--alerta {
+  color: #b91c1c;
+}
+
+/* En celular, en Pensión va primero quién sale hoy (es lo urgente). */
+@media (max-width: 1100px) {
+  .dia--pension .dia-lado {
+    order: -1;
+  }
+}

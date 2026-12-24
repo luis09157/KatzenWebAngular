@@ -7,67 +7,143 @@
   <ng-container *ngIf="!loading">
     <div class="admin-list-shell">
       <app-admin-page-banner
-        accent="teal"
-        icon="hotel"
-        title="Pensión / alojamiento"
-        subtitle="Check-in y check-out aquí. El cobro se hace en Ticket del día."
+        title="Pensión"
+        [subtitle]="vistaPen === 'hoy' ? resumenHoy : 'Reservas, estancias terminadas y cobros.'"
       >
         <div bannerActions>
           <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nueva()">
             <mat-icon>add</mat-icon>
-            Nueva estancia
+            Reservar estancia
           </button>
         </div>
       </app-admin-page-banner>
 
-      <!-- Spec 138 — lugares: quién está hoy y quién llega. -->
-      <section class="lugares27" *ngIf="hospedadas.length || porLlegar.length" aria-label="Lugares de pensión">
-        <header class="lugares27__head">
-          <h2>Hospedados ahora <span>{{ hospedadas.length }}</span></h2>
-        </header>
-        <div class="lugares27__grid">
-          <article
-            class="lugares27__card"
-            *ngFor="let r of hospedadas; trackBy: trackEstancia"
-            (click)="editar(r)"
-          >
-            <div class="lugares27__top">
-              <span class="lugares27__ini" aria-hidden="true">{{ (r.paciente || '?').charAt(0) }}</span>
-              <div class="lugares27__txt">
-                <strong>{{ r.paciente }}</strong>
-                <span>{{ r.cliente }}</span>
-              </div>
+      <!-- Spec 144 — el día de pensión: quién está, quién sale (avisar → entregar y cobrar) y quién entra. -->
+      <nav class="dia-tabs" role="tablist" aria-label="Vista de pensión">
+        <button type="button" role="tab" [attr.aria-selected]="vistaPen === 'hoy'" [class.on]="vistaPen === 'hoy'" (click)="vistaPen = 'hoy'">Hoy</button>
+        <button type="button" role="tab" [attr.aria-selected]="vistaPen === 'historial'" [class.on]="vistaPen === 'historial'" (click)="vistaPen = 'historial'">Reservas e historial</button>
+      </nav>
+
+      <section class="dia dia--pension" *ngIf="vistaPen === 'hoy'" aria-label="Pensión de hoy">
+        <div class="dia-kpis">
+          <div class="dia-kpi"><span>Hospedados</span><strong class="azul">{{ dia.kpis.hospedados }}</strong></div>
+          <div class="dia-kpi" [class.dia-kpi--aviso]="dia.kpis.sinAvisar > 0">
+            <span>Salen hoy</span><strong>{{ dia.kpis.salenHoy }}</strong>
+            <small *ngIf="dia.kpis.sinAvisar">{{ dia.kpis.sinAvisar }} sin avisar al dueño</small>
+          </div>
+          <div class="dia-kpi"><span>Entran</span><strong>{{ dia.kpis.entranHoy }}</strong><small>hoy · {{ dia.kpis.entranManana }} mañana</small></div>
+          <div class="dia-kpi"><span>Por cobrar</span><strong>{{ formatMoney(dia.kpis.porCobrar) }}</strong><small>{{ dia.porCobrar.length }} ya salieron</small></div>
+        </div>
+
+        <div class="dia-grid">
+          <div class="dia-main">
+            <div class="dia-tit"><i></i><strong>Hospedados</strong><span>{{ dia.hospedados.length }}</span></div>
+            <app-admin-empty-state
+              *ngIf="!dia.hospedados.length"
+              icon="hotel"
+              title="Nadie hospedado por ahora"
+              message="Cuando llegue una reserva, toca «Llegó» y aparece aquí."
+            ></app-admin-empty-state>
+            <div class="dia-cards">
+              <article class="dia-actual" *ngFor="let r of dia.hospedados; trackBy: trackEstancia" (click)="editar(r)">
+                <div class="dia-actual__id">
+                  <span class="dia-ini dia-ini--lg">{{ (r.paciente || '?').charAt(0) }}</span>
+                  <div class="dia-actual__nom">
+                    <strong>{{ r.paciente }}</strong>
+                    <span>{{ descripcionMascota(r) || r.cliente }}</span>
+                  </div>
+                  <span class="dia-chip" *ngIf="r.tamano_mascota">{{ tamanoLabels[r.tamano_mascota] }}</span>
+                </div>
+                <div class="dia-chips" *ngIf="alergiasDe(r).length">
+                  <span class="dia-chip dia-chip--alerta" *ngFor="let a of alergiasDe(r)">Alergia: {{ a }}</span>
+                </div>
+                <p class="dia-notas" *ngIf="r.notas">{{ r.notas }}</p>
+                <div class="dia-avance">
+                  <div class="dia-avance__txt">
+                    <span>Noche {{ noche(r).actual }} de {{ noche(r).total }}</span>
+                    <span>Sale {{ fechaCorta(r.fecha_salida_prevista) }}</span>
+                  </div>
+                  <div class="dia-avance__barra"><div [style.width.%]="noche(r).avance"></div></div>
+                </div>
+                <div class="dia-acciones">
+                  <button mat-stroked-button type="button" (click)="editar(r); $event.stopPropagation()">Ver / anotar</button>
+                  <strong class="dia-precio" *ngIf="r.precio_total">{{ formatMoney(r.precio_total) }}</strong>
+                </div>
+              </article>
             </div>
-            <span class="lugares27__sale">Sale {{ fechaCorta(r.fecha_salida_prevista) }} · {{ diasEstancia(r) }} noches</span>
-            <button mat-stroked-button type="button" (click)="ejecutarAccionPension(r, $event)">
-              <mat-icon>{{ accionPrincipalPension(r).icon }}</mat-icon>
-              {{ accionPrincipalPension(r).label }}
-            </button>
-          </article>
-          <article
-            class="lugares27__card lugares27__card--llega"
-            *ngFor="let r of porLlegar; trackBy: trackEstancia"
-            (click)="editar(r)"
-          >
-            <div class="lugares27__top">
-              <span class="lugares27__ini lugares27__ini--llega" aria-hidden="true">{{ (r.paciente || '?').charAt(0) }}</span>
-              <div class="lugares27__txt">
-                <strong>{{ r.paciente }}</strong>
-                <span>Llega {{ fechaCorta(r.fecha_ingreso) }}</span>
+
+            <ng-container *ngIf="dia.entran.length || dia.proximas.length">
+              <div class="dia-tit"><i class="gris"></i><strong>Entran</strong><span>{{ dia.entran.length }}</span></div>
+              <article class="dia-fila" *ngFor="let r of dia.entran; trackBy: trackEstancia" (click)="editar(r)">
+                <span class="dia-ini">{{ (r.paciente || '?').charAt(0) }}</span>
+                <div class="dia-fila__txt">
+                  <div><strong>{{ r.paciente }}</strong><span class="dia-chip" *ngIf="r.tamano_mascota">{{ tamanoLabels[r.tamano_mascota] }}</span></div>
+                  <span>{{ r.cliente }} · hasta {{ fechaCorta(r.fecha_salida_prevista) }}</span>
+                </div>
+                <span class="dia-chip" [class.dia-chip--aviso]="llegadaAtrasada(r)">{{ llegadaTexto(r) }}</span>
+                <button mat-stroked-button type="button" (click)="llego(r, $event)">Llegó</button>
+              </article>
+              <ng-container *ngIf="dia.proximas.length">
+                <span class="dia-sub">Próximas reservas</span>
+                <article class="dia-fila dia-fila--suave" *ngFor="let r of dia.proximas; trackBy: trackEstancia" (click)="editar(r)">
+                  <span class="dia-ini">{{ (r.paciente || '?').charAt(0) }}</span>
+                  <div class="dia-fila__txt">
+                    <div><strong>{{ r.paciente }}</strong></div>
+                    <span>{{ r.cliente }}</span>
+                  </div>
+                  <span class="dia-chip">{{ fechaCorta(r.fecha_ingreso) }} → {{ fechaCorta(r.fecha_salida_prevista) }}</span>
+                </article>
+              </ng-container>
+            </ng-container>
+          </div>
+
+          <aside class="dia-lado">
+            <div class="dia-tit"><i class="verde"></i><strong>Salen hoy</strong><span>{{ dia.salenHoy.length }}</span></div>
+            <p class="dia-vacio" *ngIf="!dia.salenHoy.length">Nadie sale hoy.</p>
+            <article class="dia-entregar" *ngFor="let r of dia.salenHoy; trackBy: trackEstancia" (click)="editar(r)">
+              <div class="dia-entregar__id">
+                <span class="dia-ini dia-ini--verde">{{ (r.paciente || '?').charAt(0) }}</span>
+                <div><strong>{{ r.paciente }}</strong><span>{{ r.cliente }} · {{ noche(r).total }} {{ noche(r).total === 1 ? 'noche' : 'noches' }}</span></div>
+                <strong *ngIf="montoHoy(r)">{{ formatMoney(montoHoy(r)) }}</strong>
               </div>
+              <span class="dia-estado dia-estado--ok" *ngIf="r.avisado_at">✓ Avisado a {{ primerNombreDueno(r) }} · {{ haceDe(r.avisado_at) }}</span>
+              <span class="dia-estado dia-estado--aviso" *ngIf="!r.avisado_at">{{ salidaTexto(r) }} · falta avisar</span>
+              <span class="dia-estado dia-estado--alerta" *ngIf="r.avisado_at && salidaAtrasada(r)">{{ salidaTexto(r) }}</span>
+              <div class="dia-acciones">
+                <ng-container *ngIf="r.avisado_at; else sinAviso">
+                  <button mat-flat-button color="primary" class="k27-principal" type="button" (click)="entregarYCobrar(r, $event)">Entregar y cobrar</button>
+                  <button mat-stroked-button type="button" (click)="avisarSalida(r, $event)">Avisar otra vez</button>
+                </ng-container>
+                <ng-template #sinAviso>
+                  <button mat-flat-button type="button" class="dia-wa" (click)="avisarSalida(r, $event)">Avisar por WhatsApp</button>
+                  <button mat-stroked-button type="button" (click)="entregarYCobrar(r, $event)">Entregar y cobrar</button>
+                </ng-template>
+              </div>
+            </article>
+
+            <ng-container *ngIf="dia.porCobrar.length">
+              <div class="dia-tit"><i class="ambar"></i><strong>Ya salieron, falta cobrar</strong><span>{{ dia.porCobrar.length }}</span></div>
+              <article class="dia-sin" *ngFor="let r of dia.porCobrar; trackBy: trackEstancia" (click)="editar(r)">
+                <span class="dia-ini dia-ini--ambar">{{ (r.paciente || '?').charAt(0) }}</span>
+                <div><strong>{{ r.paciente }}</strong><span>Salió {{ fechaCorta(r.fecha_salida_real) }}<ng-container *ngIf="r.precio_total"> · {{ formatMoney(r.precio_total) }}</ng-container></span></div>
+                <button mat-stroked-button type="button" (click)="entregarYCobrar(r, $event)">Cobrar</button>
+              </article>
+            </ng-container>
+
+            <div class="dia-entregados">
+              <strong>Reservas e historial</strong>
+              <span>Todas las estancias, búsqueda y resumen del mes.</span>
+              <button type="button" class="dia-link" (click)="vistaPen = 'historial'">Ver todo →</button>
             </div>
-            <button mat-stroked-button type="button" (click)="ejecutarAccionPension(r, $event)">
-              <mat-icon>{{ accionPrincipalPension(r).icon }}</mat-icon>
-              {{ accionPrincipalPension(r).label }}
-            </button>
-          </article>
+          </aside>
         </div>
       </section>
 
       <app-admin-data-panel
+        *ngIf="vistaPen === 'historial'"
         accent="teal"
         title="Estancias"
-        description="Pendientes por defecto: atrasadas, hospedadas hoy, ingresos de mañana y de los próximos días. Usa los botones para ver finalizadas, por cobrar o pagadas."
+        description="Lo pendiente de todos los días. Usa los filtros para ver terminadas, por cobrar o pagadas."
         [meta]="listadoMeta"
         [showLegend]="todasFilasTieneDatos"
       >
@@ -171,74 +247,37 @@
       </app-admin-data-panel>
     </div>
 
-    <app-admin-kpi-grid>
-      <app-admin-stat-card
-        accent="teal"
-        [value]="ocupacionVisible"
-        label="Ocupación"
-        hint="Hospedadas ahora · toca para ver"
-        [clickable]="true"
-        (seleccionar)="cambiarFiltroAgenda('pendientes', true)"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="blue"
-        [value]="totalReservadas"
-        label="Reservadas"
-        hint="Pendientes de check-in · toca para ver"
-        [clickable]="true"
-        [activo]="agenda.filtro === 'pendientes'"
-        (seleccionar)="cambiarFiltroAgenda('pendientes', true)"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="red"
-        [value]="agenda.cuentas.por_cobrar || 0"
-        label="Por cobrar"
-        hint="Finalizadas sin pagar · toca para ver"
-        [clickable]="true"
-        [activo]="agenda.filtro === 'por_cobrar'"
-        (seleccionar)="cambiarFiltroAgenda('por_cobrar', true)"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="green"
-        [value]="formatMoney(valorEstimado)"
-        label="Valor estimado"
-        hint="Reservadas + activas"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="purple"
-        [value]="totalFinalizadas"
-        label="Finalizadas"
-        hint="Check-out hecho · toca para ver"
-        [clickable]="true"
-        [activo]="agenda.filtro === 'hechos'"
-        (seleccionar)="cambiarFiltroAgenda('hechos', true)"
-      ></app-admin-stat-card>
-    </app-admin-kpi-grid>
+    <!-- Spec 144 — resumen en una sola tarjeta (antes 5 tarjetas sueltas). -->
+    <section class="dia-resumen" *ngIf="vistaPen === 'historial'" aria-label="Resumen de pensión">
+      <header class="dia-resumen__head"><strong>Resumen</strong></header>
+      <div class="dia-resumen__nums">
+        <button type="button" class="dia-resumen__clic" (click)="cambiarFiltroAgenda('pendientes', true)"><span>Hospedadas</span><strong>{{ totalActivas }}</strong><small>{{ totalReservadas }} reservas por llegar</small></button>
+        <div><span>Valor por cobrar</span><strong>{{ formatMoney(valorEstimado) }}</strong><small>hospedadas + reservas</small></div>
+        <button type="button" class="dia-resumen__clic" (click)="cambiarFiltroAgenda('por_cobrar', true)"><span>Por cobrar</span><strong>{{ agenda.cuentas.por_cobrar || 0 }}</strong><small>terminadas sin pagar · ver</small></button>
+        <button type="button" class="dia-resumen__clic" (click)="cambiarFiltroAgenda('hechos', true)"><span>Terminadas</span><strong>{{ totalFinalizadas }}</strong><small>ver historial</small></button>
+      </div>
+    </section>
   </ng-container>
 
   <ng-template #pensionTablaTpl let-ds>
     <div class="table-scroll" *ngIf="ds && ds.data && ds.data.length > 0">
       <table mat-table [dataSource]="ds" class="admin-table">
         <ng-container matColumnDef="paciente">
-          <th mat-header-cell *matHeaderCellDef>Paciente / dueño</th>
+          <th mat-header-cell *matHeaderCellDef>Mascota</th>
           <td mat-cell *matCellDef="let row">
-            <div class="cell-primary">
-              <span>{{ row.paciente || '—' }}</span>
-              <span class="cell-secondary">{{ row.cliente || '—' }}</span>
+            <div class="celda2">
+              <strong>{{ row.paciente || '—' }}</strong>
+              <span *ngIf="row.cliente">{{ row.cliente }}</span>
             </div>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="fechas">
-          <th mat-header-cell *matHeaderCellDef>Fechas</th>
+          <th mat-header-cell *matHeaderCellDef>Estancia</th>
           <td mat-cell *matCellDef="let row">
-            <div class="fecha-compact">
-              <span>Ingreso {{ row.fecha_ingreso }}</span>
-              <span *ngIf="row.fecha_salida_prevista && !row.fecha_salida_real"
-                >Salida prev. {{ row.fecha_salida_prevista }}</span
-              >
-              <span *ngIf="row.fecha_salida_real">Salida real {{ row.fecha_salida_real }}</span>
-              <span class="cell-secondary">{{ diasEstancia(row) }} día(s)</span>
+            <div class="celda2">
+              <strong>{{ fechaCorta(row.fecha_ingreso) }} → {{ fechaCorta(row.fecha_salida_real || row.fecha_salida_prevista) || '—' }}</strong>
+              <span>{{ diasEstancia(row) }} {{ diasEstancia(row) === 1 ? 'noche' : 'noches' }}<ng-container *ngIf="row.fecha_salida_real"> · ya salió</ng-container></span>
             </div>
           </td>
         </ng-container>
@@ -246,16 +285,17 @@
         <ng-container matColumnDef="tamano">
           <th mat-header-cell *matHeaderCellDef>Tamaño</th>
           <td mat-cell *matCellDef="let row">
-            {{ row.tamano_mascota ? tamanoLabels[row.tamano_mascota] || row.tamano_mascota : '—' }}
+            <span *ngIf="row.tamano_mascota; else sinTam">{{ tamanoLabels[row.tamano_mascota] || row.tamano_mascota }}</span>
+            <ng-template #sinTam><span class="celda-muted">—</span></ng-template>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="precio">
           <th mat-header-cell *matHeaderCellDef>Precio</th>
           <td mat-cell *matCellDef="let row">
-            <div class="cell-primary">
-              <span>{{ formatMoney(row.precio_total) }}</span>
-              <span class="cell-secondary">{{ formatMoney(row.precio_dia) }}/día</span>
+            <div class="celda2">
+              <strong>{{ formatMoney(row.precio_total) }}</strong>
+              <span *ngIf="row.precio_dia">{{ formatMoney(row.precio_dia) }} por noche</span>
             </div>
           </td>
         </ng-container>

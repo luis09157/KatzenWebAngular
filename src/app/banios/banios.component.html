@@ -18,26 +18,26 @@
 
 
     <!-- Spec 143 — el día por peluquera: quién está en la mesa, quién sigue y qué falta entregar. -->
-    <nav class="pel-tabs" role="tablist" aria-label="Vista de peluquería">
+    <nav class="dia-tabs" role="tablist" aria-label="Vista de peluquería">
       <button type="button" role="tab" [attr.aria-selected]="vistaPel === 'hoy'" [class.on]="vistaPel === 'hoy'" (click)="vistaPel = 'hoy'">Hoy</button>
       <button type="button" role="tab" [attr.aria-selected]="vistaPel === 'historial'" [class.on]="vistaPel === 'historial'" (click)="vistaPel = 'historial'">Agenda e historial</button>
     </nav>
 
-    <section class="pel" *ngIf="vistaPel === 'hoy'" aria-label="Peluquería de hoy">
-      <div class="pel-kpis">
-        <div class="pel-kpi"><span>En la mesa</span><strong class="azul">{{ mesas.kpis.enMesa }}</strong></div>
-        <div class="pel-kpi"><span>Esperando turno</span><strong>{{ mesas.kpis.esperando }}</strong><small>ya llegaron</small></div>
-        <div class="pel-kpi" [class.pel-kpi--aviso]="mesas.kpis.sinAvisar > 0">
+    <section class="dia" *ngIf="vistaPel === 'hoy'" aria-label="Peluquería de hoy">
+      <div class="dia-kpis">
+        <div class="dia-kpi"><span>En la mesa</span><strong class="azul">{{ mesas.kpis.enMesa }}</strong></div>
+        <div class="dia-kpi"><span>Esperando turno</span><strong>{{ mesas.kpis.esperando }}</strong><small>ya llegaron</small></div>
+        <div class="dia-kpi" [class.dia-kpi--aviso]="mesas.kpis.sinAvisar > 0">
           <span>Para entregar</span><strong>{{ mesas.kpis.paraEntregar }}</strong>
           <small *ngIf="mesas.kpis.sinAvisar">{{ mesas.kpis.sinAvisar }} sin avisar al dueño</small>
         </div>
-        <div class="pel-kpi"><span>Cobrado hoy</span><strong>{{ formatMoney(mesas.kpis.cobrado) }}</strong><small>de {{ formatMoney(mesas.kpis.agendado) }} agendado</small></div>
+        <div class="dia-kpi"><span>Cobrado hoy</span><strong>{{ formatMoney(mesas.kpis.cobrado) }}</strong><small>de {{ formatMoney(mesas.kpis.agendado) }} agendado</small></div>
       </div>
 
-      <div class="pel-cargando" *ngIf="loading">Cargando…</div>
+      <div class="dia-cargando" *ngIf="loading">Cargando…</div>
 
-      <div class="pel-grid" *ngIf="!loading">
-        <div class="pel-mesas">
+      <div class="dia-grid" *ngIf="!loading">
+        <div class="dia-mesas">
           <app-admin-empty-state
             *ngIf="!mesas.mesas.length && !mesas.sinPeluquera.length"
             icon="spa"
@@ -45,109 +45,109 @@
             message="Agenda uno con «Agendar baño» o revisa la agenda de otros días."
           ></app-admin-empty-state>
 
-          <section class="pel-mesa" *ngFor="let m of mesas.mesas; trackBy: trackMesa">
-            <header class="pel-mesa__head">
-              <span class="pel-avatar">{{ m.iniciales }}</span>
+          <section class="dia-mesa" *ngFor="let m of mesas.mesas; trackBy: trackMesa">
+            <header class="dia-mesa__head">
+              <span class="dia-avatar">{{ m.iniciales }}</span>
               <div>
                 <strong>{{ m.nombre }}</strong>
                 <span>{{ m.total }} {{ m.total === 1 ? 'servicio' : 'servicios' }}<ng-container *ngIf="m.libreA"> · libre a las {{ m.libreA }}</ng-container></span>
               </div>
             </header>
 
-            <article class="pel-actual" *ngFor="let b of m.enMesa; trackBy: trackFilaMesa" (click)="verBanio(b)">
-              <span class="pel-etapa"><i></i>En la mesa</span>
-              <div class="pel-actual__id">
-                <span class="pel-ini pel-ini--lg">{{ (b.paciente || '?').charAt(0) }}</span>
-                <div class="pel-actual__nom">
+            <article class="dia-actual" *ngFor="let b of m.enMesa; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="dia-etapa"><i></i>En la mesa</span>
+              <div class="dia-actual__id">
+                <span class="dia-ini dia-ini--lg">{{ (b.paciente || '?').charAt(0) }}</span>
+                <div class="dia-actual__nom">
                   <strong>{{ b.paciente }}</strong>
                   <span *ngIf="descripcionMascota(b)">{{ descripcionMascota(b) }}</span>
                 </div>
-                <span class="pel-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
+                <span class="dia-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
               </div>
-              <div class="pel-actual__serv">
+              <div class="dia-actual__serv">
                 <span>{{ b.tipo_servicio_texto }}</span>
-                <div class="pel-chips">
-                  <span *ngIf="caracterDe(b) as c" class="pel-chip" [class.pel-chip--aviso]="c.tono === 'aviso'" [class.pel-chip--alerta]="c.tono === 'alerta'">{{ c.texto }}</span>
-                  <span class="pel-chip pel-chip--alerta" *ngFor="let a of alergiasDe(b)">Alergia: {{ a }}</span>
+                <div class="dia-chips">
+                  <span *ngIf="caracterDe(b) as c" class="dia-chip" [class.dia-chip--aviso]="c.tono === 'aviso'" [class.dia-chip--alerta]="c.tono === 'alerta'">{{ c.texto }}</span>
+                  <span class="dia-chip dia-chip--alerta" *ngFor="let a of alergiasDe(b)">Alergia: {{ a }}</span>
                 </div>
               </div>
-              <div class="pel-avance">
-                <div class="pel-avance__txt">
+              <div class="dia-avance">
+                <div class="dia-avance__txt">
                   <span>{{ minutosMesa(b) }} de {{ duracionMesa(b) }} min</span>
                   <span *ngIf="terminaDe(b) as t">Termina ~{{ t }}</span>
                 </div>
-                <div class="pel-avance__barra"><div [style.width.%]="avanceDe(b)"></div></div>
+                <div class="dia-avance__barra"><div [style.width.%]="avanceDe(b)"></div></div>
               </div>
-              <div class="pel-acciones">
+              <div class="dia-acciones">
                 <button mat-flat-button color="primary" class="k27-principal" type="button" (click)="listoYAvisar(b, $event)">
                   Listo, avisar al dueño
                 </button>
                 <button mat-stroked-button type="button" (click)="editarBanio(b); $event.stopPropagation()">Agregar nota</button>
-                <strong class="pel-precio" *ngIf="$any(b).precio_total > 0">{{ formatMoney($any(b).precio_total) }}</strong>
+                <strong class="dia-precio" *ngIf="$any(b).precio_total > 0">{{ formatMoney($any(b).precio_total) }}</strong>
               </div>
             </article>
 
-            <span class="pel-sub" *ngIf="m.sigue.length">Sigue</span>
-            <article class="pel-fila" *ngFor="let b of m.sigue; trackBy: trackFilaMesa" (click)="verBanio(b)">
-              <span class="pel-ini">{{ (b.paciente || '?').charAt(0) }}</span>
-              <div class="pel-fila__txt">
+            <span class="dia-sub" *ngIf="m.sigue.length">Sigue</span>
+            <article class="dia-fila" *ngFor="let b of m.sigue; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="dia-ini">{{ (b.paciente || '?').charAt(0) }}</span>
+              <div class="dia-fila__txt">
                 <div>
                   <strong>{{ b.paciente }}</strong>
-                  <span class="pel-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
-                  <span class="pel-chip pel-chip--gato" *ngIf="esGato(b)">Gato</span>
-                  <span class="pel-chip pel-chip--alerta" *ngIf="alergiasDe(b).length" title="{{ alergiasDe(b).join(', ') }}">Alergia</span>
+                  <span class="dia-chip" *ngIf="tamanoCorto[$any(b).tamano_perro]">{{ tamanoCorto[$any(b).tamano_perro] }}</span>
+                  <span class="dia-chip dia-chip--gato" *ngIf="esGato(b)">Gato</span>
+                  <span class="dia-chip dia-chip--alerta" *ngIf="alergiasDe(b).length" title="{{ alergiasDe(b).join(', ') }}">Alergia</span>
                 </div>
                 <span>{{ b.tipo_servicio_texto }}</span>
               </div>
               <ng-container *ngIf="$any(b).llegada_at; else porLlegar">
-                <span class="pel-chip pel-chip--ok">Ya llegó</span>
+                <span class="dia-chip dia-chip--ok">Ya llegó</span>
                 <button mat-stroked-button type="button" (click)="empezar(b, $event)">Empezar</button>
               </ng-container>
               <ng-template #porLlegar>
-                <span class="pel-chip">Llega {{ b.hora_banio }}</span>
+                <span class="dia-chip">Llega {{ b.hora_banio }}</span>
                 <button mat-stroked-button type="button" (click)="marcarLlegada(b, $event)">Llegó</button>
               </ng-template>
             </article>
-            <p class="pel-libre" *ngIf="!m.enMesa.length && !m.sigue.length">Sin pendientes: ya terminó lo de hoy.</p>
+            <p class="dia-libre" *ngIf="!m.enMesa.length && !m.sigue.length">Sin pendientes: ya terminó lo de hoy.</p>
           </section>
         </div>
 
-        <aside class="pel-lado">
-          <div class="pel-lado__tit"><i class="verde"></i><strong>Para entregar</strong><span>{{ mesas.paraEntregar.length }}</span></div>
-          <p class="pel-vacio" *ngIf="!mesas.paraEntregar.length">Nadie esperando a su dueño.</p>
-          <article class="pel-entregar" *ngFor="let b of mesas.paraEntregar; trackBy: trackFilaMesa" (click)="verBanio(b)">
-            <div class="pel-entregar__id">
-              <span class="pel-ini pel-ini--verde">{{ (b.paciente || '?').charAt(0) }}</span>
+        <aside class="dia-lado">
+          <div class="dia-tit"><i class="verde"></i><strong>Para entregar</strong><span>{{ mesas.paraEntregar.length }}</span></div>
+          <p class="dia-vacio" *ngIf="!mesas.paraEntregar.length">Nadie esperando a su dueño.</p>
+          <article class="dia-entregar" *ngFor="let b of mesas.paraEntregar; trackBy: trackFilaMesa" (click)="verBanio(b)">
+            <div class="dia-entregar__id">
+              <span class="dia-ini dia-ini--verde">{{ (b.paciente || '?').charAt(0) }}</span>
               <div><strong>{{ b.paciente }}</strong><span>{{ b.tipo_servicio_texto }}<ng-container *ngIf="b.peluquero && b.peluquero !== 'N/P'"> · {{ b.peluquero }}</ng-container></span></div>
               <strong *ngIf="$any(b).precio_total > 0">{{ formatMoney($any(b).precio_total) }}</strong>
             </div>
-            <span class="pel-estado pel-estado--ok" *ngIf="$any(b).avisado_at">✓ Avisado a {{ primerNombreDueno(b) }} · {{ haceDe($any(b).avisado_at) }}</span>
-            <span class="pel-estado pel-estado--aviso" *ngIf="!$any(b).avisado_at">Listo{{ listoHace(b) ? ' ' + listoHace(b) : '' }} · falta avisar</span>
-            <div class="pel-acciones">
+            <span class="dia-estado dia-estado--ok" *ngIf="$any(b).avisado_at">✓ Avisado a {{ primerNombreDueno(b) }} · {{ haceDe($any(b).avisado_at) }}</span>
+            <span class="dia-estado dia-estado--aviso" *ngIf="!$any(b).avisado_at">Listo{{ listoHace(b) ? ' ' + listoHace(b) : '' }} · falta avisar</span>
+            <div class="dia-acciones">
               <ng-container *ngIf="$any(b).avisado_at; else sinAviso">
                 <button mat-flat-button color="primary" class="k27-principal" type="button" (click)="entregarYCobrar(b, $event)">Entregar y cobrar</button>
                 <button mat-stroked-button type="button" (click)="avisarPorWhatsapp(b, null, $event)">Avisar otra vez</button>
               </ng-container>
               <ng-template #sinAviso>
-                <button mat-flat-button type="button" class="pel-wa" (click)="avisarPorWhatsapp(b, null, $event)">Avisar por WhatsApp</button>
+                <button mat-flat-button type="button" class="dia-wa" (click)="avisarPorWhatsapp(b, null, $event)">Avisar por WhatsApp</button>
                 <button mat-stroked-button type="button" (click)="entregarYCobrar(b, $event)">Entregar y cobrar</button>
               </ng-template>
             </div>
           </article>
 
           <ng-container *ngIf="mesas.sinPeluquera.length">
-            <div class="pel-lado__tit"><i class="ambar"></i><strong>Falta acomodar</strong><span>{{ mesas.sinPeluquera.length }}</span></div>
-            <article class="pel-sin" *ngFor="let b of mesas.sinPeluquera; trackBy: trackFilaMesa" (click)="verBanio(b)">
-              <span class="pel-ini pel-ini--ambar">{{ (b.paciente || '?').charAt(0) }}</span>
+            <div class="dia-tit"><i class="ambar"></i><strong>Falta acomodar</strong><span>{{ mesas.sinPeluquera.length }}</span></div>
+            <article class="dia-sin" *ngFor="let b of mesas.sinPeluquera; trackBy: trackFilaMesa" (click)="verBanio(b)">
+              <span class="dia-ini dia-ini--ambar">{{ (b.paciente || '?').charAt(0) }}</span>
               <div><strong>{{ b.paciente }} · sin peluquera</strong><span>{{ b.hora_banio }} · {{ b.tipo_servicio_texto }}</span></div>
               <button mat-stroked-button type="button" (click)="asignarPeluquera(b, $event)">Asignar</button>
             </article>
           </ng-container>
 
-          <div class="pel-entregados">
+          <div class="dia-entregados">
             <strong>Entregados hoy · {{ mesas.entregados.length }}</strong>
             <span *ngIf="mesas.entregados.length">{{ nombresEntregados }}</span>
-            <button type="button" class="pel-link" (click)="vistaPel = 'historial'">Ver historial →</button>
+            <button type="button" class="dia-link" (click)="vistaPel = 'historial'">Ver historial →</button>
           </div>
         </aside>
       </div>
@@ -273,23 +273,23 @@
   </div>
 
   <!-- Spec 143 — resumen del período en una sola tarjeta (antes 14 tarjetas sueltas). -->
-  <section class="pel-resumen" *ngIf="vistaPel === 'historial'" aria-label="Resumen de peluquería">
-    <header class="pel-resumen__head">
+  <section class="dia-resumen" *ngIf="vistaPel === 'historial'" aria-label="Resumen de peluquería">
+    <header class="dia-resumen__head">
       <strong>Resumen · {{ periodoKpi === 'este_mes' ? nombreMes : 'últimos 30 días' }}</strong>
-      <div class="pel-tabs pel-tabs--mini" role="tablist" aria-label="Periodo">
+      <div class="dia-tabs dia-tabs--mini" role="tablist" aria-label="Periodo">
         <button type="button" [class.on]="periodoKpi === 'este_mes'" (click)="setPeriodoKpi('este_mes')">Este mes</button>
         <button type="button" [class.on]="periodoKpi === '30d'" (click)="setPeriodoKpi('30d')">30 días</button>
       </div>
     </header>
-    <div class="pel-resumen__nums">
+    <div class="dia-resumen__nums">
       <div><span>Baños</span><strong>{{ estadisticas.delPeriodo }}</strong><small>{{ estadisticas.completados }} terminados<ng-container *ngIf="estadisticas.cancelados"> · {{ estadisticas.cancelados }} cancelados</ng-container></small></div>
       <div><span>Cobrado</span><strong>{{ formatMoney(estadisticas.ingresosCobrados) }}</strong><small>de {{ formatMoney(estadisticas.valorEstimado) }} vendido</small></div>
       <div><span>Ganancia</span><ng-container *ngIf="estadisticas.costosEstimados; else sinCostos"><strong>{{ formatMoney(estadisticas.margenEstimado) }}</strong><small>costo {{ formatMoney(estadisticas.costosEstimados) }}</small></ng-container><ng-template #sinCostos><strong>—</strong><small>faltan costos en Finanzas → tarifas</small></ng-template></div>
-      <button type="button" class="pel-resumen__clic" (click)="cambiarFiltroAgenda('por_cobrar', true)"><span>Por cobrar</span><strong>{{ agenda.cuentas.por_cobrar || 0 }}</strong><small>terminados sin pagar · ver</small></button>
+      <button type="button" class="dia-resumen__clic" (click)="cambiarFiltroAgenda('por_cobrar', true)"><span>Por cobrar</span><strong>{{ agenda.cuentas.por_cobrar || 0 }}</strong><small>terminados sin pagar · ver</small></button>
     </div>
-    <div class="pel-resumen__tam" *ngIf="repartoTamanos.length">
-      <span class="pel-resumen__lbl">Por tamaño</span>
-      <span class="pel-chip" *ngFor="let t of repartoTamanos">{{ t.etiqueta }} · {{ t.n }}</span>
+    <div class="dia-resumen__tam" *ngIf="repartoTamanos.length">
+      <span class="dia-resumen__lbl">Por tamaño</span>
+      <span class="dia-chip" *ngFor="let t of repartoTamanos">{{ t.etiqueta }} · {{ t.n }}</span>
     </div>
   </section>
 
