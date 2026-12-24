@@ -990,3 +990,108 @@ button.calendar-day {
     width: 100%;
   }
 }
+
+/* ── Spec 141 — calendario compacto junto a la agenda del día ── */
+.cal27 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0 16px 16px;
+  align-items: start;
+}
+.cal27 .calendar-container,
+.cal27 .calendario-dia-panel {
+  margin: 0;
+}
+.cal27 .calendar-day {
+  aspect-ratio: auto;
+  height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+}
+.cal27 .calendar-weekdays,
+.cal27 .calendar-grid {
+  gap: 6px;
+}
+.cal27 .weekday {
+  padding: 6px 0;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.cal27 .calendar-day .citas-indicator {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.cal27 .calendario-dia-panel__title {
+  color: #132022;
+  text-transform: none;
+}
+.cal27 .calendario-dia-panel__title::first-letter {
+  text-transform: uppercase;
+}
+.cal27__hoy {
+  display: flex;
+  align-items: center;
+}
+.cal27__hoy-txt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: #3d4a4b;
+}
+.cal27__hoy-txt mat-icon {
+  color: #0a969b;
+}
+@container admin-page (min-width: 900px) {
+  .cal27 {
+    grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .cal27 {
+    margin: 0 8px 12px;
+  }
+  .cal27 .calendar-day {
+    height: 40px;
+    border-radius: 10px;
+  }
+  .cal27 .calendar-weekdays,
+  .cal27 .calendar-grid {
+    gap: 4px;
+  }
+  .cal27 .weekday {
+    font-size: 11px;
+  }
+  /* En celular el número de citas va como puntito abajo, sin tapar el día. */
+  .cal27 .calendar-day .citas-indicator {
+    top: auto;
+    right: auto;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .cal27 .calendar-day .citas-count {
+    display: none;
+  }
+}
+.cal27__hoy-txt mat-icon {
+  flex: none;
+}
+#calendario-citas .month-year {
+  color: #132022;
+}
+@media (max-width: 640px) {
+  #calendario-citas .calendar-toolbar {
+    gap: 2px;
+    padding-right: 8px;
+  }
+  #calendario-citas .month-year {
+    font-size: 1.05rem;
+  }
+}

@@ -271,6 +271,7 @@
           <button mat-stroked-button type="button" class="calendar-hoy-btn" (click)="goToToday()">Hoy</button>
         </div>
 
+        <div class="cal27">
         <div class="calendar-container">
           <div class="calendar-weekdays">
             <div class="weekday">Dom</div>
@@ -311,7 +312,14 @@
           </div>
         </div>
 
-        <div class="calendario-dia-panel">
+        <!-- Spec 141 — hoy ya está arriba en «Hoy en la clínica»: aquí no se repite. -->
+        <div class="calendario-dia-panel cal27__hoy" *ngIf="esHoySeleccionado">
+          <p class="cal27__hoy-txt">
+            <mat-icon aria-hidden="true">touch_app</mat-icon>
+            Lo de hoy está arriba, en «Hoy en la clínica». Toca otro día para ver su agenda.
+          </p>
+        </div>
+        <div class="calendario-dia-panel" *ngIf="!esHoySeleccionado">
           <div class="calendario-dia-panel__head">
             <div>
               <h4 class="calendario-dia-panel__title">{{ calendarioDiaLabel }}</h4>
@@ -354,6 +362,7 @@
             message="Si acaba de llegar alguien, regístralo aquí. También puedes agendar desde Citas."
           >
           </app-admin-empty-state>
+        </div>
         </div>
       </app-admin-data-panel>
 

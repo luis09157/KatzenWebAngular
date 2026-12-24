@@ -114,6 +114,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   loading = false;
   ownerLoading = false;
 
+  /** Spec 141 — con hoy seleccionado no se repite la lista (ya está en «Hoy en la clínica»). */
+  get esHoySeleccionado(): boolean {
+    return this.selectedDayIso === hoyLocalIsoDate();
+  }
+
   get calendarioDiaLabel(): string {
     return labelDiaSeleccionado(this.selectedDayIso, hoyLocalIsoDate());
   }
