@@ -583,3 +583,17 @@ table.caja-table.caja-table--movil td {
   padding: 0 2px;
   font-size: 0; /* sin «ACCIONES» en el encabezado angosto */
 }
+
+/* Spec 138 — etiquetas en minúsculas, como el resto del sistema. */
+.rent-label,
+.rentabilidad-grid .rent-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #3d4a4b !important;
+}
+.rent-card {
+  border-radius: 16px !important;
+  border-color: #e4eaea !important;
+}

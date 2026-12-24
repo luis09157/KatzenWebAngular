@@ -362,3 +362,21 @@
 .admin-shell .admin-content .mat-mdc-select {
   font-family: var(--k27-font) !important;
 }
+
+/* Pestañas, etiquetas de campos y estados vacíos con la letra y el tono del sistema (spec 138). */
+.admin-shell .mat-mdc-tab .mdc-tab__text-label,
+.admin-dialog-panel .mat-mdc-tab .mdc-tab__text-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 600 !important;
+  font-family: var(--k27-font) !important;
+}
+.admin-shell .mdc-floating-label,
+.admin-shell .mat-mdc-floating-label,
+.admin-shell .mat-mdc-form-field-infix,
+.admin-shell .mat-mdc-select-value,
+.admin-dialog-panel .mdc-floating-label,
+.admin-dialog-panel .mat-mdc-select-value,
+.cdk-overlay-container .mat-mdc-option .mdc-list-item__primary-text {
+  font-family: var(--k27-font) !important;
+}

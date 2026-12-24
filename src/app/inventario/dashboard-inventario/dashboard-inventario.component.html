@@ -41,6 +41,26 @@
       <button mat-raised-button color="primary" class="btn-primary-teal inv-buscar__btn" type="submit">Buscar</button>
     </form>
 
+    <!-- Spec 138 — lo urgente de un vistazo; cada tarjeta abre su lista. -->
+    <div class="inv27-kpis">
+      <button type="button" class="inv27-kpi inv27-kpi--rojo" (click)="verAlertas()">
+        <strong>{{ alertasStockBajoCount }}</strong>
+        <span>Por acabarse o agotados</span>
+      </button>
+      <button type="button" class="inv27-kpi inv27-kpi--morado" (click)="verAlertas()">
+        <strong>{{ alertasCaducarCount }}</strong>
+        <span>Caducan pronto</span>
+      </button>
+      <a class="inv27-kpi" routerLink="/admin/inventario/conteo">
+        <strong><mat-icon>qr_code_scanner</mat-icon></strong>
+        <span>Contar con el lector</span>
+      </a>
+      <a class="inv27-kpi" routerLink="/admin/inventario/ordenes">
+        <strong><mat-icon>local_shipping</mat-icon></strong>
+        <span>Pedidos en camino</span>
+      </a>
+    </div>
+
     <!-- Inventario primero: antes se veía solo la lista enorme de alertas -->
     <section class="dashboard-modules">
       <h2 class="dashboard-modules__heading">Qué quieres hacer</h2>

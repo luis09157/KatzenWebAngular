@@ -4,19 +4,19 @@
 
 .admin-empty {
   text-align: center;
-  padding: 56px 28px 48px;
-  margin: 8px 20px 16px;
-  border: 1px dashed #d1d5db;
-  border-radius: 14px;
-  background: #f9fafb;
+  padding: 32px 24px 28px;
+  margin: 4px 0 12px;
+  border: 1px dashed #d9e2e2;
+  border-radius: 16px;
+  background: #fafcfc;
   color: #6b7280;
 }
 
 /* Solo el icono decorativo del empty — no el + del CTA */
 .admin-empty > mat-icon {
-  font-size: 48px;
-  width: 48px;
-  height: 48px;
+  font-size: 36px;
+  width: 36px;
+  height: 36px;
   color: #0a969b;
   opacity: 0.4;
   margin-bottom: 12px;
@@ -24,8 +24,8 @@
 
 .admin-empty h3 {
   margin: 8px 0 6px;
-  color: #032d60;
-  font-size: 1.125rem;
+  color: #132022;
+  font-size: 1rem;
   font-weight: 700;
 }
 

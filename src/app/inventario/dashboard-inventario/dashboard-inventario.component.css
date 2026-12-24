@@ -193,3 +193,64 @@
   margin-top: 8px;
   min-height: 42px;
 }
+
+/* Spec 138 — tarjetas de lo urgente */
+.inv27-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.inv27-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #e4eaea;
+  border-radius: 16px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: #132022;
+  cursor: pointer;
+}
+.inv27-kpi strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.inv27-kpi strong mat-icon {
+  color: #0a969b;
+}
+.inv27-kpi span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3d4a4b;
+}
+.inv27-kpi--rojo {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.inv27-kpi--rojo strong,
+.inv27-kpi--rojo span {
+  color: #991b1b;
+}
+.inv27-kpi--morado {
+  background: #f7f2ff;
+  border-color: #e4d5ff;
+}
+.inv27-kpi--morado strong,
+.inv27-kpi--morado span {
+  color: #5b21b6;
+}
+.dashboard-modules__heading {
+  margin-left: 0 !important;
+  text-align: left !important;
+  color: #132022 !important;
+}
+@media (max-width: 700px) {
+  .inv27-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
