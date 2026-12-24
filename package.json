@@ -33,6 +33,7 @@
     "migrate:093:domicilio": "node scripts/migrate-servicios-clinica-domicilio.mjs",
     "migrate:093:domicilio:emulator": "FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000 node scripts/migrate-servicios-clinica-domicilio.mjs",
     "functions:build": "npm --prefix functions run build && npm --prefix functions-fcm run build",
+    "publicar": "git push origin main && firebase deploy --only database,storage --project katzen-a0e3e",
     "functions:deploy": "npm --prefix functions run build && firebase deploy --only functions",
     "prepare": "husky"
   },
