@@ -68,7 +68,6 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
   displayedColumns: string[] = [
     'fecha_banio',
-    'hora_banio',
     'paciente',
     'tipo_servicio',
     'estado',
@@ -144,12 +143,22 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     return this.agenda.tituloPlana(this.buscarTexto);
   }
 
+  /** Spec 143 — en Pendientes el número ya está en el botón del filtro; solo se muestra en la lista plana. */
   get listadoMeta(): string {
-    if (this.loading || !this.todasFilas.length) return '';
-    if (this.vistaSecciones) {
-      return `Pendientes · ${this.agenda.cuentas.pendientes || 0}`;
-    }
+    if (this.loading || !this.todasFilas.length || this.vistaSecciones) return '';
     return `${this.tituloListaPlana} · ${this.dataSource.data.length}`;
+  }
+
+  /** Spec 143 — reparto por tamaño en una sola línea del resumen. */
+  get repartoTamanos(): { etiqueta: string; n: number }[] {
+    const e = this.estadisticas;
+    return [
+      { etiqueta: 'Chico', n: e.tamanoPequeno },
+      { etiqueta: 'Mediano', n: e.tamanoMediano },
+      { etiqueta: 'Grande', n: e.tamanoGrande },
+      { etiqueta: 'XL', n: e.tamanoXl },
+      { etiqueta: 'Sin tamaño', n: e.tamanoSinClasificar },
+    ].filter((t) => t.n > 0);
   }
 
   get todasFilasTieneDatos(): boolean {
@@ -231,6 +240,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
         this.verBanio(banio);
     }
   }
+
+  readonly nombreMes = new Date().toLocaleDateString('es-MX', { month: 'long' });
 
   /** Spec 143 — pestañas: el día por peluquera, o la agenda e historial completos. */
   vistaPel: 'hoy' | 'historial' = 'hoy';
