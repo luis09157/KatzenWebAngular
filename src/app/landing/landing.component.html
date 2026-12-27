@@ -65,6 +65,36 @@
     </div>
   </section>
 
+  <!-- Spec 148 — videos de fiestas: solo en temporada, ver videos-temporada.util.ts -->
+  <section id="fiestas" class="k-sec k-sec--fiestas" aria-labelledby="fiestas-title" *ngIf="videosTemporada.length">
+    <div class="k-wrap k-dos">
+      <div>
+        <span class="k-eyebrow">Felices fiestas</span>
+        <h2 id="fiestas-title">Un saludo de la familia Katzen</h2>
+        <p class="k-lead k-fiestas__texto">Gracias por confiarnos a quienes más quieres. Dale play y compártelo.</p>
+      </div>
+      <div class="k-videos">
+        <figure class="k-video" *ngFor="let video of videosTemporada">
+          <video
+            controls
+            playsinline
+            preload="none"
+            width="720"
+            height="1280"
+            [poster]="video.poster"
+            [src]="video.src"
+            [attr.aria-label]="'Video: ' + video.titulo"
+            (play)="onVideoTemporadaPlay($event, video.id)"
+          ></video>
+          <figcaption>
+            <strong>{{ video.titulo }}</strong>
+            <span>{{ video.descripcion }}</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section id="servicios" class="k-sec k-sec--blanco">
     <div class="k-wrap">
       <div class="k-sec__head">

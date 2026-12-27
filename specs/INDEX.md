@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **130** specs · `done`: 87 · `sin`: 18 · `in_progress`: 17 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **137** specs · `done`: 87 · `sin`: 24 · `in_progress`: 18 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -138,3 +138,10 @@ Total: **130** specs · `done`: 87 · `sin`: 18 · `in_progress`: 17 · `impleme
 | 134 | [diagnostico-errores-y-uso](134-diagnostico-errores-y-uso/spec.md) | Spec 134 — Diagnóstico: errores y uso del panel | sin Estado |
 | 135 | [interfaz-2027-fase-1](135-interfaz-2027-fase-1/spec.md) | Spec 135 — Interfaz Katzen 2027, fase 1 (estilo general + Hoy) | sin Estado |
 | 136 | [contar-inventario](136-contar-inventario/spec.md) | Spec 136 — Contar inventario con lector de código | sin Estado |
+| 137 | [celular-tocar-abre-detalle](137-celular-tocar-abre-detalle/spec.md) | Spec 137 — En celular, tocar una fila abre su detalle | sin Estado |
+| 138 | [interfaz-2027-todas-las-pantallas](138-interfaz-2027-todas-las-pantallas/spec.md) | Spec 138 — Interfaz 2027 en todas las pantallas | sin Estado |
+| 139 | [inventario-medicamentos-avisos](139-inventario-medicamentos-avisos/spec.md) | Spec 139 — Inventario listo para medicamentos + avisos claros | sin Estado |
+| 143 | [peluqueria-por-peluquera](143-peluqueria-por-peluquera/spec.md) | Spec 143 — Peluquería por peluquera | sin Estado |
+| 144 | [pension-del-dia](144-pension-del-dia/spec.md) | Spec 144 — Pensión del día | sin Estado |
+| 145 | [llego-un-paciente-2027](145-llego-un-paciente-2027/spec.md) | Spec 145 — «Llegó un paciente» 2027 | sin Estado |
+| 148 | [landing-videos-fiestas](148-landing-videos-fiestas/spec.md) | Spec 148 — Página de inicio: videos de Navidad y Año Nuevo | in_progress |

@@ -1328,3 +1328,44 @@
 .k-ico--pelu { background: #e7eeff; color: #1d4ed8; }
 .k-ico--pension { background: #fff3e0; color: #b45309; }
 .k-ico--domicilio { background: #e6f6ec; color: #15803d; }
+/* Spec 148 — videos de fiestas (temporada) */
+.k-sec--fiestas {
+  background: var(--k-vino-suave);
+}
+.k-fiestas__texto {
+  margin-top: 16px;
+}
+.k-videos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.k-video {
+  flex: 0 1 260px;
+  min-width: 220px;
+  margin: 0;
+}
+.k-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 24px;
+  background: var(--k-vino-osc);
+  box-shadow: 0 18px 40px rgba(19, 32, 34, 0.16);
+}
+.k-video figcaption {
+  margin-top: 14px;
+  text-align: center;
+}
+.k-video strong {
+  display: block;
+  font-size: 18px;
+  color: var(--k-vino);
+}
+.k-video span {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--k-gris);
+}
