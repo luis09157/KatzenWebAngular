@@ -1,10 +1,9 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ClinicConfigService } from '../core/services/clinic-config.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
-import Swal from 'sweetalert2';
 
 export interface InversionMetaDialogData {
   montoMeta?: number;
@@ -12,7 +11,7 @@ export interface InversionMetaDialogData {
 
 @Component({
   selector: 'app-inversion-meta-dialog',
-  templateUrl: './inversion-meta-dialog.component.html'
+  templateUrl: './inversion-meta-dialog.component.html',
 })
 export class InversionMetaDialogComponent {
   readonly form: ReturnType<FormBuilder['group']>;
@@ -21,12 +20,11 @@ export class InversionMetaDialogComponent {
     private fb: FormBuilder,
     private clinicConfig: ClinicConfigService,
     private loading: LoadingService,
-    private errors: ErrorMessagesService,
     private dialogRef: MatDialogRef<InversionMetaDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: InversionMetaDialogData
   ) {
     this.form = this.fb.group({
-      montoMeta: [data.montoMeta ?? null, [Validators.required, Validators.min(1)]]
+      montoMeta: [data.montoMeta ?? null, [Validators.required, Validators.min(1)]],
     });
   }
 
@@ -41,7 +39,7 @@ export class InversionMetaDialogComponent {
       await this.clinicConfig.saveInversionMeta(monto);
       this.dialogRef.close({ saved: true, montoMeta: monto });
     } catch (error) {
-      Swal.fire('Error', this.errors.getUserMessage(error, 'guardar meta de inversión'), 'error');
+      mostrarFalla(error, 'guardar meta de inversión');
     } finally {
       this.loading.hide();
     }

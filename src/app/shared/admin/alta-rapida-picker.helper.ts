@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { ClienteDialogComponent } from '../../clientes/cliente-dialog.component';
 import { ClientesService } from '../../clientes/clientes.service';
 import { ADMIN_DIALOG_DETAIL } from '../../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoadingService } from '../../core/loading.service';
 import { Cliente, Paciente } from '../../core/models';
 import { getClienteNombreCompleto } from '../../core/utils/cliente-search.util';
@@ -18,7 +18,6 @@ export interface AltaRapidaPickerDeps {
   clientesService: ClientesService;
   pacientesService: PacientesService;
   loadingService: LoadingService;
-  errorMessages: ErrorMessagesService;
   picker?: ClientePacientePickerComponent;
 }
 
@@ -38,7 +37,7 @@ export async function crearClienteRapidoDesdePicker(deps: AltaRapidaPickerDeps, 
     const id = await deps.clientesService.guardarCliente({ ...result, id: '' });
     cliente = { ...result, id, activo: true };
   } catch (error) {
-    Swal.fire('Error', deps.errorMessages.getUserMessage(error, 'guardar cliente'), 'error');
+    mostrarFalla(error, 'guardar cliente');
     return;
   } finally {
     deps.loadingService.hide();
@@ -66,7 +65,7 @@ export async function crearMascotaRapidaDesdePicker(
 ): Promise<void> {
   const dueno = cliente?.id ? cliente : null;
   if (!dueno?.id) {
-    Swal.fire('Falta el dueño', 'Primero elige o crea al dueño de la mascota.', 'info');
+    Swal.fire('Falta el dueño', 'Primero elige o crea al dueño de la mascota.', 'warning');
     return;
   }
   const ref = deps.dialog.open(PacienteAdminDialogComponent, {
@@ -83,7 +82,7 @@ export async function crearMascotaRapidaDesdePicker(
     const paciente: Paciente = { ...result, id, activo: true };
     deps.picker?.seleccionarPacienteExterno(paciente, dueno);
   } catch (error) {
-    Swal.fire('Error', deps.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
+    mostrarFalla(error, 'guardar paciente');
   } finally {
     deps.loadingService.hide();
   }

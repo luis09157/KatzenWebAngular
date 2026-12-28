@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, catchError, throwError, firstValueFrom } from 'rxjs';
@@ -69,7 +70,7 @@ export class BaniosPacienteService {
             fecha_banio: banio.fecha_banio,
             hora_banio: banio.hora_banio,
           });
-          throw new Error('Faltan campos requeridos: paciente_id, fecha_banio, hora_banio');
+          throw new ErrorDeDato('Elige la mascota, el día y la hora del baño.');
         }
 
         console.log('✅ Campos requeridos validados');
@@ -85,7 +86,7 @@ export class BaniosPacienteService {
           );
 
           if (duplicado) {
-            throw new Error(`Ya existe un baño programado para este paciente en la misma fecha y hora`);
+            throw new ErrorDeDato(`Ya existe un baño programado para este paciente en la misma fecha y hora`);
           }
 
           // Verificar conflictos de horario del peluquero
@@ -98,7 +99,7 @@ export class BaniosPacienteService {
             );
 
             if (conflictoPeluquero) {
-              throw new Error(`El peluquero ya tiene un baño programado para esta fecha y hora`);
+              throw new ErrorDeDato(`El peluquero ya tiene un baño programado para esta fecha y hora`);
             }
           }
         }

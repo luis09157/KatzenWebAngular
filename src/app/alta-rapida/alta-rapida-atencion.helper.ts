@@ -1,12 +1,12 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { BanioDialogComponent } from '../banios/banio-dialog.component';
 import { CitaDialogComponent } from '../citas/cita-dialog.component';
 import { CitasService } from '../citas/citas.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LOADING_MESSAGES, LoadingService } from '../core/loading.service';
 import { HistorialDialogComponent } from '../historiales/historial-dialog.component';
 import { PensionDialogComponent } from '../pension/pension-dialog.component';
@@ -29,7 +29,6 @@ export interface AltaRapidaAtencionDeps {
   router: Router;
   citasService: CitasService;
   loadingService: LoadingService;
-  errorMessages: ErrorMessagesService;
 }
 
 /** Prefill igual que expediente (`pacientes.component.ts` → `agregarVacuna()`). */
@@ -94,7 +93,12 @@ export async function abrirAtencionAltaRapida(
         deps.dialog
           .open(VisitaDialogComponent, {
             ...ADMIN_DIALOG_FORM,
-            data: { cliente_id: ctx.cliente_id, cliente: ctx.cliente, paciente_id: ctx.paciente_id, paciente: ctx.paciente },
+            data: {
+              cliente_id: ctx.cliente_id,
+              cliente: ctx.cliente,
+              paciente_id: ctx.paciente_id,
+              paciente: ctx.paciente,
+            },
           })
           .afterClosed()
       );
@@ -132,7 +136,7 @@ export async function abrirAtencionAltaRapida(
           await deps.citasService.guardarCita(result);
           await Swal.fire({ icon: 'success', title: 'Cita guardada', timer: 1600, showConfirmButton: false });
         } catch (error) {
-          await Swal.fire('Error', deps.errorMessages.getUserMessage(error, 'guardar cita'), 'error');
+          await mostrarFalla(error, 'guardar cita');
         } finally {
           deps.loadingService.hide();
         }

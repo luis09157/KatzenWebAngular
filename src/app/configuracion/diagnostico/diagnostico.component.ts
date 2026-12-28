@@ -1,5 +1,6 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import {
   GrupoError,
   RenglonUso,
@@ -92,7 +93,8 @@ export class DiagnosticoComponent implements OnInit {
       this.datos = await this.lectura.leer(this.periodo);
       this.calcular(this.datos);
     } catch {
-      this.error = 'No se pudo leer el diagnóstico. Revisa tu conexión; si sigue, pide que se publiquen las reglas de la spec 134.';
+      this.error =
+        'No se pudo leer el diagnóstico. Revisa tu conexión; si sigue, pide que se publiquen las reglas de la spec 134.';
     } finally {
       this.cargando = false;
       this.cdr.markForCheck();
@@ -161,9 +163,14 @@ export class DiagnosticoComponent implements OnInit {
     if (!r.isConfirmed) return;
     try {
       const n = await this.lectura.borrarErroresViejos(30);
-      void Swal.fire({ icon: 'success', title: n ? `Listo: ${n} ${n === 1 ? 'día borrado' : 'días borrados'}` : 'No había errores viejos', timer: 1800, showConfirmButton: false });
-    } catch {
-      void Swal.fire('No se pudo borrar', 'Revisa tu conexión e inténtalo de nuevo.', 'error');
+      void Swal.fire({
+        icon: 'success',
+        title: n ? `Listo: ${n} ${n === 1 ? 'día borrado' : 'días borrados'}` : 'No había errores viejos',
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      void mostrarFalla(error, 'borrar los errores viejos');
     }
   }
 

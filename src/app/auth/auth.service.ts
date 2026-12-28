@@ -6,7 +6,7 @@ import { Observable, firstValueFrom, race, timer } from 'rxjs';
 import { filter, map, take } from 'rxjs/operators';
 import { LoggerService } from '../core/logger.service';
 import { AuthSessionService } from '../core/services/auth-session.service';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 type AuthUser = firebase.User;
 

@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 import { ColumnaAgendaDia, agendaDelDia, horaDeCita } from './agenda-dia.util';
 import { diaLocal } from '../core/diagnostico/diagnostico.util';
@@ -13,8 +14,7 @@ import { CitaDialogComponent } from './cita-dialog.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoggerService } from '../core/logger.service';
 import { LOADING_MESSAGES, LoadingService } from '../core/loading.service';
 import { SucursalContextService } from '../core/services/sucursal-context.service';
@@ -40,7 +40,10 @@ import { AgendaListadoState } from '../shared/admin/agenda-listado.state';
 /** Cita en la agenda (2026-10-26): pendiente/confirmada por hacer; completada = hecha; cobrada o en caja = pagada. */
 export const CLASIFICADOR_CITAS: ClasificadorAgenda<any> = {
   fechaIso: (c) => c?.fecha_cita_iso || '',
-  horaOrden: (c) => String(c?.hora || c?.fecha_hora || '').replace(/^.*T/, '').slice(0, 5),
+  horaOrden: (c) =>
+    String(c?.hora || c?.fecha_hora || '')
+      .replace(/^.*T/, '')
+      .slice(0, 5),
   esPendiente: (c) => {
     const e = String(c?.estado || '').toLowerCase();
     return e !== 'completada' && e !== 'cancelada';
@@ -121,7 +124,9 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     this.agenda.filtro = filtro;
     this.aplicarVistaListado();
     if (irALista) {
-      setTimeout(() => document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      setTimeout(() =>
+        document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
     }
   }
 
@@ -130,7 +135,6 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     private clientesService: ClientesService,
     private pacientesService: PacientesService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private loadingService: LoadingService,
     private sucursalContext: SucursalContextService,
@@ -266,14 +270,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
   private handleLoadError(error: unknown, context: string, retry: () => void): void {
     this.logger.error(`Error al cargar citas (${context}):`, error);
     this.loading = false;
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(error, context),
-      showCancelButton: true,
-      confirmButtonText: 'Reintentar',
-      cancelButtonText: 'Cerrar',
-    }).then((result) => {
+    mostrarFalla(error, context, { reintentar: true }).then((result) => {
       if (result.isConfirmed) {
         retry();
       }
@@ -470,8 +467,8 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
         }
         setTimeout(() => {
           Swal.fire({
-            title: '¡Éxito!',
-            text: `Cita marcada como ${estadoNorm.toUpperCase()}`,
+            title: 'Cita actualizada',
+            text: `La cita quedó como ${estadoNorm}.`,
             icon: 'success',
             timer: 2000,
             showConfirmButton: false,
@@ -480,15 +477,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       })
       .catch((error) => {
         this.logger.error('Error al cambiar estado:', error);
-        setTimeout(
-          () =>
-            Swal.fire({
-              title: 'Error',
-              text: this.errorMessages.getUserMessage(error, 'cambiar estado cita'),
-              icon: 'error',
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'cambiar estado cita'), 0);
       })
       .finally(() => this.loadingService.hide());
   }
@@ -561,16 +550,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
             })
             .catch((error) => {
               this.logger.error('❌ Error al guardar cita:', error);
-              setTimeout(
-                () =>
-                  Swal.fire({
-                    title: 'Error al guardar cita',
-                    text: this.errorMessages.getUserMessage(error, 'guardar cita'),
-                    icon: 'error',
-                    confirmButtonText: 'Entendido',
-                  }),
-                0
-              );
+              setTimeout(() => mostrarFalla(error, 'guardar cita'), 0);
             })
             .finally(() => this.loadingService.hide());
         }
@@ -589,20 +569,12 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     const cita = this.todasFilas.find((c) => c.id === id);
     if (!id || id.length === 0) {
       this.logger.error('❌ ERROR: ID de cita inválido:', id);
-      Swal.fire({
-        title: 'Error',
-        text: 'ID de cita inválido. No se puede borrar.',
-        icon: 'error',
-      });
+      Swal.fire('Esa cita ya no está en la lista', 'Actualiza la pantalla y vuelve a buscarla.', 'info');
       return;
     }
     if (!cita) {
       this.logger.error('❌ ERROR: Cita no encontrada en dataSource con ID:', id);
-      Swal.fire({
-        title: 'Error',
-        text: 'Cita no encontrada. No se puede borrar.',
-        icon: 'error',
-      });
+      Swal.fire('Esa cita ya no está en la lista', 'Actualiza la pantalla y vuelve a buscarla.', 'info');
       return;
     }
     Swal.fire({
@@ -633,15 +605,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
           })
           .catch((error) => {
             this.logger.error('❌ Error al eliminar cita:', error);
-            setTimeout(
-              () =>
-                Swal.fire({
-                  title: 'Error',
-                  text: this.errorMessages.getUserMessage(error, 'eliminar cita'),
-                  icon: 'error',
-                }),
-              0
-            );
+            setTimeout(() => mostrarFalla(error, 'eliminar cita'), 0);
           })
           .finally(() => this.loadingService.hide());
       }
@@ -654,16 +618,16 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     if (cita.cajaMovimientoId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya vinculado a caja',
-        text: `Esta cita ya tiene movimiento ${cita.cajaMovimientoId}. Evita doble cobro.`,
+        title: 'Ya está cobrada',
+        text: 'Esta cita ya se registró en la caja. No la cobres otra vez.',
       });
       return;
     }
     if (cita.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Cobro en cuenta del día',
-        text: `Esta cita está en el ticket ${cita.visitaId}. Cobra desde Cuenta del día para evitar doble cobro.`,
+        title: 'Se cobra en su ticket',
+        text: 'Esta cita ya está en el ticket del cliente. Cóbrala desde Cobrar.',
       });
       return;
     }
@@ -671,7 +635,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire({
         icon: 'info',
         title: 'Ya cobrada',
-        text: 'Esta cita ya fue cobrada vía cuenta del día.',
+        text: 'Esta cita ya se cobró en el ticket del cliente.',
       });
       return;
     }
@@ -680,7 +644,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire({
         icon: 'info',
         title: 'Completa la cita primero',
-        text: 'Solo las citas completadas se registran en caja desde este atajo.',
+        text: 'Solo se pueden cobrar las citas que ya se atendieron.',
       });
       return;
     }
@@ -711,12 +675,12 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
         this.citasService
           .guardarCita({ ...cita, cajaMovimientoId: id })
           .then(() => {
-            Swal.fire({ icon: 'success', title: 'Cita vinculada a caja', timer: 1600, showConfirmButton: false });
+            Swal.fire({ icon: 'success', title: 'Cobro registrado en la caja', timer: 1600, showConfirmButton: false });
             this.cargarCitas();
           })
           .catch((error) => {
             this.logger.error('Error al vincular cita→caja:', error);
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'vincular cita a caja'), 'error');
+            mostrarFalla(error, 'vincular cita a caja');
           })
           .finally(() => this.loadingService.hide());
       });
@@ -729,20 +693,20 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire({
         icon: 'info',
         title: 'Ya cobrada en caja',
-        text: 'Esta cita ya tiene movimiento de caja. No se agrega al ticket.',
+        text: 'Esta cita ya se cobró. No hace falta agregarla al ticket.',
       });
       return;
     }
     if (cita.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya en una visita',
-        text: `Vinculada al ticket ${cita.visitaId}.`,
+        title: 'Ya está en un ticket',
+        text: 'Esta cita ya está en el ticket del cliente. Ábrelo desde Cobrar.',
       });
       return;
     }
     if (!cita.cliente_id) {
-      Swal.fire('Falta cliente', 'La cita necesita cliente_id para el ticket.', 'warning');
+      Swal.fire('Falta el dueño', 'Esta cita no tiene dueño. Edítala, elige al dueño y vuelve a intentar.', 'warning');
       return;
     }
     const paciente = cita.paciente || this.pacientesMap[cita.paciente_id] || 'paciente';
@@ -787,11 +751,11 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
         ...ADMIN_DIALOG_FORM,
         data: { visita: visita || undefined, cliente_id: cita.cliente_id, cliente },
       });
-      Swal.fire({ icon: 'success', title: 'Agregada a visita', timer: 1400, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Agregada al ticket', timer: 1400, showConfirmButton: false });
       this.cargarCitas();
     } catch (error) {
       this.logger.error('Error cita→visita:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }
@@ -888,7 +852,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire({ icon: 'success', title: 'Historial y ticket listos', timer: 1600, showConfirmButton: false });
       this.cargarCitas();
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'visita del día'), 'error');
+      mostrarFalla(error, 'visita del día');
     } finally {
       this.loadingService.hide();
     }

@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, HostListener, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { refrescoHoy } from './hoy-refresco.util';
 import { Subject, Subscription, combineLatest } from 'rxjs';
@@ -33,7 +34,6 @@ import { hoyLocalIsoDate } from '../visitas/visitas.util';
 import { VisitaDialogComponent } from '../visitas/visita-dialog.component';
 import { promptMontoVisita } from '../visitas/visita-atalho.util';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { abrirAltaRapidaDialog } from '../alta-rapida/alta-rapida-dialog.component';
 import { TOOLTIP_ATENDER_SIN_PACIENTE, puedeAtenderCita, pacienteIdDeCita } from '../citas/cita-atender.util';
 import { CitaDialogComponent } from '../citas/cita-dialog.component';
@@ -221,7 +221,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private vacunasService: VacunasService,
     private historialesService: HistorialesService,
     private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService,
     private authProfile: AuthProfileService,
     private recordatoriosService: RecordatoriosService,
     private inventarioService: InventarioService
@@ -460,7 +459,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       await this.recordatoriosService.marcarCompletado(id);
       this.recordatoriosHoy = this.recordatoriosHoy.filter((r) => r.id !== id);
     } catch (error) {
-      KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar recordatorio'), 'error');
+      mostrarFalla(error, 'guardar recordatorio');
     } finally {
       this.loadingService.hide();
     }
@@ -607,7 +606,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       KatzenSwal.fire({ icon: 'success', title: 'Agregado al ticket', timer: 1400, showConfirmButton: false });
       this.cargarPorCobrarHoy();
     } catch (error) {
-      KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }
@@ -619,7 +618,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get resumenHoy(): string {
-    return resumenDelDia(this.trabajoHoy.porLlegar.length + this.trabajoHoy.enAtencion.length, this.porCobrarItems.length);
+    return resumenDelDia(
+      this.trabajoHoy.porLlegar.length + this.trabajoHoy.enAtencion.length,
+      this.porCobrarItems.length
+    );
   }
 
   get baniosHoyCount(): number {
@@ -738,9 +740,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.selectedDayIso = day.isoKey;
     this.selectedDayDate = day.date;
     this.selectedDayCitas = day.citas || this.citasMap[day.isoKey] || [];
-    this.selectedDayEventos = day.eventos?.length
-      ? day.eventos
-      : this.eventosDeIso(day.isoKey);
+    this.selectedDayEventos = day.eventos?.length ? day.eventos : this.eventosDeIso(day.isoKey);
   }
 
   private syncSelectedDayFromMap(): void {

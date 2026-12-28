@@ -9,18 +9,20 @@ import { MatDialog } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Producto } from '../../shared/inventario.models';
 import { ProductoDialogComponent } from './producto-dialog.component';
-import {
-  etiquetaCategoriaProducto,
-  generarQrDataUrl,
-  imprimirEtiquetaProducto
-} from './producto-identificacion.util';
+import { etiquetaCategoriaProducto, generarQrDataUrl, imprimirEtiquetaProducto } from './producto-identificacion.util';
 
-import { FiltroCatalogo, categoriasDelCatalogo, caducaPronto, coincideCatalogo, esPorPedir, faltaPrecio } from '../inventario-catalogo-filtro.util';
+import {
+  FiltroCatalogo,
+  categoriasDelCatalogo,
+  caducaPronto,
+  coincideCatalogo,
+  esPorPedir,
+  faltaPrecio,
+} from '../inventario-catalogo-filtro.util';
 import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
 import { ProductoMovimientosDialogComponent } from './producto-movimientos-dialog.component';
 import { ImportarInventarioDialogComponent } from '../importar/importar-inventario-dialog.component';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
@@ -31,7 +33,7 @@ import { textoExistencia } from '../inventario-unidades.util';
 @Component({
   selector: 'app-productos',
   templateUrl: './productos.component.html',
-  styleUrls: ['./productos.component.css']
+  styleUrls: ['./productos.component.css'],
 })
 export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
@@ -50,9 +52,9 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     'precio_compra',
     'precio_venta',
     'margen',
-    'acciones'
+    'acciones',
   ];
-  
+
   dataSource!: MatTableDataSource<Producto>;
   productos: Producto[] = [];
   loading = true;
@@ -151,7 +153,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       precioVenta: producto.precio_venta,
       costo: producto.precio_compra,
       aplicaIva: !!producto.iva_aplicable,
-      tasaIva: producto.tasa_iva
+      tasaIva: producto.tasa_iva,
     }).ganancia;
   }
 
@@ -160,15 +162,18 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private route: ActivatedRoute,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.filtroProveedorId = params.get('proveedorId') || '';
       // Desde el inicio de Inventario: ?q=texto · ?porPedir=1
-      this.filtro = { ...this.filtro, texto: params.get('q') || this.filtro.texto, porPedir: params.get('porPedir') === '1' || this.filtro.porPedir };
+      this.filtro = {
+        ...this.filtro,
+        texto: params.get('q') || this.filtro.texto,
+        porPedir: params.get('porPedir') === '1' || this.filtro.porPedir,
+      };
       const solo = params.get('solo');
       if (solo === 'precio' || solo === 'caduca') this.filtro.solo = solo;
       const productoId = params.get('productoId');
@@ -188,37 +193,41 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
 
   cargarProductos(openProductoId: string | null = null): void {
     this.loading = true;
-    this.inventarioService.getProductos().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (productos) => {
-        let filtrados = productos;
-        if (this.filtroProveedorId) {
-          filtrados = productos.filter(p =>
-            p.proveedor_principal_id === this.filtroProveedorId ||
-            (p.proveedores_alternos || []).includes(this.filtroProveedorId)
-          );
-        }
-        this.productos = filtrados;
-        this.dataSource = new MatTableDataSource(filtrados);
-        this.dataSource.sort = this.sort;
-        this.categorias = categoriasDelCatalogo(filtrados);
-        this.refiltrar();
-        this.loading = false;
-        setTimeout(() => {
-          if (this.paginator) this.dataSource.paginator = this.paginator;
-        }, 0);
-        if (openProductoId) {
-          const producto = filtrados.find(p => p.id === openProductoId);
-          if (producto) {
-            this.editarProducto(producto);
+    this.inventarioService
+      .getProductos()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (productos) => {
+          let filtrados = productos;
+          if (this.filtroProveedorId) {
+            filtrados = productos.filter(
+              (p) =>
+                p.proveedor_principal_id === this.filtroProveedorId ||
+                (p.proveedores_alternos || []).includes(this.filtroProveedorId)
+            );
           }
-        }
-      },
-      error: (error) => {
-        this.logger.error('Error al cargar productos:', error);
-        void this.avisos.error(error, 'cargar productos', () => this.cargarProductos());
-        this.loading = false;
-      }
-    });
+          this.productos = filtrados;
+          this.dataSource = new MatTableDataSource(filtrados);
+          this.dataSource.sort = this.sort;
+          this.categorias = categoriasDelCatalogo(filtrados);
+          this.refiltrar();
+          this.loading = false;
+          setTimeout(() => {
+            if (this.paginator) this.dataSource.paginator = this.paginator;
+          }, 0);
+          if (openProductoId) {
+            const producto = filtrados.find((p) => p.id === openProductoId);
+            if (producto) {
+              this.editarProducto(producto);
+            }
+          }
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar productos:', error);
+          void this.avisos.error(error, 'cargar productos', () => this.cargarProductos());
+          this.loading = false;
+        },
+      });
   }
 
   aplicarFiltro(event: Event): void {
@@ -241,12 +250,15 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   abrirDialogoNuevoProducto(): void {
     const dialogRef = this.dialog.open(ProductoDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { producto: null, modoEdicion: false }
+      data: { producto: null, modoEdicion: false },
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarProductos();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarProductos();
+      });
   }
 
   /** Clic / doble clic / Enter abre el mismo diálogo de edición (stock, precios, ficha). */
@@ -283,12 +295,15 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     this.armarIgnorarClicResidual();
     const dialogRef = this.dialog.open(ProductoDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { producto: producto, modoEdicion: true }
+      data: { producto: producto, modoEdicion: true },
     });
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      this.clearIgnoreTrailingClick();
-      if (result) this.cargarProductos();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        this.clearIgnoreTrailingClick();
+        if (result) this.cargarProductos();
+      });
   }
 
   /** El 2º clic de un doble clic cae en el backdrop y cerraría el diálogo al instante. */
@@ -317,8 +332,8 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       data: {
         productoId: producto.id,
         proveedorId: producto.proveedor_principal_id || undefined,
-        cantidad: Math.max(1, Number(producto.stock_minimo) || 1)
-      }
+        cantidad: Math.max(1, Number(producto.stock_minimo) || 1),
+      },
     });
     dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe();
   }
@@ -332,7 +347,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'Sí, borrar',
-      cancelButtonText: 'Cancelar'
+      cancelButtonText: 'Cancelar',
     });
 
     if (result.isConfirmed && producto.id) {
@@ -360,21 +375,21 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       return;
     }
     exportToCsv(`productos_${Date.now()}`, this.productos, [
-      { header: 'Código', value: row => row.codigo_barras },
-      { header: 'Nombre', value: row => row.nombre },
-      { header: 'Categoría', value: row => row.categoria },
-      { header: 'Marca', value: row => row.marca },
-      { header: 'Stock', value: row => row.stock_actual },
-      { header: 'Stock mínimo', value: row => row.stock_minimo },
-      { header: 'Precio compra', value: row => row.precio_compra },
-      { header: 'Precio venta', value: row => row.precio_venta }
+      { header: 'Código', value: (row) => row.codigo_barras },
+      { header: 'Nombre', value: (row) => row.nombre },
+      { header: 'Categoría', value: (row) => row.categoria },
+      { header: 'Marca', value: (row) => row.marca },
+      { header: 'Stock', value: (row) => row.stock_actual },
+      { header: 'Stock mínimo', value: (row) => row.stock_minimo },
+      { header: 'Precio compra', value: (row) => row.precio_compra },
+      { header: 'Precio venta', value: (row) => row.precio_venta },
     ]);
   }
 
   verHistorial(producto: Producto): void {
     this.dialog.open(ProductoMovimientosDialogComponent, {
       ...ADMIN_DIALOG_FORM,
-      data: { producto }
+      data: { producto },
     });
   }
 
@@ -400,7 +415,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
         nombre: producto.nombre,
         codigo,
         presentacion: producto.presentacion,
-        qrDataUrl: qr
+        qrDataUrl: qr,
       });
     } catch (error) {
       this.logger.error('No se pudo generar el QR', error);
@@ -408,4 +423,3 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 }
-

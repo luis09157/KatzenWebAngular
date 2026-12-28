@@ -1,14 +1,14 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { Observable, firstValueFrom, lastValueFrom } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ClientesService } from '../clientes/clientes.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { finalize } from 'rxjs/operators';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService } from '../core/loading.service';
 import { normalizeAlergias } from '../shared/alergias/alergias.util';
 import { filtrarClientes, getClienteDisplayLabel, getClienteNombreCompleto } from '../core/utils/cliente-search.util';
@@ -112,7 +112,6 @@ export class PacienteAdminDialogComponent implements OnInit {
     private clientesService: ClientesService,
     private pacientesService: PacientesService,
     private storage: AngularFireStorage,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private folios: FolioExpedienteService
   ) {
@@ -384,14 +383,14 @@ export class PacienteAdminDialogComponent implements OnInit {
 
     // Validar que se haya seleccionado un cliente
     if (!this.pacienteForm.get('idCliente')?.value) {
-      Swal.fire('Error', 'Debe seleccionar un cliente', 'error');
+      Swal.fire('Falta el dueño', 'Elige al dueño de la mascota.', 'warning');
       return;
     }
 
     // Validar fecha futura
     const edadField = this.pacienteForm.get('edad');
     if (edadField?.value && edadField?.hasError('futureDate')) {
-      Swal.fire('Error', 'La fecha de nacimiento no puede ser posterior a hoy', 'error');
+      Swal.fire('Revisa la fecha de nacimiento', 'No puede ser después de hoy.', 'warning');
       return;
     }
 
@@ -439,14 +438,14 @@ export class PacienteAdminDialogComponent implements OnInit {
         this.dialogRef.close(pacienteData);
       } catch (error) {
         console.error('❌ Error al procesar el formulario:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'procesar formulario'), 'error');
+        mostrarFalla(error, 'procesar formulario');
       } finally {
         this.loadingService.hide();
         this.loading = false;
       }
     } else {
       // Mostrar mensaje de error general
-      Swal.fire('Error', 'Por favor, complete todos los campos requeridos correctamente', 'error');
+      Swal.fire('Faltan datos', 'Completa los campos marcados en rojo.', 'warning');
     }
   }
 
@@ -506,13 +505,13 @@ export class PacienteAdminDialogComponent implements OnInit {
     if (file) {
       // Validar tipo de archivo
       if (!file.type.startsWith('image/')) {
-        Swal.fire('Error', 'Solo se permiten archivos de imagen', 'error');
+        Swal.fire('Ese archivo no es una foto', 'Elige una imagen (JPG o PNG).', 'warning');
         return;
       }
 
       // Validar tamaño (máximo 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        Swal.fire('Error', 'La imagen no puede ser mayor a 5MB', 'error');
+        Swal.fire('La foto es muy pesada', 'Elige una de menos de 5 MB.', 'warning');
         return;
       }
 
@@ -559,7 +558,7 @@ export class PacienteAdminDialogComponent implements OnInit {
       return downloadURL;
     } catch (error) {
       console.error('Error al subir imagen:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'subir imagen'), 'error');
+      mostrarFalla(error, 'subir imagen');
       this.isUploading = false;
       this.uploadProgress = 0;
       throw error;

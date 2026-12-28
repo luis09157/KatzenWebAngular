@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { Subject, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
@@ -8,10 +9,9 @@ import { UsuarioDialogComponent } from './usuario-dialog.component';
 import { ProvisionPortalClienteDialogComponent } from './provision-portal-cliente-dialog.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { FirebaseFunctionsService } from '../core/services/firebase-functions.service';
 import { ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
 import { ClienteDialogComponent } from '../clientes/cliente-dialog.component';
@@ -62,7 +62,6 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
     private dialog: MatDialog,
     private loadingService: LoadingService,
     private logger: LoggerService,
-    private errorMessages: ErrorMessagesService,
     private db: AngularFireDatabase
   ) {}
 
@@ -183,14 +182,7 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
     this.logger.error(`Error al cargar ${scope}:`, error);
     if (scope === 'staff') this.loadingStaff = false;
     if (scope === 'portal') this.loadingPortal = false;
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(error, 'cargar datos'),
-      showCancelButton: true,
-      confirmButtonText: 'Reintentar',
-      cancelButtonText: 'Cerrar',
-    }).then((result) => {
+    mostrarFalla(error, 'cargar datos', { reintentar: true }).then((result) => {
       if (result.isConfirmed) retry();
     });
   }
@@ -268,14 +260,14 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
           .linkStaffPortalCliente(result.staffUid, result.clienteId)
           .then((res) => {
             this.loadingService.hide();
-            Swal.fire('Vinculado', res.message || 'Perfil dual activado.', 'success');
+            Swal.fire('Vinculado', res.message || 'Ya puede entrar también al portal de mascotas.', 'success');
             this.cargarStaff();
             this.cargarPortalClientes();
           })
           .catch((error) => {
             this.logger.error('Error al vincular portal dual:', error);
             this.loadingService.hide();
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'vincular portal dual'), 'error');
+            mostrarFalla(error, 'vincular portal dual');
           })
           .finally(() => {
             this.saving = false;
@@ -316,7 +308,7 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
       this.cargarPortalClientes();
     } catch (error) {
       this.logger.error('Error al desvincular portal dual:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'desvincular portal dual'), 'error');
+      mostrarFalla(error, 'desvincular portal dual');
     } finally {
       this.loadingService.hide();
       this.saving = false;
@@ -396,7 +388,7 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
             .catch((error) => {
               this.logger.error('Error al guardar usuario:', error);
               this.loadingService.hide();
-              Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar usuario'), 'error');
+              mostrarFalla(error, 'guardar usuario');
             })
             .finally(() => {
               this.saving = false;
@@ -437,7 +429,7 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
             this.loadingService.hide();
             // Puede haber quedado activo:false en RTDB aunque Auth falle (pre-088).
             this.cargarStaff();
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'dar de baja usuario'), 'error');
+            mostrarFalla(error, 'dar de baja usuario');
           })
           .finally(() => {
             this.saving = false;
@@ -471,14 +463,14 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
               text: res.message || 'Cuenta creada correctamente.',
               footer: res.emailSent
                 ? undefined
-                : 'Modo prueba / Resend no configurado: solo envía al email de la cuenta Resend tras pegar RESEND_API_KEY (ver specs/QA-CRUD-MATRIX.md). Correo a clientes reales requiere dominio verificado.',
+                : 'El acceso ya existe, pero el correo no salió. Intenta reenviarlo más tarde.',
             });
             this.cargarPortalClientes();
           })
           .catch((error) => {
             this.logger.error('Error al activar portal:', error);
             this.loadingService.hide();
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'activar portal cliente'), 'error');
+            mostrarFalla(error, 'activar portal cliente');
           })
           .finally(() => {
             this.saving = false;
@@ -509,7 +501,7 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
         .catch((error) => {
           this.logger.error('Error al desactivar portal:', error);
           this.loadingService.hide();
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'desactivar portal cliente'), 'error');
+          mostrarFalla(error, 'desactivar portal cliente');
         })
         .finally(() => {
           this.saving = false;
@@ -540,13 +532,13 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
             text: res.message || 'Operación completada.',
             footer: res.emailSent
               ? undefined
-              : 'Configura Resend (modo prueba: solo tu email de cuenta Resend) o verifica dominio para clientes. Ver specs/QA-CRUD-MATRIX.md.',
+              : 'El acceso ya existe, pero el correo no salió. Intenta reenviarlo más tarde.',
           });
         })
         .catch((error) => {
           this.logger.error('Error al reenviar acceso:', error);
           this.loadingService.hide();
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'reenviar acceso portal'), 'error');
+          mostrarFalla(error, 'reenviar acceso portal');
         })
         .finally(() => {
           this.saving = false;

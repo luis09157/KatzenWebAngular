@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { DefaultsPensionService } from '../finanzas/defaults-pension.service';
 import {
@@ -82,7 +82,6 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
     private defaultsPension: DefaultsPensionService,
     private dialogRef: MatDialogRef<PensionDialogComponent>,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private clientesService: ClientesService,
     private pacientesService: PacientesService,
@@ -193,7 +192,6 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
       clientesService: this.clientesService,
       pacientesService: this.pacientesService,
       loadingService: this.loadingService,
-      errorMessages: this.errorMessages,
       picker: this.picker,
     };
   }
@@ -228,7 +226,7 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
     this.recalcularTotal();
     if (!this.form.get('tamano_mascota')?.value) {
       this.form.get('tamano_mascota')?.markAsTouched();
-      Swal.fire('Elige un paquete', 'Selecciona cuánto se cobra por día.', 'info');
+      Swal.fire('Elige un paquete', 'Selecciona cuánto se cobra por día.', 'warning');
       return;
     }
     if (this.form.invalid) {
@@ -268,7 +266,7 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar pensión'), 'error');
+      mostrarFalla(error, 'guardar pensión');
     } finally {
       this.loadingService.hide();
       this.loading = false;

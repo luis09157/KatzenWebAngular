@@ -39,7 +39,8 @@
               "src/styles/admin-dialog.scss",
               "src/styles/inventario-dialog.scss",
               "src/app/portal/portal-shell.scss",
-              "src/styles/katzen-2027.scss"
+              "src/styles/katzen-2027.scss",
+              "src/styles/mensajes.scss"
             ],
             "scripts": [],
             "allowedCommonJsDependencies": ["sweetalert2", "qrcode"]

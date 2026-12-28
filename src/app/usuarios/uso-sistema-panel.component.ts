@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { UsageMetricsService, UsageRow } from '../core/services/usage-metrics.service';
 import { formatearFechaCortaEs } from '../recordatorios/recordatorio-whatsapp.util';
 

@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { Component, OnInit, Inject, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -6,8 +7,7 @@ import { InventarioService } from '../inventario.service';
 import { OrdenCompra, Producto } from '../../shared/inventario.models';
 import { CajaMovimientoDialogComponent } from '../../finanzas/caja-movimiento-dialog.component';
 import { ADMIN_DIALOG_CONFIG } from '../../core/config/admin-ui.config';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import { AvisosService } from '../../core/avisos/avisos.service';
 
@@ -35,7 +35,6 @@ export class RecibirOrdenDialogComponent implements OnInit {
     private dialog: MatDialog,
     public dialogRef: MatDialogRef<RecibirOrdenDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { orden: OrdenCompra },
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService
   ) {
     this.orden = data.orden;
@@ -44,7 +43,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
       fecha_recepcion: [new Date()],
       productos: this.fb.array([]),
       observaciones: [''],
-      registrarEgresoCaja: [false]
+      registrarEgresoCaja: [false],
     });
   }
 
@@ -55,11 +54,11 @@ export class RecibirOrdenDialogComponent implements OnInit {
   cargarProductos(): void {
     this.inventarioService.getProductos().subscribe({
       next: (productos) => {
-        productos.forEach(p => {
+        productos.forEach((p) => {
           if (p.id) this.productos.set(p.id, p);
         });
 
-        this.orden.items.forEach(p => {
+        this.orden.items.forEach((p) => {
           const productoGroup = this.fb.group({
             producto_id: [p.producto_id],
             cantidad_solicitada: [p.cantidad_solicitada],
@@ -68,7 +67,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
             precio_unitario: [p.precio_unitario || 0],
             // Spec 140 — lote y caducidad de lo que llega (igual que «Llegó mercancía»).
             lote_numero: [''],
-            lote_fecha_caducidad: ['']
+            lote_fecha_caducidad: [''],
           });
 
           this.productosArray.push(productoGroup);
@@ -76,7 +75,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
       },
       error: (error) => {
         void this.avisos.error(error, 'cargar productos orden');
-      }
+      },
     });
   }
 
@@ -108,9 +107,8 @@ export class RecibirOrdenDialogComponent implements OnInit {
   }
 
   recibirTodo(): void {
-    this.productosArray.controls.forEach(control => {
-      const pendiente = control.get('cantidad_solicitada')?.value -
-                       control.get('cantidad_recibida')?.value;
+    this.productosArray.controls.forEach((control) => {
+      const pendiente = control.get('cantidad_solicitada')?.value - control.get('cantidad_recibida')?.value;
       control.patchValue({ cantidad_a_recibir: pendiente });
     });
   }
@@ -121,7 +119,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
     );
 
     if (productosARecibir.length === 0) {
-      this.avisos.revisa('Debes recibir al menos un producto', 'Sin Productos');
+      this.avisos.revisa('Pon cuánto llegó de al menos un producto.', 'Falta la cantidad');
       return;
     }
 
@@ -129,7 +127,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
     this.loadingService.show(LOADING_MESSAGES.saving);
 
     try {
-      if (!this.orden.id) throw new Error('ID de orden no válido');
+      if (!this.orden.id) throw new Error('La orden no tiene identificador');
 
       await this.inventarioService.recibirOrdenCompra(
         this.orden.id,
@@ -140,9 +138,7 @@ export class RecibirOrdenDialogComponent implements OnInit {
       this.loadingService.hide();
       this.loading = false;
 
-      const quiereEgreso =
-        !this.yaTieneEgresoCaja &&
-        !!this.recibirForm.value.registrarEgresoCaja;
+      const quiereEgreso = !this.yaTieneEgresoCaja && !!this.recibirForm.value.registrarEgresoCaja;
 
       if (quiereEgreso) {
         await this.abrirEgresoCaja(productosARecibir.length);
@@ -173,8 +169,8 @@ export class RecibirOrdenDialogComponent implements OnInit {
         monto,
         metodoPago: 'transferencia' as const,
         categoria: 'proveedores' as const,
-        notas: `Recepción ${numProductos} producto(s). Forma pago OC: ${this.orden.forma_pago || '—'}`
-      }
+        notas: `Recepción ${numProductos} producto(s). Forma pago OC: ${this.orden.forma_pago || '—'}`,
+      },
     });
 
     const result = await firstValueFrom(ref.afterClosed());
@@ -183,18 +179,14 @@ export class RecibirOrdenDialogComponent implements OnInit {
       try {
         await this.inventarioService.vincularOrdenACaja(this.orden.id, cajaId, true);
       } catch (err) {
-        Swal.fire(
-          'Aviso',
-          this.errorMessages.getUserMessage(err, 'vincular egreso a orden'),
-          'warning'
-        );
+        mostrarFalla(err, 'ligar el pago con la orden', { nota: 'La mercancía y el pago sí quedaron guardados.' });
       }
     } else {
       await Swal.fire({
         icon: 'info',
-        title: 'Recepción guardada sin egreso',
-        text: 'El stock ya se actualizó. Puedes registrar el pago después en Finanzas → Egreso (Proveedores).',
-        confirmButtonText: 'Entendido'
+        title: 'Mercancía recibida, falta el pago',
+        text: 'Los productos ya están en el inventario. Registra el pago después en Finanzas.',
+        confirmButtonText: 'Entendido',
       });
     }
   }

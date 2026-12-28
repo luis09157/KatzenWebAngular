@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,7 +6,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom, take } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { BaniosService } from '../banios/banios.service';
 import { CitasService } from '../citas/citas.service';
 import { VisitasService } from '../visitas/visitas.service';
@@ -58,7 +59,9 @@ export class CierreDiaDialogComponent implements OnInit {
         firstValueFrom(this.clientesService.getClientes().pipe(take(1))),
       ]);
       // Las citas guardan solo ids: se les pone nombre de mascota y dueño para mostrarlas.
-      const nombreMascota = new Map((mascotas || []).map((m) => [String(m.id), String(m.nombre || '')] as [string, string]));
+      const nombreMascota = new Map(
+        (mascotas || []).map((m) => [String(m.id), String(m.nombre || '')] as [string, string])
+      );
       const nombreCliente = new Map(
         (clientes || []).map((c) => [String(c.id), getClienteNombreCompleto(c)] as [string, string])
       );
@@ -104,7 +107,7 @@ export class CierreDiaDialogComponent implements OnInit {
       this.pendientes = this.pendientes.filter((x) => this.clave(x) !== k);
       this.cambios++;
     } catch (e) {
-      Swal.fire('No se pudo guardar', e instanceof Error ? e.message : 'Intenta de nuevo.', 'error');
+      mostrarFalla(e, 'guardar el cierre del día');
     } finally {
       this.ocupado.delete(k);
     }

@@ -64,7 +64,7 @@ export class ErrorMessagesService {
     'eliminar vacuna': 'No se pudo borrar la vacuna.',
     'cambiar estado vacuna': 'No se pudo cambiar el estado de la vacuna.',
     'guardar paciente': 'No se pudo guardar el paciente.',
-    'procesar formulario': 'Ocurrió un error al procesar el formulario.',
+    'procesar formulario': 'No se pudo guardar.',
     'guardar producto': 'No se pudo guardar el producto.',
     'guardar proveedor': 'No se pudo guardar el proveedor.',
     'guardar orden': 'No se pudo crear la orden.',
@@ -114,10 +114,40 @@ export class ErrorMessagesService {
     'reenviar acceso portal': 'No se pudo reenviar el acceso al portal.',
     'vincular portal dual': 'No se pudo vincular el portal de mascotas a esta persona.',
     'desvincular portal dual': 'No se pudo quitar el acceso al portal de mascotas.',
-    'vincular baño a caja': 'No se pudo vincular el cobro del baño a caja.',
+    'vincular baño a caja': 'No se pudo registrar el cobro del baño.',
     'registro portal dueño': 'No se pudo completar el registro en el portal.',
     'cambiar contraseña portal': 'No se pudo cambiar la contraseña.',
     'activar avisos clínica': 'No se pudieron activar los avisos de vacunas en este dispositivo.',
+    'agregar a visita': 'No se pudo agregar al ticket.',
+    'agregar venta a visita': 'No se pudo agregar la venta al ticket.',
+    'visita del día': 'No se pudo abrir el ticket del día.',
+    'cobrar visita': 'No se pudo cobrar el ticket.',
+    'guardar visita': 'No se pudo guardar el ticket.',
+    'borrar visita': 'No se pudo borrar el ticket.',
+    'cargar visitas': 'No se pudieron cargar los tickets.',
+    'cargar caja': 'No se pudo cargar la caja.',
+    'cargar productos': 'No se pudieron cargar los productos.',
+    'cargar proveedores': 'No se pudieron cargar los proveedores.',
+    'cargar consentimientos': 'No se pudieron cargar los consentimientos.',
+    'cargar mascotas del cliente': 'No se pudieron cargar las mascotas del cliente.',
+    'cargar pensión': 'No se pudo cargar la pensión.',
+    'cargar servicios de clínica': 'No se pudieron cargar los servicios.',
+    'cargar los cortes': 'No se pudieron cargar los cortes.',
+    'vincular cita a caja': 'No se pudo registrar el cobro de la cita.',
+    'vincular pensión a caja': 'No se pudo registrar el cobro de la pensión.',
+    'marcar llegada': 'No se pudo marcar la llegada.',
+    'terminar baño': 'No se pudo terminar el baño.',
+    'guardar pensión': 'No se pudo guardar la estancia.',
+    'borrar pensión': 'No se pudo borrar la estancia.',
+    'guardar defaults baño': 'No se pudieron guardar los precios de baño.',
+    'guardar defaults pensión': 'No se pudieron guardar los precios de pensión.',
+    'guardar tarifas de peluquería': 'No se pudieron guardar las tarifas de peluquería.',
+    'guardar tarifas de domicilio': 'No se pudieron guardar las tarifas de domicilio.',
+    'guardar meta de inversión': 'No se pudo guardar la meta de inversión.',
+    'enviar consentimiento por whatsapp': 'No se pudo enviar el consentimiento por WhatsApp.',
+    'enviar ticket whatsapp': 'No se pudo enviar el ticket por WhatsApp.',
+    'descargar pdf ticket': 'No se pudo descargar el ticket.',
+    'descargar pdf de consentimiento': 'No se pudo descargar el consentimiento.',
     'guardar configuración':
       'No se pudo guardar la configuración de la clínica. Revisa tu conexión e inténtalo de nuevo.',
   };
@@ -125,12 +155,26 @@ export class ErrorMessagesService {
   /** Spec 134 — Diagnóstico se engancha aquí para registrar los errores que ve la persona. */
   static alMostrarError: ((error: unknown, context?: string) => void) | null = null;
 
-  getUserMessage(error: unknown, context?: string): string {
+  /** Anota el error en Diagnóstico sin mostrar nada. */
+  registrar(error: unknown, context?: string): void {
     try {
       ErrorMessagesService.alMostrarError?.(error, context);
     } catch {
       /* registrar nunca debe impedir mostrar el mensaje */
     }
+  }
+
+  /** Spec 149 — «No se pudo guardar la cita»: qué acción falló, sin pedir que revisen datos que estaban bien. */
+  queNoSePudo(contexto: string): string {
+    const texto = contexto.trim();
+    if (/^no se /i.test(texto)) return texto.replace(/\.$/, '');
+    const conocido = ErrorMessagesService.CONTEXT_MESSAGES[texto.toLowerCase()];
+    if (conocido) return conocido.split('. ')[0].replace(/\.$/, '');
+    return `No se pudo ${texto}`;
+  }
+
+  getUserMessage(error: unknown, context?: string): string {
+    this.registrar(error, context);
     if (error == null) {
       return this.getGenericMessage(context);
     }

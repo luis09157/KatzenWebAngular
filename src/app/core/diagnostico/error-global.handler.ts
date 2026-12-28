@@ -1,5 +1,5 @@
 import { ErrorHandler, Injectable, Injector, NgZone } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { KatzenSwal } from '../ui/katzen-swal';
 import { DiagnosticoService } from './diagnostico.service';
 import { esErrorDeVersion, esRuido, mensajeDeError, pilaCorta } from './diagnostico.util';
 
@@ -36,10 +36,16 @@ export class ErrorGlobalHandler implements ErrorHandler {
     if (ahora - this.ultimoAviso < PAUSA_AVISO_MS) return;
     this.ultimoAviso = ahora;
     this.injector.get(NgZone).run(() => {
-      const ref = this.injector
-        .get(MatSnackBar)
-        .open('Hay una versión nueva del sistema. Recarga para seguir.', 'Recargar', { duration: 0, panelClass: 'snack-diagnostico' });
-      ref.onAction().subscribe(() => location.reload());
+      void KatzenSwal.fire({
+        icon: 'info',
+        title: 'Hay una versión nueva del sistema',
+        text: 'Recarga la página para seguir. Si estabas escribiendo algo, termínalo y guárdalo antes.',
+        showCancelButton: true,
+        confirmButtonText: 'Recargar',
+        cancelButtonText: 'Más tarde',
+      }).then((r) => {
+        if (r.isConfirmed) location.reload();
+      });
     });
   }
 }

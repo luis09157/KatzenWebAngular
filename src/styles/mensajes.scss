@@ -1,0 +1,59 @@
+/* Spec 149 — ventana única de mensajes: el color, el icono y el letrero dicen de qué tipo es.
+   Rojo SOLO para fallas del sistema. */
+.swal2-popup.kz-msg {
+  --kz-msg-tinta: #0b6b70;
+  --kz-msg-fondo: #e8f6f6;
+  max-width: calc(100vw - 24px);
+  padding: 0 0 24px;
+  border-top: 6px solid var(--kz-msg-tinta);
+  border-radius: 18px;
+  color: #334155;
+}
+.kz-msg--listo {
+  --kz-msg-tinta: #15803d !important;
+  --kz-msg-fondo: #e9f9ef !important;
+}
+.kz-msg--info {
+  --kz-msg-tinta: #1d5fa8 !important;
+  --kz-msg-fondo: #eaf2fc !important;
+}
+.kz-msg--alerta {
+  --kz-msg-tinta: #92570a !important;
+  --kz-msg-fondo: #fff4dc !important;
+}
+.kz-msg--error {
+  --kz-msg-tinta: #b91c1c !important;
+  --kz-msg-fondo: #fdecec !important;
+}
+.kz-msg .swal2-icon {
+  margin-top: 28px;
+  border-color: var(--kz-msg-tinta) !important;
+  color: var(--kz-msg-tinta) !important;
+}
+.kz-msg__tipo {
+  justify-self: center;
+  margin: 18px auto 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--kz-msg-fondo);
+  color: var(--kz-msg-tinta);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.kz-msg .swal2-title {
+  padding: 10px 24px 0;
+  color: #13262c;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.kz-msg .swal2-html-container {
+  margin: 10px 24px 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.kz-msg .swal2-styled {
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 600;
+}

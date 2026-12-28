@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Injector, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,7 +6,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { BaniosService } from '../banios/banios.service';
 import { RecordatoriosService } from '../recordatorios/recordatorios.service';
 import { buildTelUrl, formatearFechaLargaEs } from '../recordatorios/recordatorio-whatsapp.util';
@@ -152,7 +153,7 @@ export class ParaAvisarDialogComponent implements OnInit {
       }
       ok();
     } catch (e) {
-      Swal.fire('No se pudo guardar', e instanceof Error ? e.message : 'Intenta de nuevo.', 'error');
+      mostrarFalla(e, 'guardar el aviso');
     } finally {
       this.ocupado.delete(a.clave);
     }

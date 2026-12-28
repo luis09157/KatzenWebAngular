@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, OnDestroy, ViewChild, ViewEncapsulation } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -14,8 +15,7 @@ import {
   crearMascotaRapidaDesdePicker,
 } from '../shared/admin/alta-rapida-picker.helper';
 import { ClientePacientePickerComponent } from '../shared/admin/cliente-paciente-picker.component';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
@@ -123,7 +123,6 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     private pacientesService: PacientesService,
     private dialogRef: MatDialogRef<VacunaDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
     private matDialog: MatDialog,
@@ -309,7 +308,6 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       clientesService: this.clientesService,
       pacientesService: this.pacientesService,
       loadingService: this.loadingService,
-      errorMessages: this.errorMessages,
       picker: this.picker,
     };
   }
@@ -347,7 +345,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     if (errorValidacion) {
       Swal.fire({
         icon: 'warning',
-        title: 'Validación Fallida',
+        title: 'Revisa la vacuna',
         html: errorValidacion,
       });
       return;
@@ -439,15 +437,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       } catch (error) {
         this.logger.error('VacunaDialogComponent - Error al guardar vacuna:', error);
         this.loadingService.hide();
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error',
-              text: this.errorMessages.getUserMessage(error, 'guardar vacuna'),
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'guardar vacuna'), 0);
       } finally {
         this.loading = false;
       }
@@ -468,9 +458,9 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
 
       Swal.fire({
         icon: 'warning',
-        title: 'Campos Obligatorios Incompletos',
+        title: 'Faltan datos',
         html: `
-          <p>Los siguientes campos son requeridos:</p>
+          <p>Completa:</p>
           <ul style="text-align: left; margin: 10px 40px;">
             ${camposFaltantes.map((campo) => `<li>${campo}</li>`).join('')}
           </ul>
@@ -601,15 +591,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
         this.dialogRef.close(true);
       } catch (error) {
         this.logger.error('Error al eliminar vacuna:', error);
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error al borrar',
-              text: this.errorMessages.getUserMessage(error, 'eliminar vacuna'),
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'eliminar vacuna'), 0);
       } finally {
         this.loadingService.hide();
         this.loading = false;
@@ -650,15 +632,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       this.dialogRef.close(true);
     } catch (error) {
       this.logger.error('Error al cambiar estado:', error);
-      setTimeout(
-        () =>
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: this.errorMessages.getUserMessage(error, 'cambiar estado vacuna'),
-          }),
-        0
-      );
+      setTimeout(() => mostrarFalla(error, 'cambiar estado vacuna'), 0);
     } finally {
       this.loadingService.hide();
       this.loading = false;

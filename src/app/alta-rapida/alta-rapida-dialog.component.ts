@@ -1,15 +1,15 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { map, startWith, takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { CitasService } from '../citas/citas.service';
 import { ClienteDialogComponent } from '../clientes/cliente-dialog.component';
 import { ClientesService } from '../clientes/clientes.service';
 import { ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService } from '../core/loading.service';
 import { Cliente, Paciente } from '../core/models';
 import { getClienteDisplayLabel, getClienteNombreCompleto } from '../core/utils/cliente-search.util';
@@ -30,7 +30,6 @@ import { AvisosLlegada, MOTIVOS_LLEGADA, avisosLlegada, motivoSugerido, textoVac
 import { VacunasService } from '../vacunas/vacunas.service';
 import { hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
 import { calcularEdadPaciente } from '../pacientes/paciente-fecha.util';
-
 
 @Component({
   selector: 'app-alta-rapida-dialog',
@@ -57,7 +56,6 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
   private avisosDe = '';
   readonly textoVacuna = textoVacuna;
 
-
   constructor(
     private dialogRef: MatDialogRef<AltaRapidaDialogComponent>,
     private dialog: MatDialog,
@@ -66,7 +64,6 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     private pacientesService: PacientesService,
     private citasService: CitasService,
     private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService,
     private vacunasService: VacunasService
   ) {}
 
@@ -127,7 +124,10 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     if (!p) return '';
     const edadTxt = p.edad ? calcularEdadPaciente(p.edad) : '';
     const edad = /no registrada/i.test(edadTxt) ? '' : edadTxt;
-    return [p.especie, p.raza, edad].map((x) => String(x || '').trim()).filter(Boolean).join(' · ');
+    return [p.especie, p.raza, edad]
+      .map((x) => String(x || '').trim())
+      .filter(Boolean)
+      .join(' · ');
   }
 
   private cargarAvisos(): void {
@@ -183,7 +183,11 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
     const p = valor as Paciente;
     const dueno = this.clientes.find((c) => String(c.id) === getPacienteClienteId(p));
     if (!dueno) {
-      Swal.fire('Mascota sin dueño', 'Esta mascota no tiene dueño registrado. Búscala por el dueño o regístralo.', 'info');
+      Swal.fire(
+        'Mascota sin dueño',
+        'Esta mascota no tiene dueño registrado. Búscala por el dueño o regístralo.',
+        'info'
+      );
       this.clienteSearch.setValue('', { emitEvent: true });
       return;
     }
@@ -266,7 +270,7 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
       // Dueño nuevo: lo siguiente es registrar su mascota.
       void this.crearMascota();
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar cliente'), 'error');
+      mostrarFalla(error, 'guardar cliente');
     } finally {
       this.loadingService.hide();
     }
@@ -274,7 +278,7 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
 
   async crearMascota(): Promise<void> {
     if (!this.cliente?.id) {
-      Swal.fire('Falta el dueño', 'Primero elige o registra al dueño.', 'info');
+      Swal.fire('Falta el dueño', 'Primero elige o registra al dueño.', 'warning');
       return;
     }
     const ref = this.dialog.open(PacienteAdminDialogComponent, {
@@ -291,7 +295,7 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
       this.pacientes = [...this.pacientes, creado];
       this.elegirMascota(creado);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
+      mostrarFalla(error, 'guardar paciente');
     } finally {
       this.loadingService.hide();
     }
@@ -314,7 +318,6 @@ export class AltaRapidaDialogComponent implements OnInit, OnDestroy {
           router: this.router,
           citasService: this.citasService,
           loadingService: this.loadingService,
-          errorMessages: this.errorMessages,
         },
         accion,
         ctx

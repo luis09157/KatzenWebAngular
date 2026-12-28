@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { MatTabGroup } from '@angular/material/tabs';
@@ -16,7 +17,7 @@ import { VacunasService } from '../vacunas/vacunas.service';
 import { BaniosPacienteService } from './banios-paciente.service';
 
 import { Router, ActivatedRoute } from '@angular/router';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { HistorialDialogComponent } from '../historiales/historial-dialog.component';
 import { RecordatorioDialogComponent } from '../recordatorios/recordatorio-dialog.component';
 import { VacunaDialogComponent } from '../vacunas/vacuna-dialog.component';
@@ -33,7 +34,6 @@ import { ConsentimientoDialogComponent } from '../consentimientos/consentimiento
 import { ConsentimientosService } from '../consentimientos/consentimientos.service';
 import { Consentimiento, CONSENTIMIENTO_TIPO_LABELS } from '../consentimientos/consentimientos.models';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { getPacienteClienteId as resolvePacienteClienteId } from '../core/utils/paciente-cliente.util';
@@ -130,7 +130,6 @@ export class PacientesComponent implements OnInit, OnDestroy {
     private dialog: MatDialog,
     private router: Router,
     private route: ActivatedRoute,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private loadingService: LoadingService,
     private authProfileService: AuthProfileService
@@ -195,14 +194,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   }
 
   private showInitialLoadError(): void {
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(this.lastLoadError, 'cargar pacientes expediente'),
-      showCancelButton: true,
-      confirmButtonText: 'Reintentar',
-      cancelButtonText: 'Cerrar',
-    }).then((result) => {
+    mostrarFalla(this.lastLoadError, 'cargar pacientes expediente', { reintentar: true }).then((result) => {
       if (result.isConfirmed) {
         this.ngOnInit();
       }
@@ -211,15 +203,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
 
   private handleExpedienteSectionError(context: string, error: unknown): void {
     this.logger.error(`Error en expediente (${context}):`, error);
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(error, context),
-      toast: true,
-      position: 'top-end',
-      timer: 4500,
-      showConfirmButton: false,
-    });
+    mostrarFalla(error, context);
   }
 
   ngOnDestroy() {
@@ -286,7 +270,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
     void Swal.fire({
       icon: 'info',
       title: 'Paciente no encontrado',
-      text: 'No hay un paciente con ese identificador. Prueba buscarlo por nombre.',
+      text: 'No encontramos a esa mascota. Búscala por su nombre.',
     });
   }
 
@@ -441,7 +425,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
 
   agregarRecordatorio() {
     if (!this.pacienteSeleccionado) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
 
@@ -486,7 +470,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
 
   agregarDesparasitacion(): void {
     if (!this.pacienteSeleccionado) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
 
@@ -551,11 +535,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
           })
           .catch((error) => {
             console.error('Error al eliminar recordatorio:', error);
-            Swal.fire({
-              icon: 'error',
-              title: 'Error',
-              text: 'No se pudo borrar el recordatorio',
-            });
+            mostrarFalla(error, 'No se pudo borrar el recordatorio');
           });
       }
     });
@@ -606,7 +586,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   // Métodos para CRUD del historial clínico
   agregarHistorialClinico() {
     if (!this.pacienteSeleccionado) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
 
@@ -698,7 +678,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
             })
             .catch((error) => {
               console.error('Error al actualizar historial:', error);
-              Swal.fire('Error', 'No se pudo actualizar el historial clínico', 'error');
+              mostrarFalla(error, 'No se pudo actualizar el historial clínico');
             });
         }
       });
@@ -742,7 +722,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
           })
           .catch((error) => {
             console.error('Error al dar de baja:', error);
-            Swal.fire('Error', 'No se pudo borrar el historial', 'error');
+            mostrarFalla(error, 'No se pudo borrar el historial');
           });
       }
     });
@@ -923,7 +903,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
 
   agregarVacuna() {
     if (!this.pacienteSeleccionado) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
 
@@ -990,7 +970,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   agregarConsentimiento(): void {
     const pref = this.datosPacienteConsentimiento();
     if (!pref) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
     const dialogRef = this.dialog.open(ConsentimientoDialogComponent, {
@@ -1052,7 +1032,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
           }
         })
         .catch((error) => {
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar consentimiento'), 'error');
+          mostrarFalla(error, 'borrar consentimiento');
         })
         .finally(() => this.loadingService.hide());
     });
@@ -1097,7 +1077,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
           })
           .catch((error) => {
             console.error('Error al eliminar vacuna:', error);
-            Swal.fire('Error', 'No se pudo borrar la vacuna', 'error');
+            mostrarFalla(error, 'No se pudo borrar la vacuna');
           });
       }
     });
@@ -1194,7 +1174,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   agregarCitaDesdeExpediente(): void {
     const ids = this.expedienteIds();
     if (!ids) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
     const dialogRef = this.dialog.open(CitaDialogComponent, {
@@ -1223,7 +1203,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
           })
           .catch((error) => {
             this.logger.error('Error al guardar cita desde expediente:', error);
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar cita'), 'error');
+            mostrarFalla(error, 'guardar cita');
           })
           .finally(() => this.loadingService.hide());
       });
@@ -1231,7 +1211,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
 
   agregarBanioDesdeExpediente(): void {
     if (!this.pacienteSeleccionado) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
     if (this.baniosPacienteCmp) {
@@ -1305,7 +1285,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   agregarPensionDesdeExpediente(): void {
     const ids = this.expedienteIds();
     if (!ids) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
     this.dialog.open(PensionDialogComponent, {
@@ -1325,7 +1305,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   agregarVisitaDesdeExpediente(): void {
     const ids = this.expedienteIds();
     if (!ids) {
-      Swal.fire('Error', 'Debes seleccionar un paciente primero', 'error');
+      Swal.fire('Falta la mascota', 'Primero busca y elige a la mascota.', 'warning');
       return;
     }
     this.dialog.open(VisitaDialogComponent, {

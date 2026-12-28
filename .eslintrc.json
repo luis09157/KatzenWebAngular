@@ -32,6 +32,23 @@
         "@typescript-eslint/ban-types": "warn",
         "@angular-eslint/no-host-metadata-property": "warn",
         "@angular-eslint/use-lifecycle-interface": "warn",
+        "no-alert": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "sweetalert2",
+                "importNames": ["default"],
+                "message": "Los mensajes al usuario van con core/ui/katzen-swal o core/ui/mensajes (spec 149)."
+              },
+              {
+                "name": "@angular/material/snack-bar",
+                "message": "Los mensajes al usuario son modales: usa core/ui/katzen-swal o core/ui/mensajes (spec 149)."
+              }
+            ]
+          }
+        ],
         "prefer-const": "warn",
         "no-useless-escape": "warn",
         "no-useless-catch": "warn",
@@ -48,6 +65,10 @@
         "@angular-eslint/template/label-has-associated-control": "warn",
         "@angular-eslint/template/role-has-required-aria": "warn"
       }
+    },
+    {
+      "files": ["src/app/core/ui/katzen-swal.ts", "*.spec.ts"],
+      "rules": { "no-restricted-imports": "off" }
     }
   ]
 }

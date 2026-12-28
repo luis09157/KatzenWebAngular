@@ -3,6 +3,7 @@
  * «Enviar por WhatsApp» (abre el chat con el mensaje escrito; la veterinaria lo envía)
  * e «Imprimir / PDF». No se manda nada solo y no se guarda nada.
  */
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -10,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom, of, take, timeout, catchError } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
 import { ClinicConfigService } from '../core/services/clinic-config.service';
 import { getPacienteClienteId } from '../core/utils/paciente-cliente.util';
@@ -110,9 +111,9 @@ export class RecetaDialogComponent implements OnInit {
           showConfirmButton: false,
         });
       }
-    } catch {
+    } catch (error) {
       ventana?.close();
-      Swal.fire('No se pudo hacer el PDF', 'Inténtalo otra vez.', 'error');
+      mostrarFalla(error, 'hacer el PDF');
     } finally {
       this.ocupado = false;
     }

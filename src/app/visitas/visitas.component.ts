@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, combineLatest } from 'rxjs';
@@ -7,7 +8,6 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
 import KatzenSwal, { KATZEN_SWAL_DANGER } from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_POS } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { BaniosService } from '../banios/banios.service';
@@ -84,7 +84,6 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
     private clientesService: ClientesService,
     private pacientesService: PacientesService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
     private route: ActivatedRoute,
@@ -224,7 +223,7 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
         error: (error) => {
           this.logger.error('Error al cargar visitas:', error);
           this.loading = false;
-          KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar visitas'), 'error');
+          mostrarFalla(error, 'cargar visitas');
         },
       });
   }
@@ -413,7 +412,7 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
       this.cargar();
       this.cargarPorCobrarHoy();
     } catch (error) {
-      KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }
@@ -524,7 +523,7 @@ export class VisitasComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.visitasService.bajaLogicaVisita(row.id);
       KatzenSwal.fire({ icon: 'success', title: 'Visita borrada', timer: 1400, showConfirmButton: false });
     } catch (error) {
-      KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar visita'), 'error');
+      mostrarFalla(error, 'borrar visita');
     } finally {
       this.loadingService.hide();
     }

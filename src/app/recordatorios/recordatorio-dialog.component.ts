@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -6,7 +7,7 @@ import { Subject, firstValueFrom } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AsegurarRefuerzoResultado, RecordatoriosService } from './recordatorios.service';
 import { PacientesService } from '../pacientes/pacientes.service';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
@@ -227,8 +228,8 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
       });
       Swal.fire({
         icon: 'warning',
-        title: 'Campos requeridos',
-        text: 'Por favor completa los campos obligatorios',
+        title: 'Faltan datos',
+        text: 'Completa los campos marcados en rojo.',
       });
       return;
     }
@@ -309,13 +310,8 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
       }
     } catch (error) {
       console.error('Error al guardar recordatorio:', error);
-      let mensajeError = 'No se pudo guardar el recordatorio';
-      if (error instanceof Error) {
-        if (error.message.includes('Ya existe un recordatorio similar')) {
-          mensajeError = 'Ya existe un recordatorio similar para este paciente';
-        }
-      }
-      await Swal.fire({ icon: 'error', title: 'Error', text: mensajeError });
+      this.loadingService.hide();
+      await mostrarFalla(error, 'guardar recordatorio');
     } finally {
       this.loadingService.hide();
       this.loading = false;
@@ -414,15 +410,7 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
         this.dialogRef.close(true);
       } catch (error) {
         console.error('Error al eliminar recordatorio:', error);
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error',
-              text: 'No se pudo borrar el recordatorio',
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'No se pudo borrar el recordatorio'), 0);
       } finally {
         this.loadingService.hide();
         this.loading = false;
@@ -446,15 +434,7 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
       this.dialogRef.close(true);
     } catch (error) {
       console.error('Error al cambiar estado:', error);
-      setTimeout(
-        () =>
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudo cambiar el estado del recordatorio',
-          }),
-        0
-      );
+      setTimeout(() => mostrarFalla(error, 'No se pudo cambiar el estado del recordatorio'), 0);
     } finally {
       this.loadingService.hide();
       this.loading = false;

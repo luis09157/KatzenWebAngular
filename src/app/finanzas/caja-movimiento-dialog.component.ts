@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { CajaService } from './caja.service';
 import {
@@ -13,7 +13,7 @@ import {
   CAJA_CATEGORIAS_INGRESO,
   CajaCategoria,
   CajaMetodoPago,
-  CajaTipoMovimiento
+  CajaTipoMovimiento,
 } from './caja.models';
 import { PlantillaCosto, PLANTILLA_TIPO_LABELS } from './plantilla-costo.models';
 import { PlantillaCostoService } from './plantilla-costo.service';
@@ -22,7 +22,7 @@ import { PlantillaCostoService } from './plantilla-costo.service';
   selector: 'app-caja-movimiento-dialog',
   templateUrl: './caja-movimiento-dialog.component.html',
   styleUrls: ['./caja-movimiento-dialog.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
 })
 export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -32,13 +32,13 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
 
   readonly tipos: Array<{ value: CajaTipoMovimiento; label: string }> = [
     { value: 'ingreso', label: 'Ingreso' },
-    { value: 'egreso', label: 'Egreso' }
+    { value: 'egreso', label: 'Egreso' },
   ];
 
   readonly metodos: Array<{ value: CajaMetodoPago; label: string }> = [
     { value: 'efectivo', label: 'Efectivo' },
     { value: 'tarjeta', label: 'Tarjeta' },
-    { value: 'transferencia', label: 'Transferencia' }
+    { value: 'transferencia', label: 'Transferencia' },
   ];
 
   readonly categoriaLabels = CAJA_CATEGORIA_LABELS;
@@ -48,7 +48,6 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
     private cajaService: CajaService,
     private plantillaService: PlantillaCostoService,
     private dialogRef: MatDialogRef<CajaMovimientoDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     @Inject(MAT_DIALOG_DATA)
     public data: {
@@ -78,7 +77,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
       notas: [''],
       categoria: ['otro' as CajaCategoria, Validators.required],
       plantillaCostoId: [''],
-      costoAsociado: [null]
+      costoAsociado: [null],
     });
   }
 
@@ -112,7 +111,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.plantillas = [];
-        }
+        },
       });
 
     if (this.data?.tipo) {
@@ -153,7 +152,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
           this.form.patchValue({
             categoria: tipo === 'egreso' ? 'operativo' : 'otro',
             plantillaCostoId: '',
-            costoAsociado: tipo === 'egreso' ? null : this.form.get('costoAsociado')?.value
+            costoAsociado: tipo === 'egreso' ? null : this.form.get('costoAsociado')?.value,
           });
         }
       });
@@ -170,7 +169,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
     const p = this.plantillas.find((x) => x.id === id);
     if (!p) return;
     const patch: Record<string, unknown> = {
-      costoAsociado: Number(p.costoTotalEstimado) || 0
+      costoAsociado: Number(p.costoTotalEstimado) || 0,
     };
     if (!this.form.get('concepto')?.value) {
       patch['concepto'] = p.nombre;
@@ -185,7 +184,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
       consulta: 'consulta',
       vacuna: 'vacuna',
       pension: 'pension',
-      otro: 'otro'
+      otro: 'otro',
     };
     const cat = mapTipo[p.tipoServicio];
     if (cat) patch['categoria'] = cat;
@@ -205,7 +204,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
     this.syncFromDom();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      Swal.fire('Formulario incompleto', 'Completa concepto, monto, método, categoría y fecha.', 'warning');
+      Swal.fire('Faltan datos', 'Completa concepto, monto, método, categoría y fecha.', 'warning');
       return;
     }
 
@@ -229,20 +228,18 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
         categoria: raw.categoria,
         plantillaCostoId: raw.plantillaCostoId || undefined,
         costoAsociado:
-          costoRaw != null && costoRaw !== '' && !Number.isNaN(Number(costoRaw))
-            ? Number(costoRaw)
-            : undefined,
-        movimientoInventarioIds: this.data?.movimientoInventarioIds
+          costoRaw != null && costoRaw !== '' && !Number.isNaN(Number(costoRaw)) ? Number(costoRaw) : undefined,
+        movimientoInventarioIds: this.data?.movimientoInventarioIds,
       });
       this.dialogRef.close({ ok: true, movimientoId: movId, monto: Number(raw.monto) });
       Swal.fire({
         icon: 'success',
         title: 'Movimiento registrado',
         timer: 1800,
-        showConfirmButton: false
+        showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar cobro'), 'error');
+      mostrarFalla(error, 'registrar cobro');
     } finally {
       this.loadingService.hide();
       this.loading = false;
@@ -263,9 +260,7 @@ export class CajaMovimientoDialogComponent implements OnInit, OnDestroy {
       const domValue = el.value;
       const controlValue = control.value == null ? '' : String(control.value);
       if (domValue && domValue !== controlValue) {
-        control.setValue(
-          name === 'monto' || name === 'costoAsociado' ? Number(domValue) : domValue
-        );
+        control.setValue(name === 'monto' || name === 'costoAsociado' ? Number(domValue) : domValue);
         control.updateValueAndValidity({ emitEvent: false });
       }
     }

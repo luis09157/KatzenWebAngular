@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
@@ -95,7 +96,7 @@ export class RecordatoriosService {
       );
 
       if (duplicado) {
-        throw new Error('Ya existe un recordatorio similar para este paciente');
+        throw new ErrorDeDato('Ya existe un recordatorio similar para este paciente');
       }
     }
 

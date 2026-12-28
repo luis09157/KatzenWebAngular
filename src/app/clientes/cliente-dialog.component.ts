@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -7,8 +8,7 @@ import { AngularFireStorage } from '@angular/fire/compat/storage';
 import { ClientesService } from './clientes.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { Observable, firstValueFrom } from 'rxjs';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService } from '../core/loading.service';
 import { pacientePerteneceACliente } from '../core/utils/paciente-cliente.util';
 import { FirebaseFunctionsService } from '../core/services/firebase-functions.service';
@@ -64,7 +64,6 @@ export class ClienteDialogComponent implements OnInit {
     private storage: AngularFireStorage,
     private clientesService: ClientesService,
     private pacientesService: PacientesService,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private firebaseFunctions: FirebaseFunctionsService,
     private logger: LoggerService,
@@ -273,12 +272,14 @@ export class ClienteDialogComponent implements OnInit {
         icon: res.emailSent ? 'success' : 'warning',
         title: res.emailSent ? 'Acceso enviado' : 'Portal activado (sin correo)',
         text: res.message || 'Cuenta lista. El dueño debe revisar su bandeja.',
-        footer: res.emailSent ? undefined : 'Si Resend está en modo prueba, el correo solo llega a la cuenta Resend.',
+        footer: res.emailSent
+          ? undefined
+          : 'El acceso ya existe, pero el correo no salió. Puedes intentar «Reenviar acceso» más tarde.',
       });
     } catch (error) {
       this.logger.error('Error al enviar acceso portal desde ficha cliente:', error);
       this.loadingService.hide();
-      await Swal.fire('Error', this.errorMessages.getUserMessage(error, 'activar portal cliente'), 'error');
+      await mostrarFalla(error, 'activar portal cliente');
     } finally {
       this.portalActionBusy = false;
     }
@@ -313,7 +314,7 @@ export class ClienteDialogComponent implements OnInit {
     } catch (error) {
       this.logger.error('Error al reenviar acceso portal desde ficha cliente:', error);
       this.loadingService.hide();
-      await Swal.fire('Error', this.errorMessages.getUserMessage(error, 'reenviar acceso portal'), 'error');
+      await mostrarFalla(error, 'reenviar acceso portal');
     } finally {
       this.portalActionBusy = false;
     }
@@ -331,7 +332,9 @@ export class ClienteDialogComponent implements OnInit {
       (c: any) => c && c.activo !== false && normalizarTelefonoMx(c.telefono) === tel
     );
     if (!otro) return null;
-    const nombre = [otro.nombre, otro.apellidoPaterno].filter(Boolean).join(' ').trim() || String(otro.razonSocial || 'otro cliente');
+    const nombre =
+      [otro.nombre, otro.apellidoPaterno].filter(Boolean).join(' ').trim() ||
+      String(otro.razonSocial || 'otro cliente');
     return { nombre, telefono: tel };
   }
 
@@ -584,9 +587,9 @@ export class ClienteDialogComponent implements OnInit {
 
     if (!formValidForEdit) {
       // Mostrar alerta con campos faltantes
-      const mensaje = `Por favor complete los siguientes campos obligatorios:\n\n${camposFaltantes.join('\n')}`;
+      const mensaje = `Completa: ${camposFaltantes.join(', ')}.`;
       Swal.fire({
-        title: 'Campos requeridos',
+        title: 'Faltan datos',
         text: mensaje,
         icon: 'warning',
         confirmButtonText: 'Entendido',
@@ -632,7 +635,7 @@ export class ClienteDialogComponent implements OnInit {
         console.log('Email existe:', emailExiste);
 
         if (emailExiste) {
-          Swal.fire('Error', 'Este correo electrónico ya está registrado por otro cliente', 'error');
+          Swal.fire('Correo repetido', 'Ese correo ya lo tiene otro cliente. Escribe otro o déjalo vacío.', 'warning');
           return;
         }
       } else if (isEditMode) {
@@ -705,11 +708,11 @@ export class ClienteDialogComponent implements OnInit {
         this.dialogRef.close(clienteData);
       } catch (error) {
         console.error('❌ Error al procesar la imagen:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'subir imagen'), 'error');
+        mostrarFalla(error, 'subir imagen');
       }
     } else {
       console.log('Formulario inválido:', this.clienteForm.errors);
-      Swal.fire('Error', 'Por favor, completa todos los campos requeridos correctamente', 'error');
+      Swal.fire('Faltan datos', 'Completa los campos marcados en rojo.', 'warning');
     }
   }
 
@@ -811,13 +814,13 @@ export class ClienteDialogComponent implements OnInit {
     if (file) {
       // Validar tipo de archivo
       if (!file.type.startsWith('image/')) {
-        Swal.fire('Error', 'Por favor selecciona solo archivos de imagen', 'error');
+        Swal.fire('Ese archivo no es una foto', 'Elige una imagen (JPG o PNG).', 'warning');
         return;
       }
 
       // Validar tamaño (máximo 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        Swal.fire('Error', 'La imagen no puede ser mayor a 5MB', 'error');
+        Swal.fire('La foto es muy pesada', 'Elige una de menos de 5 MB.', 'warning');
         return;
       }
 
@@ -950,7 +953,7 @@ export class ClienteDialogComponent implements OnInit {
     if (!id) {
       void Swal.fire({
         icon: 'info',
-        title: 'No se pudo abrir el expediente (falta id)',
+        title: 'Guarda primero a la mascota para abrir su expediente',
         timer: 2800,
         showConfirmButton: false,
       });
@@ -1028,7 +1031,7 @@ export class ClienteDialogComponent implements OnInit {
         })
         .catch((error) => {
           this.loadingService.hide();
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
+          mostrarFalla(error, 'guardar paciente');
         });
     });
   }

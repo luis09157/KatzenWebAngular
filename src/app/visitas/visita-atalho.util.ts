@@ -1,4 +1,4 @@
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 export interface PromptMontoVisitaOpts {
   sugerido?: number;
@@ -11,7 +11,7 @@ function parseOpts(raw?: number | PromptMontoVisitaOpts): PromptMontoVisitaOpts 
   if (raw && typeof raw === 'object') {
     return {
       sugerido: raw.sugerido,
-      forzarDialogo: !!raw.forzarDialogo
+      forzarDialogo: !!raw.forzarDialogo,
     };
   }
   return {};
@@ -44,7 +44,7 @@ export async function promptMontoVisita(
       const n = Number(value);
       if (!(n > 0)) return 'Ingresa un monto mayor a 0';
       return null;
-    }
+    },
   });
   if (!ask.isConfirmed) return null;
   return Number(ask.value);

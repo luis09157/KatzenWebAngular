@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -6,14 +7,12 @@ import { takeUntil } from 'rxjs/operators';
 import { HistorialesService } from '../historiales/historiales.service';
 import { VacunasService } from '../vacunas/vacunas.service';
 import { RecordatoriosService } from '../recordatorios/recordatorios.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoggerService } from '../core/logger.service';
 import { getPacienteNombre } from '../core/utils/paciente-search.util';
 import { etiquetaExpedientePaciente } from '../core/utils/folio-expediente-paciente.util';
 import { getClienteNombreCompleto } from '../core/utils/cliente-search.util';
 import { collectRelatedIds, pickLegacyString } from '../core/utils/rtdb-row.util';
 import { normalizeAlergias } from '../shared/alergias/alergias.util';
-import Swal from 'sweetalert2';
 
 export interface PacienteFichaDialogData {
   paciente: Record<string, unknown> | null;
@@ -45,7 +44,6 @@ export class PacienteFichaDialogComponent implements OnInit, OnDestroy {
     private historialesService: HistorialesService,
     private vacunasService: VacunasService,
     private recordatoriosService: RecordatoriosService,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService
   ) {}
 
@@ -223,15 +221,7 @@ export class PacienteFichaDialogComponent implements OnInit, OnDestroy {
 
   private avisarSeccion(context: string, error: unknown): void {
     this.logger.error(`Error en ficha (${context}):`, error);
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(error, context),
-      toast: true,
-      position: 'top-end',
-      timer: 4500,
-      showConfirmButton: false,
-    });
+    mostrarFalla(error, context);
   }
 
   private calcularEdad(fechaNacimiento: string): string {

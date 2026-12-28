@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Producto } from '../shared/inventario.models';
 import { bomDeProducto, buscarProductoPorCodigoKit } from './pos-kit-bom.util';
 import { VisitaLinea } from './visitas.models';
@@ -62,7 +63,7 @@ export function salidasDeLinea(
     cantidad: c.cantidad * Math.max(1, cantidad),
   }));
   if (!salidas.length || salidas.some((s) => !s.productoId)) {
-    throw new Error(`No se pudo saber qué productos llevaba el paquete «${linea.descripcion}».`);
+    throw new ErrorDeDato(`No se pudo saber qué productos llevaba el paquete «${linea.descripcion}».`);
   }
   return salidas;
 }

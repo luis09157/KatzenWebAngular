@@ -1,15 +1,15 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
 import firebase from 'firebase/compat/app';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { PortalAuthService } from '../services/portal-auth.service';
 import { PortalDataService } from '../services/portal-data.service';
 import { PortalSessionService } from '../services/portal-session.service';
 import { AuthProfileService } from '../../core/services/auth-profile.service';
-import { ErrorMessagesService } from '../../core/error-messages.service';
 import { FirebaseFunctionsService } from '../../core/services/firebase-functions.service';
 import { PortalFcmService, PortalFcmStatus } from '../../core/services/portal-fcm.service';
 import { PortalPwaService } from '../services/portal-pwa.service';
@@ -51,7 +51,6 @@ export class PortalPerfilComponent implements OnInit, OnDestroy {
     private firebaseFunctions: FirebaseFunctionsService,
     private portalFcm: PortalFcmService,
     private portalPwa: PortalPwaService,
-    private errorMessages: ErrorMessagesService,
     private afAuth: AngularFireAuth,
     private router: Router,
     private route: ActivatedRoute
@@ -170,11 +169,7 @@ export class PortalPerfilComponent implements OnInit, OnDestroy {
         text: 'Tu acceso al portal quedó configurado correctamente.',
       });
     } catch (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'No se pudo cambiar la contraseña',
-        text: this.errorMessages.getUserMessage(error, 'cambiar contraseña portal'),
-      });
+      mostrarFalla(error, 'cambiar contraseña portal', { publico: true });
     } finally {
       this.changingPassword = false;
     }
@@ -198,12 +193,8 @@ export class PortalPerfilComponent implements OnInit, OnDestroy {
         title: 'Correo enviado',
         text: 'Revisa tu bandeja para restablecer la contraseña.',
       });
-    } catch {
-      Swal.fire({
-        icon: 'error',
-        title: 'No se pudo enviar',
-        text: 'Intenta de nuevo más tarde o contacta a la clínica.',
-      });
+    } catch (error) {
+      mostrarFalla(error, 'No se pudo enviar el correo', { publico: true });
     }
   }
 

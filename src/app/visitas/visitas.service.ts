@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { contarAccion } from '../core/diagnostico/diagnostico.service';
 import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { Injectable } from '@angular/core';
@@ -408,12 +409,12 @@ export class VisitasService {
     const visita = await this.getVisita(visitaId);
     if (!visita) throw new Error('Visita no encontrada');
     if (visita.estado === 'cancelada' || visita.estado === 'cerrada') {
-      throw new Error('La visita no admite más cobros');
+      throw new ErrorDeDato('La visita no admite más cobros');
     }
     const monto = roundMoney(opts.monto);
-    if (monto <= 0) throw new Error('El monto debe ser mayor a 0');
+    if (monto <= 0) throw new ErrorDeDato('El monto debe ser mayor a 0');
     if (monto > roundMoney(visita.saldo) + 0.001) {
-      throw new Error('El monto no puede superar el saldo pendiente');
+      throw new ErrorDeDato('El monto no puede superar el saldo pendiente');
     }
 
     const categoria = opts.categoria || (visita.lineas?.length === 1 ? visita.lineas[0].categoria : 'otro');
@@ -515,11 +516,11 @@ export class VisitasService {
     const visita = await this.getVisita(visitaId);
     if (!visita) throw new Error('Visita no encontrada');
     if (visita.estado === 'cancelada') {
-      throw new Error('La visita cancelada no admite devoluciones');
+      throw new ErrorDeDato('La visita cancelada no admite devoluciones');
     }
     const sel = lineasADevolver(visita.lineas || [], lineaIds);
     if (!sel.length) {
-      throw new Error('No hay líneas para devolver');
+      throw new ErrorDeDato('No hay líneas para devolver');
     }
     const productos = await this.productosARegresar(sel);
     const monto = montoDevolucion(sel);
@@ -560,8 +561,9 @@ export class VisitasService {
     }
     contarAccion('Devolución');
     if (noEncontrados.length) {
-      throw new Error(
-        `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${this.nombresDeProductos(sel, noEncontrados)}. Ajústalo a mano en Inventario.`
+      throw new ErrorDeDato(
+        `La devolución quedó registrada en caja, pero no se pudo regresar al inventario: ${this.nombresDeProductos(sel, noEncontrados)}. Ajústalo a mano en Inventario.`,
+        true
       );
     }
   }
@@ -583,7 +585,7 @@ export class VisitasService {
       if (raw.activo === false || raw.estado === 'cancelada') return undefined;
       return { ...raw, activo: false, estado: 'cancelada', saldo: 0, updated_at: new Date().toISOString() };
     });
-    if (conCobros) throw new Error('Este ticket ya tiene cobros. Usa Devolver en cada línea antes de borrarlo.');
+    if (conCobros) throw new ErrorDeDato('Este ticket ya tiene cobros. Usa Devolver en cada línea antes de borrarlo.');
     if (!tx.snapshot.exists()) return;
     if (!tx.committed) {
       // Ya estaba borrado: no se repite el inventario, pero sí se suelta lo que siguiera ligado.
@@ -616,8 +618,9 @@ export class VisitasService {
     await this.soltarOrigenes(id, cancelada.lineas);
     await this.syncSaldoCliente(cancelada.cliente_id);
     if (noEncontrados.length) {
-      throw new Error(
-        `El ticket se borró, pero no se pudo regresar al inventario: ${this.nombresDeProductos(cancelada.lineas, noEncontrados)}. Ajústalo a mano en Inventario.`
+      throw new ErrorDeDato(
+        `El ticket se borró, pero no se pudo regresar al inventario: ${this.nombresDeProductos(cancelada.lineas, noEncontrados)}. Ajústalo a mano en Inventario.`,
+        true
       );
     }
   }
@@ -666,7 +669,7 @@ export class VisitasService {
       }
       return r.ticket;
     });
-    if (error) throw new Error(error);
+    if (error) throw new ErrorDeDato(error);
     if (!tx.committed || !tx.snapshot.exists()) throw new Error('Visita no encontrada');
     return this.normalize(id, tx.snapshot.val() as Visita);
   }

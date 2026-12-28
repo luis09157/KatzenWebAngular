@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { formatMoneyMx, hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
 import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
@@ -6,9 +7,8 @@ import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_CONFIG } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { CajaMovimientoDialogComponent } from '../finanzas/caja-movimiento-dialog.component';
@@ -127,7 +127,9 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     this.agenda.filtro = filtro;
     this.aplicarVistaListado();
     if (irALista) {
-      setTimeout(() => document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      setTimeout(() =>
+        document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
     }
   }
 
@@ -145,7 +147,6 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     private defaultsPension: DefaultsPensionService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
     private visitasService: VisitasService,
@@ -157,7 +158,8 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   vistaPen: 'hoy' | 'historial' = 'hoy';
   dia: VistaPension<PensionEstancia> = vistaPension([], hoyLocalIsoDate());
   clientesContacto: { [id: string]: { nombre: string; telefono: string } } = {};
-  pacientesInfo: { [id: string]: { raza?: string; especie?: string; peso?: string | number; alergias?: string[] } } = {};
+  pacientesInfo: { [id: string]: { raza?: string; especie?: string; peso?: string | number; alergias?: string[] } } =
+    {};
 
   private actualizarDia(): void {
     this.dia = vistaPension(this.todasFilas, hoyLocalIsoDate());
@@ -168,15 +170,29 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       .getClientes()
       .pipe(takeUntil(this.destroy$))
       .subscribe((clientes) => {
-        for (const c of (clientes || []) as Array<{ id: string; nombre?: string; nombreCliente?: string; telefono?: unknown }>) {
-          this.clientesContacto[c.id] = { nombre: String(c.nombre || c.nombreCliente || ''), telefono: String(c.telefono ?? '') };
+        for (const c of (clientes || []) as Array<{
+          id: string;
+          nombre?: string;
+          nombreCliente?: string;
+          telefono?: unknown;
+        }>) {
+          this.clientesContacto[c.id] = {
+            nombre: String(c.nombre || c.nombreCliente || ''),
+            telefono: String(c.telefono ?? ''),
+          };
         }
       });
     this.pacientesService
       .getPacientes()
       .pipe(takeUntil(this.destroy$))
       .subscribe((pacientes) => {
-        for (const p of (pacientes || []) as Array<{ id: string; raza?: string; especie?: string; peso?: string | number; alergias?: unknown }>) {
+        for (const p of (pacientes || []) as Array<{
+          id: string;
+          raza?: string;
+          especie?: string;
+          peso?: string | number;
+          alergias?: unknown;
+        }>) {
           const alergias = Array.isArray(p.alergias) ? p.alergias.map(String).filter((a) => a.trim()) : [];
           this.pacientesInfo[p.id] = { raza: p.raza, especie: p.especie, peso: p.peso, alergias };
         }
@@ -185,7 +201,8 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
 
   descripcionMascota(r: PensionEstancia): string {
     const info = this.pacientesInfo[r.paciente_id] || {};
-    const peso = info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
+    const peso =
+      info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
     return [info.raza || info.especie || '', peso].filter(Boolean).join(' · ');
   }
 
@@ -249,7 +266,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       void avisoBreve(`${r.paciente || 'La mascota'} ya está hospedada`);
     } catch (error) {
       this.logger.error('Error al registrar ingreso:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar ingreso'), 'error');
+      mostrarFalla(error, 'registrar ingreso');
     }
   }
 
@@ -258,12 +275,16 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     const c = this.clientesContacto[r.cliente_id];
     const tel = normalizarTelefonoMx(c?.telefono || '');
     if (!tel || !r.id) {
-      void avisoBreve('Sin celular', 'Este dueño no tiene celular guardado. Agrégalo en Clientes.', 4000);
+      void Swal.fire('Falta el celular', 'Este dueño no tiene celular guardado. Agrégalo en Clientes.', 'warning');
       return;
     }
-    const ventana = window.open(buildWhatsappUrl(tel, mensajeSalidaWhatsapp(c?.nombre || '', String(r.paciente || ''))), '_blank', 'noopener');
+    const ventana = window.open(
+      buildWhatsappUrl(tel, mensajeSalidaWhatsapp(c?.nombre || '', String(r.paciente || ''))),
+      '_blank',
+      'noopener'
+    );
     if (!ventana) {
-      void avisoBreve('No se abrió WhatsApp', 'Vuelve a tocar «Avisar por WhatsApp».', 4000);
+      void Swal.fire('No se abrió WhatsApp', 'Vuelve a tocar «Avisar por WhatsApp».', 'warning');
       return;
     }
     try {
@@ -285,13 +306,17 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     } catch (error) {
       this.logger.error('Error al registrar salida:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'registrar salida'), 'error');
+      mostrarFalla(error, 'registrar salida');
       return;
     }
     const monto = r.estado === 'activa' ? this.montoHoy(r) : Number(r.precio_total) || 0;
-    await this.agregarAVisita({ ...r, estado: 'finalizada', fecha_salida_real: r.fecha_salida_real || hoy, precio_total: monto });
+    await this.agregarAVisita({
+      ...r,
+      estado: 'finalizada',
+      fecha_salida_real: r.fecha_salida_real || hoy,
+      precio_total: monto,
+    });
   }
-
 
   /** Spec 132 — si su ticket se borró, el menú deja volver a mandarlo a cobrar. */
   abrirMenu(fila: PensionEstancia): void {
@@ -336,7 +361,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
         error: (error) => {
           this.logger.error('Error al cargar pensión:', error);
           this.loading = false;
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar pensión'), 'error');
+          mostrarFalla(error, 'cargar pensión');
         },
       });
   }
@@ -378,7 +403,11 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Tarjeta de celular (spec 096): una acción visible según el estado de la estancia. */
-  accionPrincipalPension(row: PensionEstancia): { tipo: 'ingreso' | 'salida' | 'cobrar' | 'editar'; label: string; icon: string } {
+  accionPrincipalPension(row: PensionEstancia): {
+    tipo: 'ingreso' | 'salida' | 'cobrar' | 'editar';
+    label: string;
+    icon: string;
+  } {
     if (this.puedeCheckIn(row)) return { tipo: 'ingreso', label: 'Registrar ingreso', icon: 'login' };
     if (this.puedeCheckOut(row)) return { tipo: 'salida', label: 'Registrar salida', icon: 'logout' };
     if (this.puedeCobrar(row)) return { tipo: 'cobrar', label: 'Agregar al ticket', icon: 'receipt_long' };
@@ -451,20 +480,20 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   async checkIn(estancia: PensionEstancia): Promise<void> {
     if (!estancia?.id || !this.puedeCheckIn(estancia)) return;
     const confirm = await Swal.fire({
-      title: '¿Check-in?',
-      text: `${estancia.paciente || 'Paciente'} pasa a alojamiento activo.`,
+      title: '¿Ya llegó?',
+      text: `${estancia.paciente || 'Paciente'} queda hospedada desde hoy.`,
       icon: 'question',
       showCancelButton: true,
-      confirmButtonText: 'Sí, check-in',
+      confirmButtonText: 'Sí, ya llegó',
       cancelButtonText: 'Cancelar',
     });
     if (!confirm.isConfirmed) return;
     this.loadingService.show(LOADING_MESSAGES.updating);
     try {
       await this.pensionService.actualizarEstancia(estancia.id, { estado: 'activa' });
-      Swal.fire({ icon: 'success', title: 'Check-in listo', timer: 1400, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Entrada registrada', timer: 1400, showConfirmButton: false });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'check-in pensión'), 'error');
+      mostrarFalla(error, 'check-in pensión');
     } finally {
       this.loadingService.hide();
     }
@@ -474,13 +503,13 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!estancia?.id || !this.puedeCheckOut(estancia)) return;
     const hoy = hoyLocalIsoDate(); // día local (con UTC, después de las 6 pm salía el día siguiente)
     const confirm = await Swal.fire({
-      title: '¿Check-out?',
+      title: '¿Ya se va?',
       html: `${estancia.paciente || 'Paciente'} sale hoy (${hoy}).<br>Puedes cobrar en caja después.`,
       icon: 'question',
       showCancelButton: true,
       showDenyButton: !estancia.cajaMovimientoId,
-      confirmButtonText: 'Solo check-out',
-      denyButtonText: 'Check-out y cobrar',
+      confirmButtonText: 'Solo registrar salida',
+      denyButtonText: 'Registrar salida y cobrar',
       cancelButtonText: 'Cancelar',
     });
     if (confirm.isDismissed) return;
@@ -499,10 +528,10 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
           fecha_salida_real: hoy,
         });
       } else {
-        Swal.fire({ icon: 'success', title: 'Check-out listo', timer: 1400, showConfirmButton: false });
+        Swal.fire({ icon: 'success', title: 'Salida registrada', timer: 1400, showConfirmButton: false });
       }
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'check-out pensión'), 'error');
+      mostrarFalla(error, 'check-out pensión');
       this.loadingService.hide();
     }
   }
@@ -512,16 +541,16 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     if (estancia.cajaMovimientoId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya vinculado a caja',
-        text: `Esta estancia ya tiene movimiento ${estancia.cajaMovimientoId}.`,
+        title: 'Ya está cobrada',
+        text: 'Esta estancia ya se registró en la caja. No la cobres otra vez.',
       });
       return;
     }
     if (estancia.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Cobro en cuenta del día',
-        text: `Estancia en ticket ${estancia.visitaId}. Cobra desde Cuenta del día.`,
+        title: 'Se cobra en su ticket',
+        text: 'Esta estancia ya está en el ticket del cliente. Cóbrala desde Cobrar.',
       });
       return;
     }
@@ -544,7 +573,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       const confirmComida = await Swal.fire({
         icon: 'question',
         title: '¿Descontar comida del inventario?',
-        text: `Producto configurado en defaults · ${qty} unidad(es) aprox. (${dias} día(s)).`,
+        text: `Se descuentan unas ${qty} unidades por ${dias} ${dias === 1 ? 'día' : 'días'}.`,
         showCancelButton: true,
         confirmButtonText: 'Sí, descontar',
         cancelButtonText: 'No, solo cobrar',
@@ -621,7 +650,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
             );
           }
         } catch (error) {
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'vincular pensión a caja'), 'error');
+          mostrarFalla(error, 'vincular pensión a caja');
         } finally {
           this.loadingService.hide();
         }
@@ -632,11 +661,11 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
   async agregarAVisita(estancia: PensionEstancia): Promise<void> {
     if (!estancia?.id) return;
     if (estancia.cajaMovimientoId || estancia.visitaId || estancia.cobradaEnVisitaId) {
-      Swal.fire('info', 'Esta estancia ya está cobrada o en un ticket.', 'info');
+      Swal.fire('Ya está en cobro', 'Esta estancia ya se cobró o está en un ticket.', 'info');
       return;
     }
     if (!estancia.cliente_id) {
-      Swal.fire('Falta cliente', 'La estancia necesita cliente_id.', 'warning');
+      Swal.fire('Falta el dueño', 'Esta estancia no tiene dueño. Edítala y elígelo.', 'warning');
       return;
     }
     let monto = Number(estancia.precio_total) || Number(estancia.precio_dia) || 0;
@@ -662,10 +691,10 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
         width: '720px',
         data: { visita: visita || undefined },
       });
-      Swal.fire({ icon: 'success', title: 'Agregada a visita', timer: 1400, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Agregada al ticket', timer: 1400, showConfirmButton: false });
       this.cargar();
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }
@@ -688,7 +717,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.pensionService.bajaLogicaEstancia(estancia.id);
       Swal.fire({ icon: 'success', title: 'Borrado', timer: 1400, showConfirmButton: false });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar pensión'), 'error');
+      mostrarFalla(error, 'borrar pensión');
     } finally {
       this.loadingService.hide();
     }

@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { startWith, switchMap, takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { formatMoneyMx } from '../core/utils/periodo-filtro.util';
 import { roundMoney } from '../visitas/visitas.util';
@@ -77,7 +77,6 @@ export class CajaCorteDialogComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private caja: CajaService,
     private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService,
     private dialogRef: MatDialogRef<CajaCorteDialogComponent>,
     private dialog: MatDialog,
     private auth: AuthProfileService,
@@ -327,7 +326,7 @@ export class CajaCorteDialogComponent implements OnInit, OnDestroy {
       });
       this.dialogRef.close({ saved: true });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar corte de caja'), 'error');
+      mostrarFalla(error, 'guardar corte de caja');
     } finally {
       this.loading = false;
       this.loadingService.hide();

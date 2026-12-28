@@ -8,8 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Proveedor } from '../../shared/inventario.models';
 import { ProveedorDialogComponent } from './proveedor-dialog.component';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { Router } from '@angular/router';
@@ -19,7 +18,7 @@ import { AvisosService } from '../../core/avisos/avisos.service';
 @Component({
   selector: 'app-proveedores',
   templateUrl: './proveedores.component.html',
-  styleUrls: ['./proveedores.component.css']
+  styleUrls: ['./proveedores.component.css'],
 })
 export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -34,7 +33,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
     'email',
     'productos_suministrados',
     'activo',
-    'acciones'
+    'acciones',
   ];
 
   dataSource: MatTableDataSource<Proveedor>;
@@ -64,7 +63,6 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
     private inventarioService: InventarioService,
     private dialog: MatDialog,
     private router: Router,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService
   ) {
     this.dataSource = new MatTableDataSource<Proveedor>([]);
@@ -85,21 +83,24 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
 
   cargarProveedores(): void {
     this.loading = true;
-    this.inventarioService.getProveedores().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (proveedores) => {
-        this.proveedores = proveedores;
-        this.dataSource.data = proveedores;
-        this.dataSource.sort = this.sort;
-        this.loading = false;
-        setTimeout(() => {
-          if (this.paginator) this.dataSource.paginator = this.paginator;
-        }, 0);
-      },
-      error: (error) => {
-        this.logger.error('Error al cargar proveedores:', error);
-        this.loading = false;
-      }
-    });
+    this.inventarioService
+      .getProveedores()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (proveedores) => {
+          this.proveedores = proveedores;
+          this.dataSource.data = proveedores;
+          this.dataSource.sort = this.sort;
+          this.loading = false;
+          setTimeout(() => {
+            if (this.paginator) this.dataSource.paginator = this.paginator;
+          }, 0);
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar proveedores:', error);
+          this.loading = false;
+        },
+      });
   }
 
   applyFilter(event: Event): void {
@@ -115,22 +116,28 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
     const dialogRef = this.dialog.open(ProveedorDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
       disableClose: true,
-      data: { proveedor: null }
+      data: { proveedor: null },
     });
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarProveedores();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarProveedores();
+      });
   }
 
   editarProveedor(proveedor: Proveedor): void {
     const dialogRef = this.dialog.open(ProveedorDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
       disableClose: true,
-      data: { proveedor }
+      data: { proveedor },
     });
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarProveedores();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarProveedores();
+      });
   }
 
   async toggleActivo(proveedor: Proveedor): Promise<void> {
@@ -145,23 +152,23 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: `Sí, ${accion}`,
-      cancelButtonText: 'Cancelar'
+      cancelButtonText: 'Cancelar',
     });
 
     if (result.isConfirmed) {
       try {
         await this.inventarioService.actualizarProveedor(proveedor.id, {
           ...proveedor,
-          activo: nuevoEstado
+          activo: nuevoEstado,
         });
-        
+
         Swal.fire({
           icon: 'success',
           title: `Proveedor ${nuevoEstado ? 'activado' : 'desactivado'}`,
           timer: 2000,
-          showConfirmButton: false
+          showConfirmButton: false,
         });
-        
+
         this.cargarProveedores();
       } catch (error) {
         this.logger.error(`Error al ${accion} proveedor:`, error);
@@ -182,7 +189,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'Sí, borrar',
-      cancelButtonText: 'Cancelar'
+      cancelButtonText: 'Cancelar',
     });
 
     if (result.isConfirmed && proveedor.id) {
@@ -202,7 +209,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.router.navigate(['/admin/inventario/productos'], {
-      queryParams: { proveedorId: proveedor.id }
+      queryParams: { proveedorId: proveedor.id },
     });
   }
 
@@ -212,12 +219,11 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     exportToCsv(`proveedores_${Date.now()}`, this.proveedores, [
-      { header: 'Nombre', value: row => row.nombre_comercial },
-      { header: 'Contacto', value: row => row.contacto_nombre },
-      { header: 'Teléfono', value: row => row.contacto_telefono },
-      { header: 'Email', value: row => row.contacto_email },
-      { header: 'Activo', value: row => row.activo ? 'Sí' : 'No' }
+      { header: 'Nombre', value: (row) => row.nombre_comercial },
+      { header: 'Contacto', value: (row) => row.contacto_nombre },
+      { header: 'Teléfono', value: (row) => row.contacto_telefono },
+      { header: 'Email', value: (row) => row.contacto_email },
+      { header: 'Activo', value: (row) => (row.activo ? 'Sí' : 'No') },
     ]);
   }
 }
-

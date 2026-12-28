@@ -5,10 +5,15 @@ import { InventarioService } from '../inventario.service';
 import { Producto } from '../../shared/inventario.models';
 import { Observable, Subject } from 'rxjs';
 import { map, startWith, takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { AvisosService } from '../../core/avisos/avisos.service';
-import { minimoCantidad, nombreUnidad, pasoCantidad, redondearCantidad, textoExistencia } from '../inventario-unidades.util';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import {
+  minimoCantidad,
+  nombreUnidad,
+  pasoCantidad,
+  redondearCantidad,
+  textoExistencia,
+} from '../inventario-unidades.util';
 import { LoggerService } from '../../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
@@ -82,7 +87,6 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<SalidaDialogComponent>,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private loadingService: LoadingService,
     private pacientesService: PacientesService,
@@ -326,12 +330,16 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
 
   get stockResultanteTexto(): string {
     if (!this.productoSeleccionado) return '';
-    const n = redondearCantidad(this.productoSeleccionado.stock_actual - (Number(this.salidaForm.get('cantidad')?.value) || 0));
+    const n = redondearCantidad(
+      this.productoSeleccionado.stock_actual - (Number(this.salidaForm.get('cantidad')?.value) || 0)
+    );
     return textoExistencia(n, this.productoSeleccionado);
   }
 
   get existenciaTexto(): string {
-    return this.productoSeleccionado ? textoExistencia(this.productoSeleccionado.stock_actual, this.productoSeleccionado) : '';
+    return this.productoSeleccionado
+      ? textoExistencia(this.productoSeleccionado.stock_actual, this.productoSeleccionado)
+      : '';
   }
 
   getStockDisponible(): number {
@@ -383,7 +391,9 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
   async guardar(): Promise<void> {
     if (this.salidaForm.invalid || !this.productoSeleccionado) {
       this.salidaForm.markAllAsTouched();
-      this.avisos.revisa(this.productoSeleccionado ? 'Pon la cantidad (mayor a cero) y el motivo.' : 'Elige el producto.');
+      this.avisos.revisa(
+        this.productoSeleccionado ? 'Pon la cantidad (mayor a cero) y el motivo.' : 'Elige el producto.'
+      );
       return;
     }
 
@@ -396,7 +406,10 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     }
 
     if (this.requiereHistorialClinico(this.productoSeleccionado) && !this.data?.historialId) {
-      this.avisos.aviso('Va con consulta', 'Este producto es controlado o con receta: regístralo desde la consulta del paciente.');
+      this.avisos.aviso(
+        'Va con consulta',
+        'Este producto es controlado o con receta: regístralo desde la consulta del paciente.'
+      );
       return;
     }
 
@@ -467,9 +480,11 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
       }
 
       const quedan = textoExistencia(nuevoStock, this.productoSeleccionado);
-      this.avisos.listo(tituloExito, `${this.productoSeleccionado.nombre}: quedan ${quedan}`);
+      const detalle = `${this.productoSeleccionado.nombre}: quedan ${quedan}.`;
       if (nuevoStock <= (this.productoSeleccionado.stock_minimo || 0)) {
-        setTimeout(() => this.avisos.aviso('Se está acabando', `${this.productoSeleccionado?.nombre}: quedan ${quedan}. Considera pedir más.`), 3200);
+        this.avisos.aviso(tituloExito, `${detalle} Se está acabando, considera pedir más.`);
+      } else {
+        this.avisos.listo(tituloExito, detalle);
       }
 
       this.dialogRef.close({ ok: true, movimientoId });
@@ -518,8 +533,8 @@ export class SalidaDialogComponent implements OnInit, OnDestroy {
     if (!(monto > 0)) {
       await Swal.fire({
         icon: 'info',
-        title: 'Salida registrada sin ticket',
-        text: 'El stock se descontó. Agrega la venta a la cuenta del día manualmente desde Cuenta del día.',
+        title: 'Salida registrada, falta cobrarla',
+        text: 'El producto ya se descontó del inventario. Falta cobrarlo: agrégalo desde Cobrar.',
         confirmButtonText: 'Entendido',
       });
       return;

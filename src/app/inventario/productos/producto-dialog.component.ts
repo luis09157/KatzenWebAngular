@@ -11,7 +11,6 @@ import { contenidoPorPresentacion, nombreUnidad, pasoCantidad, redondearCantidad
 import { comprimirImagen } from '../../shared/imagen/comprimir-imagen.util';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { fechaCaducidadIso } from '../lotes.util';
-import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import {
@@ -75,8 +74,26 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
   readonly etiquetaCategoria = ETIQUETA_CATEGORIA_PRODUCTO;
   readonly etiquetaUnidad = ETIQUETA_UNIDAD_MEDIDA;
   /** Spec 139 */
-  readonly unidadesCompra: UnidadMedida[] = ['frasco', 'caja', 'ampolleta', 'bolsa', 'paquete', 'sobre', 'pieza', 'kg', 'litro'];
-  readonly viasAdministracion = ['Oral', 'Subcutánea (SC)', 'Intramuscular (IM)', 'Intravenosa (IV)', 'Tópica', 'Ótica', 'Oftálmica'];
+  readonly unidadesCompra: UnidadMedida[] = [
+    'frasco',
+    'caja',
+    'ampolleta',
+    'bolsa',
+    'paquete',
+    'sobre',
+    'pieza',
+    'kg',
+    'litro',
+  ];
+  readonly viasAdministracion = [
+    'Oral',
+    'Subcutánea (SC)',
+    'Intramuscular (IM)',
+    'Intravenosa (IV)',
+    'Tópica',
+    'Ótica',
+    'Oftálmica',
+  ];
   readonly especiesOpciones = ['Perro', 'Gato', 'Ave', 'Conejo', 'Hurón', 'Otra'];
   preparandoFoto = false;
 
@@ -128,7 +145,6 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<ProductoDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { producto: Producto | null; modoEdicion: boolean },
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private router: Router,
     private storage: AngularFireStorage,
@@ -622,7 +638,10 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         await this.inventarioService.actualizarProducto(productoId, { imagen_url: url });
       } catch (error) {
         this.logger.error('Producto guardado, pero la foto no se subió', error);
-        this.avisos.aviso('Producto guardado sin foto', 'La foto no se pudo subir. Edita el producto para intentarlo de nuevo.');
+        this.avisos.aviso(
+          'Producto guardado sin foto',
+          'La foto no se pudo subir. Edita el producto para intentarlo de nuevo.'
+        );
       }
       return;
     }
@@ -684,7 +703,11 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
     this.selectedFile = null;
     this.imagePreview = null;
     this.imagenEliminada = false;
-    setTimeout(() => (document.querySelector('.admin-dialog-panel input[formcontrolname="nombre"]') as HTMLInputElement | null)?.focus());
+    setTimeout(() =>
+      (
+        document.querySelector('.admin-dialog-panel input[formcontrolname="nombre"]') as HTMLInputElement | null
+      )?.focus()
+    );
   }
 
   cancelar(): void {

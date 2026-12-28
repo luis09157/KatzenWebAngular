@@ -21,7 +21,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatSnackBarModule } from '@angular/material/snack-bar';
 
 // Componentes
 import { BaniosComponent } from './banios.component';
@@ -71,7 +70,6 @@ import { VisitasDialogModule } from '../visitas/visitas-dialog.module';
     MatChipsModule,
     MatCheckboxModule,
     MatSlideToggleModule,
-    MatSnackBarModule,
     SharedModule,
   ],
   providers: [BaniosService],

@@ -1,8 +1,9 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { AuthProfileService } from '../core/services/auth-profile.service';
 import { formatMoneyMx } from '../core/utils/periodo-filtro.util';
@@ -104,7 +105,7 @@ export class CortesAnterioresDialogComponent implements OnInit, OnDestroy {
       await this.caja.anularCorte(c);
       this.abiertoId = '';
     } catch (e) {
-      Swal.fire('No se anuló', this.errores.getUserMessage(e, 'anular el corte'), 'error');
+      mostrarFalla(e, 'anular el corte', { titulo: 'No se anuló' });
     } finally {
       this.anulando = false;
     }

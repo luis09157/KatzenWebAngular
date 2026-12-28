@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit, Injector, inject } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { abrirParaAvisar } from '../para-avisar/para-avisar.launcher';
@@ -10,7 +11,7 @@ import { RecordatorioDialogComponent } from './recordatorio-dialog.component';
 import { RecordatorioDetalleComponent } from './recordatorio-detalle.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import Swal from 'sweetalert2/dist/sweetalert2.js';
+import Swal from '../core/ui/katzen-swal';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
@@ -166,14 +167,7 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
         },
         error: (error) => {
           this.logger.error('Error al cargar pacientes para recordatorios:', error);
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudieron cargar los datos de pacientes.',
-            showCancelButton: true,
-            confirmButtonText: 'Reintentar',
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'No se pudieron cargar los datos de pacientes.', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.ngOnInit();
             }
@@ -210,14 +204,7 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
         error: (error) => {
           this.logger.error('Error al cargar recordatorios:', error);
           this.loading = false;
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudieron cargar los recordatorios.',
-            showCancelButton: true,
-            confirmButtonText: 'Reintentar',
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'No se pudieron cargar los recordatorios.', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.cargarRecordatorios();
             }
@@ -473,7 +460,7 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
         }, 0);
       } catch (error) {
         this.loadingService.hide();
-        setTimeout(() => Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo borrar el recordatorio' }), 0);
+        setTimeout(() => mostrarFalla(error, 'No se pudo borrar el recordatorio'), 0);
       }
     }
   }
@@ -493,10 +480,7 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
       }, 0);
     } catch (error) {
       this.loadingService.hide();
-      setTimeout(
-        () => Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo cambiar el estado del recordatorio' }),
-        0
-      );
+      setTimeout(() => mostrarFalla(error, 'No se pudo cambiar el estado del recordatorio'), 0);
     }
   }
 

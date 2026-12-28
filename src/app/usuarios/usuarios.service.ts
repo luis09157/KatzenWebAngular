@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -49,7 +50,7 @@ export class UsuariosService {
       (u) => (u.correo === email || u.email === email) && u.activo !== false
     );
     if (emailDuplicado) {
-      throw new Error(`Ya existe un usuario registrado con el email: ${email}`);
+      throw new ErrorDeDato(`Ya existe un usuario registrado con el email: ${email}`);
     }
 
     const result = await this.firebaseFunctions.provisionStaffUser({

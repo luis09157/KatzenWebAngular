@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, catchError, map, of } from 'rxjs';
@@ -53,7 +54,7 @@ export class ClinicConfigService {
   async saveInversionMeta(montoMeta: number): Promise<void> {
     const monto = Number(montoMeta);
     if (!Number.isFinite(monto) || monto <= 0) {
-      throw new Error('El monto meta debe ser mayor a cero.');
+      throw new ErrorDeDato('El monto meta debe ser mayor a cero.');
     }
     const updatedBy = await this.currentStaff.getStaffId();
     const payload: InversionMetaConfig = {

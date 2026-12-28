@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
@@ -588,7 +589,7 @@ export class CajaService {
     const fecha = String(corte.fecha || this.hoyLocalIsoDate()).slice(0, 10);
     const cortes = await this.getCortesOnce();
     if (yaHayCorteDelDia(cortes, fecha) && !corte.complementario) {
-      throw new Error('Ya hay un corte de este día. Haz un corte complementario para lo cobrado después.');
+      throw new ErrorDeDato('Ya hay un corte de este día. Haz un corte complementario para lo cobrado después.');
     }
     const now = new Date().toISOString();
     const createdBy = await this.currentStaff.getStaffId();

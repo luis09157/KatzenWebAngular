@@ -7,7 +7,6 @@ import { InventarioService } from '../inventario.service';
 import { EstadisticasInventario, Alerta, Producto } from '../../shared/inventario.models';
 import { SalidaDialogComponent } from '../movimientos/salida-dialog.component';
 import { AjusteDialogComponent } from '../movimientos/ajuste-dialog.component';
-import { ErrorMessagesService } from '../../core/error-messages.service';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { AuthProfileService } from '../../core/services/auth-profile.service';
@@ -116,7 +115,6 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
     private inventarioService: InventarioService,
     private router: Router,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private authProfile: AuthProfileService,
     private serviciosEnInventarioService: ServiciosEnInventarioService

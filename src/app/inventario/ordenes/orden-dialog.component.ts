@@ -3,8 +3,7 @@ import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Proveedor } from '../../shared/inventario.models';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { ProductoSelection } from '../../shared/admin/producto-picker.models';
 import { AvisosService } from '../../core/avisos/avisos.service';
 
@@ -31,7 +30,6 @@ export class OrdenDialogComponent implements OnInit {
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<OrdenDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     @Optional() @Inject(MAT_DIALOG_DATA) public data: OrdenDialogPrefill | null
   ) {
     this.ordenForm = this.fb.group({
@@ -39,7 +37,7 @@ export class OrdenDialogComponent implements OnInit {
       fecha_orden: [new Date(), Validators.required],
       fecha_entrega_esperada: ['', Validators.required],
       productos: this.fb.array([]),
-      observaciones: ['']
+      observaciones: [''],
     });
   }
 
@@ -49,14 +47,14 @@ export class OrdenDialogComponent implements OnInit {
     const manana = new Date();
     manana.setDate(manana.getDate() + 1);
     this.ordenForm.patchValue({
-      fecha_entrega_esperada: manana
+      fecha_entrega_esperada: manana,
     });
   }
 
   cargarDatos(): void {
     this.inventarioService.getProveedores().subscribe({
       next: (proveedores) => {
-        this.proveedores = proveedores.filter(p => p.activo);
+        this.proveedores = proveedores.filter((p) => p.activo);
         if (this.data?.proveedorId) {
           this.ordenForm.patchValue({ proveedor_id: this.data.proveedorId });
         }
@@ -64,7 +62,7 @@ export class OrdenDialogComponent implements OnInit {
       },
       error: (error) => {
         void this.avisos.error(error, 'cargar proveedores orden');
-      }
+      },
     });
   }
 
@@ -80,7 +78,7 @@ export class OrdenDialogComponent implements OnInit {
     const qty = Math.max(1, Number(this.data?.cantidad) || 1);
     group.patchValue({
       producto_id: productoId,
-      cantidad: qty
+      cantidad: qty,
     });
   }
 
@@ -94,7 +92,7 @@ export class OrdenDialogComponent implements OnInit {
       producto_nombre: [''],
       cantidad: [1, [Validators.required, Validators.min(1)]],
       precio_unitario: [0, [Validators.required, Validators.min(0)]],
-      subtotal: [{ value: 0, disabled: true }]
+      subtotal: [{ value: 0, disabled: true }],
     });
 
     productoGroup.get('cantidad')?.valueChanges.subscribe(() => {
@@ -122,7 +120,7 @@ export class OrdenDialogComponent implements OnInit {
     productoGroup.patchValue({
       producto_id: producto.id,
       producto_nombre: producto.nombre,
-      precio_unitario: producto.precio_compra
+      precio_unitario: producto.precio_compra,
     });
     if (!this.data?.cantidad && this.data?.productoId === producto.id) {
       const qty = Math.max(1, Number(producto.stock_minimo) || 1);
@@ -135,7 +133,7 @@ export class OrdenDialogComponent implements OnInit {
     }
     if (!this.ordenForm.get('observaciones')?.value && this.data?.productoId === producto.id) {
       this.ordenForm.patchValue({
-        observaciones: `Reposición stock · ${producto.nombre}`
+        observaciones: `Reposición stock · ${producto.nombre}`,
       });
     }
     this.calcularSubtotal(productoGroup);
@@ -155,7 +153,7 @@ export class OrdenDialogComponent implements OnInit {
 
   calcularTotal(): number {
     let total = 0;
-    this.productosArray.controls.forEach(control => {
+    this.productosArray.controls.forEach((control) => {
       const cantidad = control.get('cantidad')?.value || 0;
       const precioUnitario = control.get('precio_unitario')?.value || 0;
       total += cantidad * precioUnitario;
@@ -166,12 +164,12 @@ export class OrdenDialogComponent implements OnInit {
   async guardar(): Promise<void> {
     if (this.ordenForm.invalid || this.productosArray.length === 0) {
       this.ordenForm.markAllAsTouched();
-      this.productosArray.controls.forEach(c => c.markAllAsTouched());
+      this.productosArray.controls.forEach((c) => c.markAllAsTouched());
 
       if (this.productosArray.length === 0) {
-        this.avisos.revisa('Agrega al menos un producto a la orden', 'Productos Requeridos');
+        this.avisos.revisa('Agrega al menos un producto a la orden', 'Faltan productos');
       } else {
-        this.avisos.revisa('Por favor completa todos los campos requeridos', 'Formulario Incompleto');
+        this.avisos.revisa('Completa los campos marcados en rojo.', 'Faltan datos');
       }
       return;
     }
@@ -185,7 +183,7 @@ export class OrdenDialogComponent implements OnInit {
         producto_id: p.producto_id,
         cantidad_solicitada: p.cantidad,
         cantidad_recibida: 0,
-        precio_unitario: p.precio_unitario
+        precio_unitario: p.precio_unitario,
       }));
 
       const ordenData: any = {
@@ -196,12 +194,12 @@ export class OrdenDialogComponent implements OnInit {
         subtotal: this.calcularTotal(),
         impuestos: this.calcularTotal() * 0.16,
         total: this.calcularTotal() * 1.16,
-        observaciones: formData.observaciones || ''
+        observaciones: formData.observaciones || '',
       };
 
       await this.inventarioService.crearOrdenCompra(ordenData);
 
-      this.avisos.listo('Orden Creada', 'La orden de compra ha sido registrada');
+      this.avisos.listo('Orden creada', 'La orden de compra ha sido registrada');
 
       this.dialogRef.close(true);
     } catch (error) {
@@ -219,7 +217,7 @@ export class OrdenDialogComponent implements OnInit {
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Sí, cancelar',
-        cancelButtonText: 'Continuar'
+        cancelButtonText: 'Continuar',
       }).then((result) => {
         if (result.isConfirmed) {
           this.dialogRef.close(false);

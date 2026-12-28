@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Subject, combineLatest } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { formatMoneyMx } from '../core/utils/periodo-filtro.util';
 import { efectivoEnCaja, movimientosPendientesDeCorte } from './caja-corte.util';
 import {
@@ -57,7 +57,6 @@ export class EfectivoDialogComponent implements OnInit, OnDestroy {
   constructor(
     fb: FormBuilder,
     private caja: CajaService,
-    private errores: ErrorMessagesService,
     private dialogRef: MatDialogRef<EfectivoDialogComponent>
   ) {
     this.form = fb.group({
@@ -167,7 +166,7 @@ export class EfectivoDialogComponent implements OnInit, OnDestroy {
         showConfirmButton: false,
       });
     } catch (e) {
-      Swal.fire('No se guardó', this.errores.getUserMessage(e, 'registrar el efectivo'), 'error');
+      mostrarFalla(e, 'registrar el efectivo', { titulo: 'No se guardó' });
     } finally {
       this.guardando = false;
     }
@@ -187,7 +186,7 @@ export class EfectivoDialogComponent implements OnInit, OnDestroy {
       if (r.efectivo) await this.caja.borrarEfectivo(r.efectivo);
       else await this.caja.bajaLogicaMovimiento(r.id);
     } catch (e) {
-      Swal.fire('No se borró', this.errores.getUserMessage(e, 'borrar el registro'), 'error');
+      mostrarFalla(e, 'borrar el registro', { titulo: 'No se borró' });
     }
   }
 

@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnInit, ViewChild, OnDestroy, AfterViewInit } from '@angular/core';
 import { HistorialesService } from './historiales.service';
 import { PacientesService } from '../pacientes/pacientes.service';
@@ -13,7 +14,6 @@ import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import KatzenSwal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
 import { fechaEnRango, normalizeFechaIso, resolverPeriodo } from '../core/utils/periodo-filtro.util';
 import { SalidaDialogComponent } from '../inventario/movimientos/salida-dialog.component';
@@ -115,7 +115,6 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
     private dialog: MatDialog,
     private loadingService: LoadingService,
     private logger: LoggerService,
-    private errorMessages: ErrorMessagesService,
     private inventarioService: InventarioService,
     private visitasService: VisitasService,
     private authProfileService: AuthProfileService
@@ -168,7 +167,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   async ejecutarMigracion() {
     const result = await KatzenSwal.fire({
       icon: 'warning',
-      title: '¿Ejecutar Migración?',
+      title: '¿Actualizar los historiales viejos?',
       text: 'Esta acción actualizará todos los historiales existentes para eliminar campos duplicados. ¿Estás seguro?',
       showCancelButton: true,
       confirmButtonColor: '#0A969B',
@@ -188,16 +187,12 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
 
         KatzenSwal.fire({
           icon: 'success',
-          title: 'Migración Completada',
-          text: 'La base de datos ha sido migrada exitosamente. Todos los historiales ahora usan la nueva estructura.',
+          title: 'Historiales actualizados',
+          text: 'Todos los historiales quedaron al día.',
         });
       } catch (error) {
         this.logger.error('Error en migración:', error);
-        KatzenSwal.fire({
-          icon: 'error',
-          title: 'Error en Migración',
-          text: 'Ocurrió un error durante la migración. Por favor, inténtalo de nuevo.',
-        });
+        mostrarFalla(error, 'Ocurrió un error durante la migración. Por favor, inténtalo de nuevo.');
       } finally {
         this.loading = false;
       }
@@ -219,11 +214,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
         error: (error) => {
           this.logger.error('Error al cargar pacientes:', error);
           this.loading = false;
-          KatzenSwal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudieron cargar los pacientes',
-          });
+          mostrarFalla(error, 'No se pudieron cargar los pacientes');
         },
       });
   }
@@ -250,11 +241,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
         error: (error) => {
           this.logger.error('Error al cargar historiales:', error);
           this.loading = false;
-          KatzenSwal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudieron cargar los historiales',
-          });
+          mostrarFalla(error, 'No se pudieron cargar los historiales');
         },
       });
   }
@@ -271,11 +258,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: (error) => {
           this.logger.error('Error al cargar estadísticas:', error);
-          KatzenSwal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: this.errorMessages.getUserMessage(error, 'cargar estadisticas historiales'),
-          });
+          mostrarFalla(error, 'cargar estadisticas historiales');
         },
       });
   }
@@ -504,10 +487,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
               );
             } catch (error) {
               this.loadingService.hide();
-              setTimeout(
-                () => KatzenSwal.fire({ icon: 'error', title: 'Error', text: 'No se pudo borrar el historial' }),
-                0
-              );
+              setTimeout(() => mostrarFalla(error, 'No se pudo borrar el historial'), 0);
             }
           }
         }
@@ -548,15 +528,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
               );
             } catch (error) {
               this.loadingService.hide();
-              setTimeout(
-                () =>
-                  KatzenSwal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo borrar el historial',
-                  }),
-                0
-              );
+              setTimeout(() => mostrarFalla(error, 'No se pudo borrar el historial'), 0);
             }
           }
         }
@@ -600,10 +572,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
               );
             } catch (error) {
               this.loadingService.hide();
-              setTimeout(
-                () => KatzenSwal.fire({ icon: 'error', title: 'Error', text: 'No se pudo restaurar el historial' }),
-                0
-              );
+              setTimeout(() => mostrarFalla(error, 'No se pudo restaurar el historial'), 0);
             }
           }
         }
@@ -632,11 +601,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: (error) => {
           this.logger.error('Error en búsqueda:', error);
-          KatzenSwal.fire({
-            icon: 'error',
-            title: 'Error en Búsqueda',
-            text: 'No se pudo realizar la búsqueda',
-          });
+          mostrarFalla(error, 'No se pudo realizar la búsqueda');
         },
       });
   }
@@ -666,10 +631,10 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
     if (bloquearCobroDirectoEnCaja(historial) || historial.visitaId) {
       KatzenSwal.fire({
         icon: 'info',
-        title: 'Cobro en cuenta del día',
+        title: 'Se cobra en su ticket',
         text: historial.visitaId
-          ? `Historial en ticket ${historial.visitaId}. Cobra desde Cuenta del día.`
-          : 'Este historial ya fue cobrado.',
+          ? 'Esta consulta ya está en el ticket del cliente. Cóbrala desde Cobrar.'
+          : 'Esta consulta ya se cobró.',
       });
       return;
     }
@@ -724,7 +689,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
           await Promise.all(movimientoIds.map((mid) => this.inventarioService.vincularMovimientoACaja(mid, cajaId)));
         } catch (error) {
           this.logger.error('Error al vincular consumos↔caja:', error);
-          KatzenSwal.fire('Aviso', this.errorMessages.getUserMessage(error, 'vincular inventario a caja'), 'warning');
+          mostrarFalla(error, 'ligar los productos usados con el cobro', { nota: 'El cobro sí quedó guardado.' });
         } finally {
           this.loadingService.hide();
         }
@@ -735,12 +700,12 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   async agregarAVisita(historial: any): Promise<void> {
     if (!historial?.id) return;
     if (historial.visitaId || historial.cobradaEnVisitaId || historial.cajaMovimientoId) {
-      KatzenSwal.fire('info', 'Este historial ya está en un ticket o fue cobrado.', 'info');
+      KatzenSwal.fire('Ya está en cobro', 'Esta consulta ya se cobró o está en un ticket.', 'info');
       return;
     }
     const clienteId = historial.cliente_id || this.pacientesClienteMap[historial.paciente_id] || '';
     if (!clienteId) {
-      KatzenSwal.fire('Falta cliente', 'No se pudo resolver el dueño del paciente.', 'warning');
+      KatzenSwal.fire('Falta el dueño', 'Esta mascota no tiene dueño en su ficha. Agrégalo en Pacientes.', 'warning');
       return;
     }
     const pacienteNombre = historial.paciente || this.pacientesMap[historial.paciente_id] || 'paciente';
@@ -768,10 +733,10 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
         ...ADMIN_DIALOG_FORM,
         data: { visita: visita || undefined, cliente_id: clienteId },
       });
-      KatzenSwal.fire({ icon: 'success', title: 'Agregado a visita', timer: 1400, showConfirmButton: false });
+      KatzenSwal.fire({ icon: 'success', title: 'Agregada al ticket', timer: 1400, showConfirmButton: false });
       this.cargarHistoriales();
     } catch (error) {
-      KatzenSwal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }

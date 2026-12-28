@@ -10,8 +10,7 @@ import { InventarioService } from '../inventario.service';
 import { OrdenCompra, Proveedor } from '../../shared/inventario.models';
 import { OrdenDialogComponent } from './orden-dialog.component';
 import { RecibirOrdenDialogComponent } from './recibir-orden-dialog.component';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
@@ -83,7 +82,6 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
     private avisos: AvisosService,
     private inventarioService: InventarioService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private route: ActivatedRoute
   ) {

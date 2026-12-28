@@ -3,8 +3,8 @@ import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { AngularFireAuth } from '@angular/fire/compat/auth';
 import { Router, NavigationEnd } from '@angular/router';
 import { ErrorHandler } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import Swal from 'sweetalert2';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { RtdbMemoria } from '../testing/rtdb-memoria';
 import { ErrorMessagesService } from '../error-messages.service';
 import { DiagnosticoService, contarAccion } from './diagnostico.service';
@@ -16,21 +16,19 @@ describe('DiagnosticoService (spec 134)', () => {
   let svc: DiagnosticoService;
   let eventos: Subject<unknown>;
   let usuario: BehaviorSubject<unknown>;
-  let snack: jasmine.SpyObj<MatSnackBar>;
+  let swal: jasmine.Spy;
   const hoy = diaLocal();
 
   beforeEach(() => {
     db = new RtdbMemoria({ Katzen: {} });
     eventos = new Subject();
     usuario = new BehaviorSubject<unknown>({ uid: 'u1', displayName: 'Ana', email: 'ana@clinica.mx' });
-    snack = jasmine.createSpyObj('MatSnackBar', ['open']);
-    snack.open.and.returnValue({ onAction: () => of() } as any);
+    swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
     TestBed.configureTestingModule({
       providers: [
         { provide: AngularFireDatabase, useValue: db.angularFire() },
         { provide: AngularFireAuth, useValue: { authState: usuario } },
         { provide: Router, useValue: { events: eventos } },
-        { provide: MatSnackBar, useValue: snack },
         { provide: ErrorHandler, useClass: ErrorGlobalHandler },
       ],
     });
@@ -50,7 +48,9 @@ describe('DiagnosticoService (spec 134)', () => {
     await esperar();
     expect(r).toBeTruthy();
     const [e] = errores();
-    expect(e).toEqual(jasmine.objectContaining({ tipo: 'no_controlado', pantalla: '/admin/inventario/productos', usuario: 'Ana' }));
+    expect(e).toEqual(
+      jasmine.objectContaining({ tipo: 'no_controlado', pantalla: '/admin/inventario/productos', usuario: 'Ana' })
+    );
     expect(e.mensaje).not.toContain('8112345678');
     expect(e.pasos).toEqual(['→ /admin/inicio']);
     expect(e.firma).toMatch(/^e/);
@@ -110,18 +110,26 @@ describe('DiagnosticoService (spec 134)', () => {
   it('los avisos de error que ve el personal también se registran', async () => {
     new ErrorMessagesService().getUserMessage(new Error('Sin conexión'), 'guardar producto');
     await esperar();
-    expect(errores()[0]).toEqual(jasmine.objectContaining({ tipo: 'mostrado', mensaje: 'guardar producto: Sin conexión' }));
+    expect(errores()[0]).toEqual(
+      jasmine.objectContaining({ tipo: 'mostrado', mensaje: 'guardar producto: Sin conexión' })
+    );
   });
 
   it('manejador global: registra en silencio y solo avisa cuando hay versión nueva', async () => {
     spyOn(console, 'error');
     const h = TestBed.inject(ErrorHandler);
     h.handleError(new TypeError('Cannot read properties of undefined'));
-    expect(snack.open).not.toHaveBeenCalled();
+    expect(swal).not.toHaveBeenCalled();
     h.handleError(new Error('ChunkLoadError: Loading chunk 12 failed.'));
-    expect(snack.open).toHaveBeenCalledWith(jasmine.stringMatching('versión nueva'), 'Recargar', jasmine.any(Object));
+    expect(swal.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ title: 'Hay una versión nueva del sistema', confirmButtonText: 'Recargar' })
+    );
     await esperar();
-    expect(errores().map((e) => e.tipo).sort()).toEqual(['no_controlado', 'version']);
+    expect(
+      errores()
+        .map((e) => e.tipo)
+        .sort()
+    ).toEqual(['no_controlado', 'version']);
   });
 
   it('el manejador global nunca lanza aunque Diagnóstico falle', () => {

@@ -1,11 +1,11 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subject, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import {
   filtrarProductos,
@@ -559,7 +559,6 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private visitasService: VisitasService,
     private dialogRef: MatDialogRef<VisitaDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private pacientesService: PacientesService,
     private baniosService: BaniosService,
@@ -1028,7 +1027,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       const id = await this.clientesService.guardarCliente({ ...result, id: '' });
       cliente = { ...result, id, activo: true };
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar cliente'), 'error');
+      mostrarFalla(error, 'guardar cliente');
       return;
     } finally {
       this.loadingService.hide();
@@ -1062,7 +1061,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
           }
         : null;
     if (!dueno?.id) {
-      Swal.fire('Falta el dueño', 'Primero elige o crea al dueño de la mascota.', 'info');
+      Swal.fire('Falta el dueño', 'Primero elige o crea al dueño de la mascota.', 'warning');
       return;
     }
     const ref = this.dialog.open(PacienteAdminDialogComponent, {
@@ -1079,7 +1078,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       const paciente: Paciente = { ...result, id, activo: true };
       this.seleccionarPacienteCreado(paciente, dueno);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
+      mostrarFalla(error, 'guardar paciente');
     } finally {
       this.loadingService.hide();
     }
@@ -1157,7 +1156,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
         });
       }
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'enviar ticket WhatsApp'), 'error');
+      mostrarFalla(error, 'enviar ticket WhatsApp');
     }
   }
 
@@ -1175,7 +1174,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'descargar PDF ticket'), 'error');
+      mostrarFalla(error, 'descargar PDF ticket');
     }
   }
 
@@ -1625,7 +1624,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       const { visitaId } = await ejecutarFlujoGuardar({ persistir: () => this.persistir() });
       this.dialogRef.close({ visitaId, saved: true });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, CTX_ERROR_GUARDAR_VISITA), 'error');
+      mostrarFalla(error, CTX_ERROR_GUARDAR_VISITA);
     } finally {
       this.loading = false;
       this.loadingService.hide();
@@ -1717,7 +1716,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       if (estado.cerrarSheet) this.cerrarSheet();
       cobroOk = true;
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, CTX_ERROR_COBRAR_VISITA), 'error');
+      mostrarFalla(error, CTX_ERROR_COBRAR_VISITA);
     } finally {
       // Spec 005/092 — hide ANTES del Swal PDF/WhatsApp. Si share/PDF no resuelve, no dejar «Cobrando…».
       this.loading = false;
@@ -1762,7 +1761,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       }
       Swal.fire({ icon: 'success', title: 'Devolución registrada', timer: 1800, showConfirmButton: false });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'devolver visita'), 'error');
+      mostrarFalla(error, 'devolver visita');
     } finally {
       this.loading = false;
       this.loadingService.hide();

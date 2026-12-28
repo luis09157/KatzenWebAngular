@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -7,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Subject, merge, takeUntil } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { Cliente } from '../../core/models';
 import { ClientesService } from '../../clientes/clientes.service';
 import { CurrentStaffService } from '../../core/services/current-staff.service';
@@ -32,7 +33,15 @@ import { direccionDeCliente } from '../domicilio-cliente.util';
 @Component({
   selector: 'app-domicilio-cotizador',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   templateUrl: './domicilio-cotizador.component.html',
   styleUrls: ['./domicilio-cotizador.component.scss'],
 })
@@ -191,8 +200,8 @@ export class DomicilioCotizadorComponent implements OnInit, OnChanges, OnDestroy
       await this.clientesService.actualizarCliente(id, { kilometrosCasa: k } as never);
       if (this.cliente) this.cliente = { ...this.cliente, kilometrosCasa: k };
       Swal.fire({ icon: 'success', title: 'Km guardados en su ficha', timer: 1400, showConfirmButton: false });
-    } catch {
-      Swal.fire('No se pudo guardar', 'Intenta de nuevo o guárdalo desde Clientes.', 'error');
+    } catch (error) {
+      mostrarFalla(error, 'guardar los km');
     } finally {
       this.guardandoKm = false;
     }

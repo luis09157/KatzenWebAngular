@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnInit, HostListener, OnDestroy, AfterViewInit, ElementRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -7,10 +8,9 @@ import { PortalAuthService } from '../portal/services/portal-auth.service';
 import { AppCheckService } from '../core/app-check.service';
 import { ContactoWebService } from './services/contacto-web.service';
 import { FirebaseFunctionsService } from '../core/services/firebase-functions.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { mensajeErrorLoginPortal, mensajeEstadoLoginPortal } from '../core/utils/login-error-copy.util';
 import { videosDeTemporada } from './videos-temporada.util';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 @Component({
   selector: 'app-landing',
@@ -62,7 +62,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     { letra: 'P', tono: 'pension', titulo: 'Pensión', texto: 'Se queda con nosotros mientras no estás.' },
     { letra: 'D', tono: 'domicilio', titulo: 'A domicilio', texto: 'Vamos a tu casa si tu mascota no puede salir.' },
   ];
-
 
   // Tracking de tiempo en página
   private startTime: number = Date.now();
@@ -356,7 +355,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     private contactoWeb: ContactoWebService,
     private appCheck: AppCheckService,
     private firebaseFunctions: FirebaseFunctionsService,
-    private errorMessages: ErrorMessagesService,
     private el: ElementRef<HTMLElement>,
     private route: ActivatedRoute
   ) {
@@ -518,14 +516,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         confirmButtonColor: '#3b9a9c',
       });
       this.contactForm.reset();
-    } catch {
+    } catch (error) {
       this.analytics.trackContactFormSubmit(false);
-      Swal.fire({
-        icon: 'error',
-        title: 'No se pudo enviar',
-        text: 'Intenta de nuevo en unos minutos o escríbenos por WhatsApp.',
-        confirmButtonColor: '#3b9a9c',
-      });
+      mostrarFalla(error, 'No se pudo enviar tu mensaje', { publico: true });
     } finally {
       this.isSubmitting = false;
     }
@@ -802,13 +795,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         break;
       }
     } catch (err) {
-      const msg = this.errorMessages.getUserMessage(err, 'registro portal dueño');
-      Swal.fire({
-        icon: 'error',
-        title: 'No se pudo registrar',
-        text: msg,
-        confirmButtonColor: '#3b9a9c',
-      });
+      mostrarFalla(err, 'registro portal dueño', { publico: true });
     } finally {
       this.isRegistering = false;
     }

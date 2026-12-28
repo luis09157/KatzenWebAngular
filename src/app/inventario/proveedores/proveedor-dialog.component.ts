@@ -1,10 +1,9 @@
-import { Component, OnInit, Inject, ViewEncapsulation} from '@angular/core';
+import { Component, OnInit, Inject, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Proveedor, ProveedorFormData } from '../../shared/inventario.models';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
@@ -29,7 +28,7 @@ export class ProveedorDialogComponent implements OnInit {
     'Material Quirúrgico',
     'Suplementos',
     'Antiparasitarios',
-    'Otros'
+    'Otros',
   ];
 
   constructor(
@@ -37,8 +36,7 @@ export class ProveedorDialogComponent implements OnInit {
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<ProveedorDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { proveedor: Proveedor | null },
-    private errorMessages: ErrorMessagesService
+    @Inject(MAT_DIALOG_DATA) public data: { proveedor: Proveedor | null }
   ) {
     this.proveedor = data.proveedor;
     this.isEditing = !!this.proveedor;
@@ -60,7 +58,7 @@ export class ProveedorDialogComponent implements OnInit {
       dias_entrega: [7, [Validators.min(1), Validators.max(180)]],
       condiciones_pago: ['contado'],
       calificacion: [5, [Validators.min(1), Validators.max(5)]],
-      activo: [true]
+      activo: [true],
     });
   }
 
@@ -75,7 +73,7 @@ export class ProveedorDialogComponent implements OnInit {
       contacto_telefono: 'Teléfono (10 dígitos)',
       contacto_email: 'Email',
       dias_entrega: 'Días de entrega',
-      calificacion: 'Calificación'
+      calificacion: 'Calificación',
     };
     return Object.keys(this.proveedorForm.controls)
       .filter((key) => this.proveedorForm.get(key)?.invalid)
@@ -105,7 +103,7 @@ export class ProveedorDialogComponent implements OnInit {
       dias_entrega: p.dias_entrega ?? 7,
       condiciones_pago: p.condiciones_pago || 'contado',
       calificacion: p.calificacion ?? 5,
-      activo: p.activo !== false
+      activo: p.activo !== false,
     });
   }
 
@@ -146,7 +144,7 @@ export class ProveedorDialogComponent implements OnInit {
       'contacto_telefono',
       'contacto_email',
       'dias_entrega',
-      'condiciones_pago'
+      'condiciones_pago',
     ];
     for (const name of textControls) {
       const control = this.proveedorForm.get(name);
@@ -159,8 +157,7 @@ export class ProveedorDialogComponent implements OnInit {
       const controlValue = control.value == null ? '' : String(control.value);
       // Solo DOM → control cuando el DOM trae valor (nunca pisar FormControl con vacío).
       if (domValue && domValue !== controlValue) {
-        const next =
-          name === 'dias_entrega' ? Number(domValue) : domValue;
+        const next = name === 'dias_entrega' ? Number(domValue) : domValue;
         control.setValue(next, { emitEvent: true });
         control.markAsDirty();
         control.updateValueAndValidity({ emitEvent: false });
@@ -194,10 +191,8 @@ export class ProveedorDialogComponent implements OnInit {
       this.proveedorForm.markAllAsTouched();
       const faltantes = this.invalidFieldLabels();
       Swal.fire(
-        'Formulario incompleto',
-        faltantes.length
-          ? `Revisa: ${faltantes.join(', ')}`
-          : 'Completa todos los campos requeridos',
+        'Faltan datos',
+        faltantes.length ? `Revisa: ${faltantes.join(', ')}` : 'Completa todos los campos requeridos',
         'warning'
       );
       return;
@@ -210,7 +205,9 @@ export class ProveedorDialogComponent implements OnInit {
       const formData: ProveedorFormData = {
         razon_social: String(raw.razon_social || '').trim(),
         nombre_comercial: String(raw.nombre_comercial || '').trim(),
-        rfc: String(raw.rfc || '').trim().toUpperCase(),
+        rfc: String(raw.rfc || '')
+          .trim()
+          .toUpperCase(),
         contacto_nombre: String(raw.contacto_nombre || '').trim(),
         contacto_telefono: String(raw.contacto_telefono || '').trim(),
         contacto_email: String(raw.contacto_email || '').trim(),
@@ -219,7 +216,7 @@ export class ProveedorDialogComponent implements OnInit {
         estado: String(raw.estado || '').trim(),
         codigo_postal: String(raw.codigo_postal || '').trim(),
         dias_entrega: Number(raw.dias_entrega) || 7,
-        condiciones_pago: String(raw.condiciones_pago || 'contado').trim()
+        condiciones_pago: String(raw.condiciones_pago || 'contado').trim(),
       };
 
       if (this.isEditing && this.proveedor?.id) {
@@ -227,7 +224,7 @@ export class ProveedorDialogComponent implements OnInit {
           ...formData,
           productos_suministra: raw.productos_suministra || [],
           calificacion: Number(raw.calificacion) || 5,
-          activo: raw.activo !== false
+          activo: raw.activo !== false,
         });
         this.dialogRef.close(true);
         Swal.fire({
@@ -235,7 +232,7 @@ export class ProveedorDialogComponent implements OnInit {
           title: 'Proveedor actualizado',
           text: `${formData.nombre_comercial} se actualizó correctamente`,
           timer: 2000,
-          showConfirmButton: false
+          showConfirmButton: false,
         });
       } else {
         await this.inventarioService.crearProveedor(formData);
@@ -245,7 +242,7 @@ export class ProveedorDialogComponent implements OnInit {
           title: 'Proveedor creado',
           text: `${formData.nombre_comercial} se registró correctamente`,
           timer: 2000,
-          showConfirmButton: false
+          showConfirmButton: false,
         });
       }
     } catch (error) {
@@ -264,7 +261,7 @@ export class ProveedorDialogComponent implements OnInit {
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Sí, cancelar',
-        cancelButtonText: 'Continuar editando'
+        cancelButtonText: 'Continuar editando',
       }).then((result) => {
         if (result.isConfirmed) {
           this.dialogRef.close(false);
@@ -280,4 +277,3 @@ export class ProveedorDialogComponent implements OnInit {
     return !!(control && control.hasError(error) && (control.dirty || control.touched));
   }
 }
-

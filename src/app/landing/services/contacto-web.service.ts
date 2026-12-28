@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map } from 'rxjs';
@@ -34,17 +35,17 @@ export class ContactoWebService {
       fecha: new Date().toISOString(),
       origen: 'landing',
       leido: false,
-      activo: true
+      activo: true,
     };
 
     if (record.nombre.length < 2) {
-      throw new Error('Nombre inválido');
+      throw new ErrorDeDato('Escribe tu nombre.');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.email)) {
-      throw new Error('Email inválido');
+      throw new ErrorDeDato('Revisa tu correo: no está bien escrito.');
     }
     if (record.mensaje.length < 10) {
-      throw new Error('Mensaje muy corto');
+      throw new ErrorDeDato('Escribe un mensaje un poco más largo.');
     }
 
     const ref = await this.db.list(this.basePath).push(record);
@@ -55,17 +56,20 @@ export class ContactoWebService {
   }
 
   getContactos(): Observable<ContactoWebRecord[]> {
-    return this.db.list(this.basePath).snapshotChanges().pipe(
-      map(changes =>
-        changes
-          .map(c => ({
-            id: c.payload.key as string,
-            ...(c.payload.val() as Omit<ContactoWebRecord, 'id'>)
-          }))
-          .filter(c => c.activo !== false)
-          .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
-      )
-    );
+    return this.db
+      .list(this.basePath)
+      .snapshotChanges()
+      .pipe(
+        map((changes) =>
+          changes
+            .map((c) => ({
+              id: c.payload.key as string,
+              ...(c.payload.val() as Omit<ContactoWebRecord, 'id'>),
+            }))
+            .filter((c) => c.activo !== false)
+            .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
+        )
+      );
   }
 
   async marcarLeido(id: string, leido: boolean): Promise<void> {
@@ -73,6 +77,8 @@ export class ContactoWebService {
   }
 
   private clip(value: string, max: number): string {
-    return String(value ?? '').trim().slice(0, max);
+    return String(value ?? '')
+      .trim()
+      .slice(0, max);
   }
 }

@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, HostListener, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { Subject } from 'rxjs';
 import { filter, takeUntil, switchMap } from 'rxjs/operators';
@@ -10,14 +11,13 @@ import { NavigationEnd, Router } from '@angular/router';
 import { LoggerService } from '../core/logger.service';
 import { resolveAdminRouteLabel } from '../core/config/admin-route-labels.config';
 import { PortalFcmService } from '../core/services/portal-fcm.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { UsageMetricsService } from '../core/services/usage-metrics.service';
 import { environment } from '../../environments/environment';
 import { InventarioService } from '../inventario/inventario.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ADMIN_DIALOG_DETAIL } from '../core/config/admin-ui.config';
 import { AyudaDialogComponent } from '../ayuda/ayuda-dialog.component';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 import { AvisosDialogComponent } from '../shared/admin/avisos-dialog.component';
 import { ItemCampanita, itemsCampanita, textoGlobito } from '../para-avisar/campanita.util';
@@ -80,7 +80,6 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
     private router: Router,
     private logger: LoggerService,
     private portalFcm: PortalFcmService,
-    private errorMessages: ErrorMessagesService,
     private usageMetrics: UsageMetricsService,
     private inventarioService: InventarioService,
     private dialog: MatDialog
@@ -361,11 +360,29 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
   get barraInferior(): { label: string; icono: string; ruta: string; activo: boolean }[] {
     const path = (this.currentUrl || '').split(/[?#]/)[0];
     const items: { label: string; icono: string; ruta: string; activo: boolean }[] = [];
-    if (this.canShow('inicio')) items.push({ label: 'Hoy', icono: 'today', ruta: '/admin/inicio', activo: path === '/admin/inicio' || path === '/admin' });
+    if (this.canShow('inicio'))
+      items.push({
+        label: 'Hoy',
+        icono: 'today',
+        ruta: '/admin/inicio',
+        activo: path === '/admin/inicio' || path === '/admin',
+      });
     const pacientes = this.rutaPacientes;
     if (pacientes) items.push({ label: 'Pacientes', icono: 'pets', ruta: pacientes, activo: this.rutaPacientesActiva });
-    if (this.canShow('banios')) items.push({ label: 'Peluquería', icono: 'spa', ruta: '/admin/banios', activo: path.startsWith('/admin/banios') });
-    if (this.canShow('visitas')) items.push({ label: 'Cobrar', icono: 'point_of_sale', ruta: '/admin/visitas', activo: path.startsWith('/admin/visitas') });
+    if (this.canShow('banios'))
+      items.push({
+        label: 'Peluquería',
+        icono: 'spa',
+        ruta: '/admin/banios',
+        activo: path.startsWith('/admin/banios'),
+      });
+    if (this.canShow('visitas'))
+      items.push({
+        label: 'Cobrar',
+        icono: 'point_of_sale',
+        ruta: '/admin/visitas',
+        activo: path.startsWith('/admin/visitas'),
+      });
     return items;
   }
 
@@ -376,7 +393,9 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
   /** «Pacientes» queda marcado en el directorio y dentro del expediente. */
   get rutaPacientesActiva(): boolean {
     const path = (this.currentUrl || '').split(/[?#]/)[0];
-    return path.startsWith('/admin/pacientes-admin') || path === '/admin/paciente' || path.startsWith('/admin/paciente/');
+    return (
+      path.startsWith('/admin/pacientes-admin') || path === '/admin/paciente' || path.startsWith('/admin/paciente/')
+    );
   }
 
   private suscribirAlertasStock(): void {
@@ -497,11 +516,7 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
         this.abrirAvisos();
       }
     } catch (error) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'No se pudieron activar los avisos',
-        text: this.errorMessages.getUserMessage(error, 'activar avisos clínica'),
-      });
+      await mostrarFalla(error, 'activar avisos clínica', { titulo: 'No se pudieron activar los avisos' });
     } finally {
       this.registeringStaffPush = false;
     }

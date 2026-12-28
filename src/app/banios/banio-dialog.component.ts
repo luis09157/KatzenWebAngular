@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnInit, Inject, ViewEncapsulation, inject, Injector, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DateAdapter, MAT_DATE_LOCALE } from '@angular/material/core';
@@ -6,7 +7,7 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialog } from '@angular/material/dial
 import { BaniosService } from './banios.service';
 import { BaniosPacienteService } from '../pacientes/banios-paciente.service';
 
-import Swal from 'sweetalert2/dist/sweetalert2.js';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { DefaultsBanioService } from '../finanzas/defaults-banio.service';
 import {
@@ -267,7 +268,9 @@ export class BanioDialogComponent implements OnInit {
   }
 
   /** Agrega cada baño con precio al ticket del día del cliente; devuelve el ticket. */
-  private async agregarBaniosAlTicket(banios: Array<{ id: string; datos: Record<string, any> }>): Promise<string | null> {
+  private async agregarBaniosAlTicket(
+    banios: Array<{ id: string; datos: Record<string, any> }>
+  ): Promise<string | null> {
     let visitaId: string | null = null;
     for (const b of banios) {
       const monto = Number(b.datos['precio_total']) || 0;
@@ -275,7 +278,10 @@ export class BanioDialogComponent implements OnInit {
       if (!(monto > 0) || !clienteId || !b.id) continue;
       const tipo = String(b.datos['tipo_servicio'] || '');
       const servicios =
-        etiquetaServiciosBanio(b.datos) || buscarOpcionTipoServicioBanio(tipo)?.label || tipo.replace(/_/g, ' ') || 'servicio';
+        etiquetaServiciosBanio(b.datos) ||
+        buscarOpcionTipoServicioBanio(tipo)?.label ||
+        tipo.replace(/_/g, ' ') ||
+        'servicio';
       const r = await this.visitasService.agregarServicioAVisita({
         cliente_id: clienteId,
         cliente: String(b.datos['cliente'] || this.nombreClienteSeleccionado || ''),
@@ -337,7 +343,9 @@ export class BanioDialogComponent implements OnInit {
 
   /** Resumen arriba (sin buscador / al editar): «Molly · Karla Rojas». Faltaban desde un refactor y salía solo «Mascota». */
   get nombrePacienteSeleccionado(): string {
-    return String(this.banioForm.get('paciente')?.value || this.data?.paciente || this.data?.paciente_nombre || '').trim();
+    return String(
+      this.banioForm.get('paciente')?.value || this.data?.paciente || this.data?.paciente_nombre || ''
+    ).trim();
   }
 
   get nombreClienteSeleccionado(): string {
@@ -1203,7 +1211,11 @@ export class BanioDialogComponent implements OnInit {
     }
 
     if (this.esDomicilio && !this.domicilio) {
-      Swal.fire('Falta el domicilio', 'Escribe los km a su casa para calcular el domicilio, o quita «Es a domicilio».', 'warning');
+      Swal.fire(
+        'Falta el domicilio',
+        'Escribe los km a su casa para calcular el domicilio, o quita «Es a domicilio».',
+        'warning'
+      );
       return;
     }
 
@@ -1238,7 +1250,7 @@ export class BanioDialogComponent implements OnInit {
       // Validar que la fecha se haya normalizado correctamente
       if (!banioData.fecha_banio || !/^\d{4}-\d{2}-\d{2}$/.test(banioData.fecha_banio)) {
         console.error('❌ Error: La fecha no se pudo normalizar correctamente:', banioData.fecha_banio);
-        Swal.fire('Error', 'La fecha seleccionada no es válida. Por favor selecciona una fecha correcta.', 'error');
+        Swal.fire('Revisa la fecha', 'La fecha del baño no es válida. Elige otra en el calendario.', 'warning');
         this.loading = false;
         return;
       }
@@ -1362,7 +1374,7 @@ export class BanioDialogComponent implements OnInit {
           })
           .catch((error) => {
             console.error('❌ Error al actualizar baño:', error);
-            setTimeout(() => Swal.fire('Error', `No se pudo actualizar el baño: ${error.message}`, 'error'), 0);
+            setTimeout(() => mostrarFalla(error, 'actualizar el baño'), 0);
           })
           .finally(() => {
             this.loadingService.hide();
@@ -1380,7 +1392,9 @@ export class BanioDialogComponent implements OnInit {
             await this.sincronizarAlergiasMascota(pid, alergiasSync);
             await this.guardarTamanoEnFicha(pid);
             const ids = [nuevoId];
-            const paraCobrar: Array<{ id: string; datos: Record<string, any> }> = [{ id: nuevoId, datos: datosLimpios }];
+            const paraCobrar: Array<{ id: string; datos: Record<string, any> }> = [
+              { id: nuevoId, datos: datosLimpios },
+            ];
             if (!this.hidePatientInfo) {
               for (const mascota of this.extrasElegidas()) {
                 const d = this.extra(mascota.id);
@@ -1427,7 +1441,7 @@ export class BanioDialogComponent implements OnInit {
           })
           .catch((error) => {
             console.error('❌ Error al crear baño:', error);
-            setTimeout(() => Swal.fire('Error', `No se pudo crear el baño: ${error.message}`, 'error'), 0);
+            setTimeout(() => mostrarFalla(error, 'guardar banio'), 0);
           })
           .finally(() => {
             this.loadingService.hide();
@@ -1435,7 +1449,8 @@ export class BanioDialogComponent implements OnInit {
           });
       }
     } else {
-      Swal.fire('Error', 'Por favor completa todos los campos requeridos', 'error');
+      this.banioForm.markAllAsTouched();
+      Swal.fire('Faltan datos', 'Completa los campos marcados en rojo.', 'warning');
     }
   }
 

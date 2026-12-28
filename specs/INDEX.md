@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **139** specs · `done`: 87 · `sin`: 24 · `in_progress`: 19 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **140** specs · `done`: 87 · `sin`: 24 · `in_progress`: 20 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -147,3 +147,4 @@ Total: **139** specs · `done`: 87 · `sin`: 24 · `in_progress`: 19 · `impleme
 | 146 | [inventario-veterinarias-y-banio-rapido](146-inventario-veterinarias-y-banio-rapido/spec.md) | Spec 146 — Inventario para veterinarias, recibir varios y baño rápido | implementado, sin publicar · **Pidió:** Luis (2026-12-23: «lo primero que harán es el almacén, o sea |
 | 147 | [caja-completa](147-caja-completa/spec.md) | Spec 147 — Caja completa: descuentos, efectivo y corte | in_progress |
 | 148 | [landing-videos-fiestas](148-landing-videos-fiestas/spec.md) | Spec 148 — Página de inicio: videos de Navidad y Año Nuevo | in_progress |
+| 149 | [mensajes-claros](149-mensajes-claros/spec.md) | Spec 149 — Mensajes claros: todo en ventana y cada tipo distinto | in_progress |

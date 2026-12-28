@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
@@ -5,13 +6,11 @@ import { takeUntil } from 'rxjs/operators';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { LoggerService } from '../core/logger.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { getPacienteClienteId } from '../core/utils/paciente-cliente.util';
 import { InventarioService } from '../inventario/inventario.service';
 import { Movimiento } from '../shared/inventario.models';
 import { SalidaDialogComponent } from '../inventario/movimientos/salida-dialog.component';
 import { ADMIN_DIALOG_CONFIG } from '../core/config/admin-ui.config';
-import Swal from 'sweetalert2';
 import { normalizarArchivosHistorial } from './historial-archivos.util';
 import { abrirRecetaDialog } from './receta-dialog.component';
 
@@ -36,7 +35,6 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
     private pacientesService: PacientesService,
     private clientesService: ClientesService,
     private logger: LoggerService,
-    private errorMessages: ErrorMessagesService,
     private inventarioService: InventarioService,
     private dialog: MatDialog
   ) {}
@@ -67,32 +65,38 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.pacientesService.getPaciente(this.data.paciente_id).pipe(takeUntil(this.destroy$)).subscribe({
-      next: paciente => {
-        this.pacienteInfo = paciente;
-        const clienteId = getPacienteClienteId(paciente);
-        if (!clienteId) {
-          this.loading = false;
-          return;
-        }
-        this.clientesService.getCliente(clienteId).pipe(takeUntil(this.destroy$)).subscribe({
-          next: cliente => {
-            this.clienteInfo = cliente;
+    this.pacientesService
+      .getPaciente(this.data.paciente_id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (paciente) => {
+          this.pacienteInfo = paciente;
+          const clienteId = getPacienteClienteId(paciente);
+          if (!clienteId) {
             this.loading = false;
-          },
-          error: error => {
-            this.logger.error('Error al cargar cliente del historial:', error);
-            this.loading = false;
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar datos'), 'error');
+            return;
           }
-        });
-      },
-      error: error => {
-        this.logger.error('Error al cargar paciente del historial:', error);
-        this.loading = false;
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar historial detalle'), 'error');
-      }
-    });
+          this.clientesService
+            .getCliente(clienteId)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+              next: (cliente) => {
+                this.clienteInfo = cliente;
+                this.loading = false;
+              },
+              error: (error) => {
+                this.logger.error('Error al cargar cliente del historial:', error);
+                this.loading = false;
+                mostrarFalla(error, 'cargar datos');
+              },
+            });
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar paciente del historial:', error);
+          this.loading = false;
+          mostrarFalla(error, 'cargar historial detalle');
+        },
+      });
   }
 
   cargarConsumos(): void {
@@ -112,7 +116,7 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
           this.consumos = [];
           this.costoConsumos = 0;
           this.loadingConsumos = false;
-        }
+        },
       });
   }
 
@@ -129,12 +133,15 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
         motivoDefault: 'uso_consulta',
         hideRegistrarEnCaja: true,
         titulo: 'Consumir inventario',
-        subtitulo: `Historial · ${this.getNombrePaciente()}`
-      }
+        subtitulo: `Historial · ${this.getNombrePaciente()}`,
+      },
     });
-    ref.afterClosed().pipe(takeUntil(this.destroy$)).subscribe((result) => {
-      if (result?.ok) this.cargarConsumos();
-    });
+    ref
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result?.ok) this.cargarConsumos();
+      });
   }
 
   formatMoney(n: number): string {
@@ -147,7 +154,7 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
 
   formatearFecha(fecha: any): string {
     if (!fecha) return 'No disponible';
-    
+
     try {
       if (fecha instanceof Date) {
         return fecha.toLocaleDateString('es-ES', {
@@ -155,10 +162,10 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
           month: '2-digit',
           day: '2-digit',
           hour: '2-digit',
-          minute: '2-digit'
+          minute: '2-digit',
         });
       }
-      
+
       if (typeof fecha === 'string') {
         const date = new Date(fecha);
         if (!isNaN(date.getTime())) {
@@ -167,11 +174,11 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
             month: '2-digit',
             day: '2-digit',
             hour: '2-digit',
-            minute: '2-digit'
+            minute: '2-digit',
           });
         }
       }
-      
+
       return 'No disponible';
     } catch (error) {
       return 'No disponible';
@@ -201,13 +208,13 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
 
   getTiempoTranscurrido(fecha: any): string {
     if (!fecha) return '';
-    
+
     try {
       const fechaHistorial = new Date(fecha);
       const ahora = new Date();
       const diferencia = ahora.getTime() - fechaHistorial.getTime();
       const dias = Math.floor(diferencia / (1000 * 60 * 60 * 24));
-      
+
       if (dias === 0) {
         return 'Hoy';
       } else if (dias === 1) {
@@ -245,12 +252,12 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
 
   getInfoPaciente(): string {
     if (!this.pacienteInfo) return 'Información no disponible';
-    
+
     const info = [];
     if (this.pacienteInfo.especie) info.push(this.pacienteInfo.especie);
     if (this.pacienteInfo.raza) info.push(this.pacienteInfo.raza);
     if (this.pacienteInfo.sexo) info.push(this.pacienteInfo.sexo);
-    
+
     return info.length > 0 ? info.join(', ') : 'Información no disponible';
   }
 
@@ -259,7 +266,7 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
       window.open(urlArchivo, '_blank');
     } catch (error) {
       this.logger.error('Error al abrir archivo:', error);
-      Swal.fire('Error', 'No se pudo abrir el archivo. Inténtalo de nuevo.', 'error');
+      mostrarFalla(error, 'No se pudo abrir el archivo. Inténtalo de nuevo.');
     }
   }
 
@@ -274,7 +281,7 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
       document.body.removeChild(link);
     } catch (error) {
       this.logger.error('Error al descargar archivo:', error);
-      Swal.fire('Error', 'No se pudo descargar el archivo. Inténtalo de nuevo.', 'error');
+      mostrarFalla(error, 'No se pudo descargar el archivo. Inténtalo de nuevo.');
     }
   }
 
@@ -283,11 +290,11 @@ export class HistorialDetalleComponent implements OnInit, OnDestroy {
       const urlObj = new URL(url);
       const pathname = urlObj.pathname;
       const nombreArchivo = pathname.split('/').pop();
-      
+
       if (nombreArchivo && nombreArchivo.includes('.')) {
         return nombreArchivo;
       }
-      
+
       return 'archivo_descargado';
     } catch (error) {
       return 'archivo_descargado';

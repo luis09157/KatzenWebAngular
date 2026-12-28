@@ -1,8 +1,8 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import {
   DesgloseIvaIncluido,
@@ -38,7 +38,6 @@ export class ServicioClinicaDialogComponent {
     private fb: FormBuilder,
     private servicios: ServiciosClinicaService,
     private dialogRef: MatDialogRef<ServicioClinicaDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     @Inject(MAT_DIALOG_DATA) public data: { servicio?: ServicioClinica }
   ) {
@@ -120,7 +119,7 @@ export class ServicioClinicaDialogComponent {
       }
       this.dialogRef.close(true);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar servicio de clínica'), 'error');
+      mostrarFalla(error, 'guardar servicio de clínica');
     } finally {
       this.loading = false;
       this.loadingService.hide();

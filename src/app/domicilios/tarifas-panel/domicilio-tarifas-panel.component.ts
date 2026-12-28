@@ -1,7 +1,7 @@
+import { mostrarFalla } from '../../core/ui/mensajes';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { TarifasDomicilioService } from '../tarifas-domicilio.service';
 import {
   RedondeoDomicilio,
@@ -38,8 +38,7 @@ export class DomicilioTarifasPanelComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private tarifas: TarifasDomicilioService,
-    private errorMessages: ErrorMessagesService
+    private tarifas: TarifasDomicilioService
   ) {
     this.form = this.construir(tarifasDomicilioDefault());
   }
@@ -148,7 +147,7 @@ export class DomicilioTarifasPanelComponent implements OnInit {
       this.form.markAsPristine();
       this.guardado.emit();
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar tarifas de domicilio'), 'error');
+      mostrarFalla(error, 'guardar tarifas de domicilio');
     } finally {
       this.guardando = false;
     }

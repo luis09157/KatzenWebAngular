@@ -1,4 +1,13 @@
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnInit,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -8,7 +17,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SharedModule } from '../../shared/shared.module';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { Producto } from '../../shared/inventario.models';
 import { InventarioService } from '../inventario.service';
 import { nombreUnidad, permiteDecimales, textoExistencia } from '../inventario-unidades.util';
@@ -44,7 +53,17 @@ import { AvisosService } from '../../core/avisos/avisos.service';
   selector: 'app-conteo-inventario',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterModule, MatButtonModule, MatIconModule, MatDialogModule, MatProgressBarModule, MatTooltipModule, SharedModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    MatButtonModule,
+    MatIconModule,
+    MatDialogModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+    SharedModule,
+  ],
   templateUrl: './conteo.component.html',
   styleUrls: ['./conteo.component.scss'],
 })
@@ -247,7 +266,9 @@ export class ConteoComponent implements OnInit, AfterViewInit {
       const huerfanos = renglonesHuerfanos(this.conteo, actuales);
       const r = await Swal.fire({
         icon: 'question',
-        title: filas.length ? `¿Ajustar ${filas.length} ${filas.length === 1 ? 'producto' : 'productos'}?` : 'Todo cuadra',
+        title: filas.length
+          ? `¿Ajustar ${filas.length} ${filas.length === 1 ? 'producto' : 'productos'}?`
+          : 'Todo cuadra',
         html: filas.length
           ? `La existencia queda igual a lo que contaron y cada cambio queda en Movimientos como «Conteo de inventario».${
               huerfanos.length ? `<br><br>${huerfanos.length} ya no existen en el catálogo y se omiten.` : ''
@@ -272,11 +293,17 @@ export class ConteoComponent implements OnInit, AfterViewInit {
           await Swal.fire({
             icon: 'warning',
             title: `${res.length - malas.length} ajustados, ${malas.length} no`,
-            html: malas.slice(0, 10).map((m) => `• ${this.conteo.renglones[m.fila - 1]?.nombre ?? 'Fila ' + m.fila}: ${m.mensaje}`).join('<br>'),
+            html: malas
+              .slice(0, 10)
+              .map((m) => `• ${this.conteo.renglones[m.fila - 1]?.nombre ?? 'Fila ' + m.fila}: ${m.mensaje}`)
+              .join('<br>'),
           });
           // Se quedan en la lista solo los que no se pudieron ajustar, para reintentar.
           const pendientes = new Set(malas.map((m) => this.conteo.renglones[m.fila - 1]?.productoId));
-          this.conteo = { ...this.conteo, renglones: this.conteo.renglones.filter((x) => pendientes.has(x.productoId)) };
+          this.conteo = {
+            ...this.conteo,
+            renglones: this.conteo.renglones.filter((x) => pendientes.has(x.productoId)),
+          };
           this.guardarBorrador();
           await this.cargarCatalogo();
           return;

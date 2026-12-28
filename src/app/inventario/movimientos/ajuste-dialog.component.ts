@@ -1,11 +1,10 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Producto } from '../../shared/inventario.models';
 import { Subject } from 'rxjs';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import { AuthProfileService } from '../../core/services/auth-profile.service';
@@ -33,7 +32,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
     { valor: 'merma_no_registrada', etiqueta: 'Merma no Registrada' },
     { valor: 'robo', etiqueta: 'Robo' },
     { valor: 'dano', etiqueta: 'Daño/Deterioro' },
-    { valor: 'otro', etiqueta: 'Otro' }
+    { valor: 'otro', etiqueta: 'Otro' },
   ];
 
   constructor(
@@ -41,7 +40,6 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<AjusteDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private loadingService: LoadingService,
     private authProfile: AuthProfileService
@@ -50,7 +48,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
       producto_id: ['', Validators.required],
       stock_fisico: [0, [Validators.required, Validators.min(0)]],
       motivo: ['conteo_fisico', Validators.required],
-      observaciones: ['']
+      observaciones: [''],
     });
   }
 
@@ -72,7 +70,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
           icon: 'warning',
           title: 'Sin autorización',
           text: 'Solo un supervisor (administrador o veterinario) puede registrar ajustes de inventario',
-          confirmButtonColor: '#f44336'
+          confirmButtonColor: '#f44336',
         });
         this.dialogRef.close(false);
       }
@@ -88,7 +86,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
     if (!producto) return;
     this.ajusteForm.patchValue({
       producto_id: producto.id,
-      stock_fisico: producto.stock_actual
+      stock_fisico: producto.stock_actual,
     });
   }
 
@@ -123,13 +121,16 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
 
   async guardar(): Promise<void> {
     if (!this.puedeAjustar) {
-      this.avisos.revisa('Solo un supervisor (administrador o veterinario) puede registrar ajustes', 'Sin autorización');
+      this.avisos.revisa(
+        'Solo un supervisor (administrador o veterinario) puede registrar ajustes',
+        'Sin autorización'
+      );
       return;
     }
 
     if (this.ajusteForm.invalid || !this.productoSeleccionado) {
       this.ajusteForm.markAllAsTouched();
-      this.avisos.revisa('Completa todos los campos requeridos, incluido el motivo', 'Formulario incompleto');
+      this.avisos.revisa('Completa la cantidad y el motivo.', 'Faltan datos');
       return;
     }
 
@@ -142,7 +143,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Sí, continuar',
-        cancelButtonText: 'Cancelar'
+        cancelButtonText: 'Cancelar',
       });
 
       if (!result.isConfirmed) return;
@@ -159,7 +160,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
         showCancelButton: true,
         confirmButtonText: 'Sí, ajustar',
         cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#f44336'
+        confirmButtonColor: '#f44336',
       });
 
       if (!result.isConfirmed) return;
@@ -170,7 +171,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
 
     try {
       const formData = this.ajusteForm.value;
-      const motivoTexto = this.motivosAjuste.find(m => m.valor === formData.motivo)?.etiqueta || formData.motivo;
+      const motivoTexto = this.motivosAjuste.find((m) => m.valor === formData.motivo)?.etiqueta || formData.motivo;
 
       await this.inventarioService.registrarAjuste(
         formData.producto_id,
@@ -191,7 +192,7 @@ export class AjusteDialogComponent implements OnInit, OnDestroy {
           </span>
         `,
         timer: 3000,
-        showConfirmButton: false
+        showConfirmButton: false,
       });
 
       this.dialogRef.close(true);

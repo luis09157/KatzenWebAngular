@@ -1,12 +1,12 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subject, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { ClinicConfigService } from '../core/services/clinic-config.service';
 import {
@@ -88,7 +88,6 @@ export class ConsentimientoDialogComponent implements OnInit, OnDestroy {
     private pacientesService: PacientesService,
     private clinicConfig: ClinicConfigService,
     private sanitizer: DomSanitizer,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService
   ) {
     this.form = this.fb.group({
@@ -220,7 +219,6 @@ export class ConsentimientoDialogComponent implements OnInit, OnDestroy {
       clientesService: this.clientesService,
       pacientesService: this.pacientesService,
       loadingService: this.loadingService,
-      errorMessages: this.errorMessages,
       picker: this.picker,
     };
   }
@@ -309,7 +307,7 @@ export class ConsentimientoDialogComponent implements OnInit, OnDestroy {
       });
       this.dialogRef.close(true);
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar consentimiento'), 'error');
+      mostrarFalla(error, 'guardar consentimiento');
     } finally {
       this.loading = false;
       this.loadingService.hide();

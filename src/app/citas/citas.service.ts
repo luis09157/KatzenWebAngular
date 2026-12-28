@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -63,7 +64,7 @@ export class CitasService {
     const veterinario = String(payload.veterinario || '').trim();
     const veterinarioId = String(payload.veterinario_id || '').trim();
     if (!veterinario && !veterinarioId) {
-      throw new Error('Debes asignar un veterinario a la cita.');
+      throw new ErrorDeDato('Debes asignar un veterinario a la cita.');
     }
     payload.veterinario = veterinario;
     if (veterinarioId) {
@@ -82,7 +83,7 @@ export class CitasService {
     if (estado === 'cancelada') {
       const motivo = String(payload.motivo_cancelacion || '').trim();
       if (!motivo) {
-        throw new Error('Indica el motivo de cancelación.');
+        throw new ErrorDeDato('Indica el motivo de cancelación.');
       }
       payload.motivo_cancelacion = motivo;
     }
@@ -96,7 +97,7 @@ export class CitasService {
       if (estadoPrevio === 'completada' && estado === 'confirmada') {
         const role = await this.authProfile.getEffectiveStaffRole();
         if (!staffRoleIsVeterinarioOperativo(role)) {
-          throw new Error('Solo veterinarias pueden revertir una cita completada.');
+          throw new ErrorDeDato('Solo veterinarias pueden revertir una cita completada.');
         }
       }
     }
@@ -104,7 +105,7 @@ export class CitasService {
     const existentes = await this.citasCercanas(payload);
     const conflicto = findVeterinarioOverlap(payload, existentes || []);
     if (conflicto) {
-      throw new Error('El veterinario ya tiene una cita en ese horario.');
+      throw new ErrorDeDato('El veterinario ya tiene una cita en ese horario.');
     }
 
     if (payload.duracion_minutos == null) {

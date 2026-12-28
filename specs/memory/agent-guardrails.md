@@ -154,7 +154,7 @@ Antes de crear un util/diálogo/flujo nuevo, **reutilizar** lo existente. Detall
 | Base RTDB en memoria para pruebas | `core/testing/rtdb-memoria.ts` (rechaza `undefined`, `update` todo o nada, transacciones) | **127** |
 | Omitir `undefined` RTDB | `core/utils/omit-undefined-rtdb.util.ts` (`omitUndefinedRtdb`) — Estancias / payloads anidados | **089** / **091** |
 | Líneas visita RTDB-safe | `visitas/visita-linea-rtdb.util.ts` (`sanitizeVisitaLinea(s)ForRtdb`) antes de escribir `Visitas.lineas` | **091** / **092** |
-| SweetAlert marca | `core/ui/katzen-swal.ts` (`KatzenSwal` mixin) | **084** |
+| Mensajes al usuario | `core/ui/katzen-swal.ts` (modal por tipo) y `core/ui/mensajes.ts` (`mostrarFalla`). Rojo solo si falló el sistema; un dato que falta es alerta; rechazo por dato = `ErrorDeDato` | **084**, **149** |
 | Loading global | `LoadingService` + `LOADING_MESSAGES` + `wrap`/`finally`; **nunca** `show()` antes de `dialogRef.close()`; **nunca** `await` Swal/share/PDF post-éxito dentro del `try` con `show` (hide primero); `forceHide` solo recuperación; check `scripts/check-loading-antipattern.mjs` (solo patrón show→close) | **005**, **092** |
 | Grids densos / catálogo POS | Nombre visible; CSS global overlay; baños `BACO` → `productoDescuentaInventarioPos` (no `productoSinStock` ciego). Lecciones en **084** US-7 | **084** |
 | Captura rápida baño | `banios/banio-captura-rapida.util.ts` + diálogo modo Rápido/Completo | **085** A |

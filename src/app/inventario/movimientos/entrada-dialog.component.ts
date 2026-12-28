@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation} from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
@@ -6,8 +6,15 @@ import { Producto, Proveedor } from '../../shared/inventario.models';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AvisosService } from '../../core/avisos/avisos.service';
-import { aUnidadDeUso, contenidoPorPresentacion, minimoCantidad, nombreUnidad, pasoCantidad, redondearCantidad, textoExistencia } from '../inventario-unidades.util';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import {
+  aUnidadDeUso,
+  contenidoPorPresentacion,
+  minimoCantidad,
+  nombreUnidad,
+  pasoCantidad,
+  redondearCantidad,
+  textoExistencia,
+} from '../inventario-unidades.util';
 import { LoggerService } from '../../core/logger.service';
 import { ProductoSelection } from '../../shared/admin/producto-picker.models';
 
@@ -28,7 +35,6 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private inventarioService: InventarioService,
     public dialogRef: MatDialogRef<EntradaDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private avisos: AvisosService
   ) {
@@ -42,7 +48,7 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
       lote_fecha_caducidad: [''],
       proveedor_id: [''],
       numero_factura: [''],
-      observaciones: ['']
+      observaciones: [''],
     });
   }
 
@@ -56,13 +62,18 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
   }
 
   cargarDatos(): void {
-    this.inventarioService.getProveedores().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (proveedores) => { this.proveedores = proveedores; },
-      error: (error) => {
-        this.logger.error('Error al cargar proveedores:', error);
-        void this.avisos.error(error, 'cargar proveedores');
-      }
-    });
+    this.inventarioService
+      .getProveedores()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (proveedores) => {
+          this.proveedores = proveedores;
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar proveedores:', error);
+          void this.avisos.error(error, 'cargar proveedores');
+        },
+      });
   }
 
   onProductoSeleccionado(sel: ProductoSelection): void {
@@ -73,8 +84,10 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
     this.entradaForm.patchValue({
       producto_id: producto.id,
       en_presentacion: enPres,
-      costo_unitario: redondearCantidad((Number(producto.precio_compra) || 0) * (enPres ? contenidoPorPresentacion(producto) : 1)),
-      proveedor_id: producto.proveedor_principal_id
+      costo_unitario: redondearCantidad(
+        (Number(producto.precio_compra) || 0) * (enPres ? contenidoPorPresentacion(producto) : 1)
+      ),
+      proveedor_id: producto.proveedor_principal_id,
     });
     this.ajustarValidadorCantidad();
   }
@@ -128,7 +141,9 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
   }
 
   get existenciaTexto(): string {
-    return this.productoSeleccionado ? textoExistencia(this.productoSeleccionado.stock_actual, this.productoSeleccionado) : '';
+    return this.productoSeleccionado
+      ? textoExistencia(this.productoSeleccionado.stock_actual, this.productoSeleccionado)
+      : '';
   }
 
   /** «Entran 500 ml» cuando se captura en frascos. */
@@ -205,4 +220,3 @@ export class EntradaDialogComponent implements OnInit, OnDestroy {
     return !!(control && control.hasError(error) && (control.dirty || control.touched));
   }
 }
-

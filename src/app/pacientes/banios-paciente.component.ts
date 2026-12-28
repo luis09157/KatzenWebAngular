@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter } from '@angular/core';
+import { mostrarFalla } from '../core/ui/mensajes';
+import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -9,14 +10,14 @@ import { BanioDialogComponent } from '../banios/banio-dialog.component';
 import { BanioDetalleComponent } from '../banios/banio-detalle.component';
 import { LoggerService } from '../core/logger.service';
 import { ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 @Component({
   selector: 'app-banios-paciente',
   templateUrl: './banios-paciente.component.html',
-  styleUrls: ['./banios-paciente.component.scss']
+  styleUrls: ['./banios-paciente.component.scss'],
 })
-export class BaniosPacienteComponent implements OnInit, OnDestroy {
+export class BaniosPacienteComponent implements OnInit, OnDestroy, OnChanges {
   private readonly destroy$ = new Subject<void>();
   @Input() pacienteId: string = '';
   @Input() pacienteNombre: string = '';
@@ -38,7 +39,7 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
     en_proceso: 0,
     completados: 0,
     cancelados: 0,
-    ingresos_totales: 0
+    ingresos_totales: 0,
   };
 
   constructor(
@@ -69,26 +70,24 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
 
   cargarBanios() {
     if (!this.pacienteId) return;
-    
+
     this.isLoading = true;
-    this.baniosPacienteService.getBaniosPorPaciente(this.pacienteId).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (banios) => {
-        // Ordenar baños por fecha (más recientes primero)
-        this.banios = this.ordenarBaniosPorFecha(banios);
-        this.baniosFiltrados = this.banios;
-        this.isLoading = false;
-      },
-      error: (error) => {
-        this.logger.error('Error al cargar baños:', error);
-        this.isLoading = false;
-        Swal.fire({
-          title: 'Error',
-          text: 'No se pudieron cargar los baños del paciente',
-          icon: 'error',
-          confirmButtonText: 'Aceptar'
-        });
-      }
-    });
+    this.baniosPacienteService
+      .getBaniosPorPaciente(this.pacienteId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (banios) => {
+          // Ordenar baños por fecha (más recientes primero)
+          this.banios = this.ordenarBaniosPorFecha(banios);
+          this.baniosFiltrados = this.banios;
+          this.isLoading = false;
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar baños:', error);
+          this.isLoading = false;
+          mostrarFalla(error, 'No se pudieron cargar los baños del paciente');
+        },
+      });
   }
 
   /**
@@ -99,7 +98,7 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
       // Intentar parsear fechas
       const fechaA = this.parsearFechaBanio(a.fecha_banio, a.hora_banio);
       const fechaB = this.parsearFechaBanio(b.fecha_banio, b.hora_banio);
-      
+
       // Ordenar descendente (más recientes primero)
       return fechaB.getTime() - fechaA.getTime();
     });
@@ -128,18 +127,21 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
 
   cargarEstadisticas() {
     if (!this.pacienteId) return;
-    
+
     this.logger.log('Cargando estadísticas para paciente:', this.pacienteId);
-    
-    this.baniosPacienteService.getEstadisticasBaniosPaciente(this.pacienteId).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (stats) => {
-        this.logger.log('Estadísticas cargadas:', stats);
-        this.estadisticas = stats;
-      },
-      error: (error) => {
-        this.logger.error('Error al cargar estadísticas:', error);
-      }
-    });
+
+    this.baniosPacienteService
+      .getEstadisticasBaniosPaciente(this.pacienteId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (stats) => {
+          this.logger.log('Estadísticas cargadas:', stats);
+          this.estadisticas = stats;
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar estadísticas:', error);
+        },
+      });
   }
 
   onSearchInput(event: any) {
@@ -153,15 +155,18 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.baniosPacienteService.buscarBaniosPaciente(this.pacienteId, this.searchTerm).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (banios) => {
-        // Mantener el ordenamiento al filtrar
-        this.baniosFiltrados = this.ordenarBaniosPorFecha(banios);
-      },
-      error: (error) => {
-        this.logger.error('Error al buscar baños:', error);
-      }
-    });
+    this.baniosPacienteService
+      .buscarBaniosPaciente(this.pacienteId, this.searchTerm)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (banios) => {
+          // Mantener el ordenamiento al filtrar
+          this.baniosFiltrados = this.ordenarBaniosPorFecha(banios);
+        },
+        error: (error) => {
+          this.logger.error('Error al buscar baños:', error);
+        },
+      });
   }
 
   agregarBanio() {
@@ -176,17 +181,20 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
         paciente_nombre: this.pacienteNombre,
         cliente_nombre: this.clienteNombre,
         isEditMode: false,
-        hidePatientInfo: true
-      }
+        hidePatientInfo: true,
+      },
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) {
-        this.cargarBanios();
-        this.cargarEstadisticas();
-        this.banioCreado.emit(result);
-      }
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) {
+          this.cargarBanios();
+          this.cargarEstadisticas();
+          this.banioCreado.emit(result);
+        }
+      });
   }
 
   editarBanio(banio: BanioPaciente) {
@@ -202,26 +210,32 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
         paciente_nombre: this.pacienteNombre,
         cliente_nombre: this.clienteNombre,
         isEditMode: true,
-        hidePatientInfo: true
-      }
+        hidePatientInfo: true,
+      },
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) {
-        this.cargarBanios();
-        this.cargarEstadisticas();
-        this.banioActualizado.emit(result);
-      }
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) {
+          this.cargarBanios();
+          this.cargarEstadisticas();
+          this.banioActualizado.emit(result);
+        }
+      });
   }
 
   verDetalleBanio(banio: BanioPaciente) {
     const dialogRef = this.dialog.open(BanioDetalleComponent, {
       ...ADMIN_DIALOG_DETAIL,
-      data: banio
+      data: banio,
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(() => {});
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {});
   }
 
   eliminarBanio(banio: BanioPaciente) {
@@ -233,86 +247,95 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy {
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'Sí, borrar',
-      cancelButtonText: 'Cancelar'
+      cancelButtonText: 'Cancelar',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.baniosPacienteService.bajaLogicaBanioPaciente(banio.id!).then(() => {
-          void avisoBreve('Borrado', 'El baño ha sido borrado correctamente');
-          this.cargarBanios();
-          this.cargarEstadisticas();
-          this.banioEliminado.emit(banio);
-        }).catch(error => {
-          this.logger.error('Error al eliminar baño:', error);
-          Swal.fire({
-            title: 'Error',
-            text: 'No se pudo borrar el baño',
-            icon: 'error',
-            confirmButtonText: 'Aceptar'
+        this.baniosPacienteService
+          .bajaLogicaBanioPaciente(banio.id!)
+          .then(() => {
+            void avisoBreve('Borrado', 'El baño ha sido borrado correctamente');
+            this.cargarBanios();
+            this.cargarEstadisticas();
+            this.banioEliminado.emit(banio);
+          })
+          .catch((error) => {
+            this.logger.error('Error al eliminar baño:', error);
+            mostrarFalla(error, 'No se pudo borrar el baño');
           });
-        });
       }
     });
   }
 
   cambiarEstadoBanio(banio: BanioPaciente, nuevoEstado: string) {
-    this.baniosPacienteService.cambiarEstadoBanioPaciente(banio.id!, nuevoEstado as any).then(() => {
-      void avisoBreve('Estado actualizado', `El baño ha sido marcado como ${nuevoEstado}`);
-      this.cargarBanios();
-      this.cargarEstadisticas();
-    }).catch(error => {
-      this.logger.error('Error al cambiar estado:', error);
-      Swal.fire({
-        title: 'Error',
-        text: 'No se pudo cambiar el estado del baño',
-        icon: 'error',
-        confirmButtonText: 'Aceptar'
+    this.baniosPacienteService
+      .cambiarEstadoBanioPaciente(banio.id!, nuevoEstado as any)
+      .then(() => {
+        void avisoBreve('Estado actualizado', `El baño ha sido marcado como ${nuevoEstado}`);
+        this.cargarBanios();
+        this.cargarEstadisticas();
+      })
+      .catch((error) => {
+        this.logger.error('Error al cambiar estado:', error);
+        mostrarFalla(error, 'No se pudo cambiar el estado del baño');
       });
-    });
   }
 
   marcarComoPagado(banio: BanioPaciente) {
-    this.baniosPacienteService.marcarComoPagado(banio.id!).then(() => {
-      void avisoBreve('Pago registrado', 'El baño ha sido marcado como pagado');
-      this.cargarBanios();
-      this.cargarEstadisticas();
-    }).catch(error => {
-      this.logger.error('Error al marcar como pagado:', error);
-      Swal.fire({
-        title: 'Error',
-        text: 'No se pudo marcar como pagado',
-        icon: 'error',
-        confirmButtonText: 'Aceptar'
+    this.baniosPacienteService
+      .marcarComoPagado(banio.id!)
+      .then(() => {
+        void avisoBreve('Pago registrado', 'El baño ha sido marcado como pagado');
+        this.cargarBanios();
+        this.cargarEstadisticas();
+      })
+      .catch((error) => {
+        this.logger.error('Error al marcar como pagado:', error);
+        mostrarFalla(error, 'No se pudo marcar como pagado');
       });
-    });
   }
 
   getEstadoColor(estado: string): string {
     switch (estado) {
-      case 'programado': return '#2196F3';
-      case 'en_proceso': return '#FF9800';
-      case 'completado': return '#4CAF50';
-      case 'cancelado': return '#F44336';
-      default: return '#757575';
+      case 'programado':
+        return '#2196F3';
+      case 'en_proceso':
+        return '#FF9800';
+      case 'completado':
+        return '#4CAF50';
+      case 'cancelado':
+        return '#F44336';
+      default:
+        return '#757575';
     }
   }
 
   getEstadoIcon(estado: string): string {
     switch (estado) {
-      case 'programado': return 'schedule';
-      case 'en_proceso': return 'play_circle';
-      case 'completado': return 'check_circle';
-      case 'cancelado': return 'cancel';
-      default: return 'help';
+      case 'programado':
+        return 'schedule';
+      case 'en_proceso':
+        return 'play_circle';
+      case 'completado':
+        return 'check_circle';
+      case 'cancelado':
+        return 'cancel';
+      default:
+        return 'help';
     }
   }
 
   getTipoServicioIcon(tipo: string): string {
     switch (tipo?.toLowerCase()) {
-      case 'baño básico': return 'shower';
-      case 'corte pelo': return 'content_cut';
-      case 'baño completo': return 'bathtub';
-      case 'corte y baño': return 'spa';
-      default: return 'pets';
+      case 'baño básico':
+        return 'shower';
+      case 'corte pelo':
+        return 'content_cut';
+      case 'baño completo':
+        return 'bathtub';
+      case 'corte y baño':
+        return 'spa';
+      default:
+        return 'pets';
     }
   }
 }

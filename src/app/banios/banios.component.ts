@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { puedeRegresarAProgramado } from './banio-regresar.util';
@@ -13,11 +14,10 @@ import { BanioDialogComponent } from './banio-dialog.component';
 import { BanioDetalleComponent } from './banio-detalle.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import Swal from 'sweetalert2/dist/sweetalert2.js';
+import Swal from '../core/ui/katzen-swal';
 import { Banio } from '../shared/banio.model';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { exportToCsv } from '../core/utils/csv-export.util';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
 import { CajaMovimientoDialogComponent } from '../finanzas/caja-movimiento-dialog.component';
@@ -127,7 +127,6 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     private dialog: MatDialog,
     private logger: LoggerService,
     private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService,
     private visitasService: VisitasService
   ) {}
 
@@ -178,7 +177,9 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     this.agenda.filtro = filtro;
     this.aplicarVistaListado();
     if (irALista) {
-      setTimeout(() => document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      setTimeout(() =>
+        document.querySelector('.agenda-filtros-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      );
     }
   }
 
@@ -275,7 +276,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
 
   descripcionMascota(b: any): string {
     const info = this.pacientesInfo[b?.paciente_id] || {};
-    const peso = info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
+    const peso =
+      info.peso !== undefined && info.peso !== null && String(info.peso).trim() !== '' ? `${info.peso} kg` : '';
     return [info.raza || info.especie || '', peso].filter(Boolean).join(' · ');
   }
 
@@ -284,7 +286,9 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   }
 
   alergiasDe(b: any): string[] {
-    return (Array.isArray(b?.alergias_conocidas) ? b.alergias_conocidas : []).map(String).filter((a: string) => a.trim());
+    return (Array.isArray(b?.alergias_conocidas) ? b.alergias_conocidas : [])
+      .map(String)
+      .filter((a: string) => a.trim());
   }
 
   caracterDe(b: any): { texto: string; tono: 'aviso' | 'alerta' } | null {
@@ -321,7 +325,10 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
 
   get nombresEntregados(): string {
     const e = this.mesas.entregados;
-    const nombres = e.slice(0, 4).map((f) => String(f.paciente || '')).filter(Boolean);
+    const nombres = e
+      .slice(0, 4)
+      .map((f) => String(f.paciente || ''))
+      .filter(Boolean);
     const mas = e.length > 4 ? ` y ${e.length - 4} más` : '';
     const cobrado = this.mesas.kpis.cobrado ? ` · ${this.formatMoney(this.mesas.kpis.cobrado)} cobrado` : '';
     return nombres.join(', ') + mas + cobrado;
@@ -356,7 +363,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       this.cargarBanios();
     } catch (error) {
       this.logger.error('Error al marcar llegada:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'marcar llegada'), 'error');
+      mostrarFalla(error, 'marcar llegada');
     }
   }
 
@@ -378,7 +385,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       await this.baniosService.cambiarEstadoBanio(b.id, 'completado');
     } catch (error) {
       this.logger.error('Error al terminar baño:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'terminar baño'), 'error');
+      mostrarFalla(error, 'terminar baño');
       return;
     }
     const url = this.urlAvisoWhatsapp(b);
@@ -486,14 +493,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   private handleLoadError(error: unknown, retry: () => void): void {
     this.logger.error('Error al cargar datos de baños:', error);
     this.loading = false;
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: this.errorMessages.getUserMessage(error, 'cargar banios'),
-      showCancelButton: true,
-      confirmButtonText: 'Reintentar',
-      cancelButtonText: 'Cerrar',
-    }).then((result) => {
+    mostrarFalla(error, 'cargar banios', { reintentar: true }).then((result) => {
       if (result.isConfirmed) {
         retry();
       }
@@ -543,20 +543,13 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
           } catch (error) {
             this.logger.error('❌ Error al procesar datos de baños:', error);
             this.loading = false;
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar banios'), 'error');
+            mostrarFalla(error, 'cargar banios');
           }
         },
         error: (error) => {
           this.logger.error('❌ Error al cargar baños:', error);
           this.loading = false;
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: this.errorMessages.getUserMessage(error, 'cargar banios'),
-            showCancelButton: true,
-            confirmButtonText: 'Reintentar',
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'cargar banios', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.cargarBanios();
             }
@@ -770,10 +763,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
           .catch((error) => {
             this.logger.error('Error al dar de baja baño:', error);
             this.loadingService.hide();
-            setTimeout(
-              () => Swal.fire('Error', this.errorMessages.getUserMessage(error, 'eliminar banio'), 'error'),
-              0
-            );
+            setTimeout(() => mostrarFalla(error, 'eliminar banio'), 0);
           });
       }
     });
@@ -812,10 +802,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       .catch((error) => {
         this.logger.error('Error al cambiar estado:', error);
         this.loadingService.hide();
-        setTimeout(
-          () => Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cambiar estado banio'), 'error'),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'cambiar estado banio'), 0);
       });
   }
 
@@ -844,10 +831,13 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     if (!res.isConfirmed) return null;
     const precio = Math.round(Number(res.value) * 100) / 100;
     try {
-      await this.baniosService.actualizarBanio(banio.id!, { precio_total: precio, precio_base: precio } as Partial<Banio>);
+      await this.baniosService.actualizarBanio(banio.id!, {
+        precio_total: precio,
+        precio_base: precio,
+      } as Partial<Banio>);
     } catch (error) {
       this.logger.error('Error al guardar precio del baño:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar el precio'), 'error');
+      mostrarFalla(error, 'guardar el precio');
       return null;
     }
     return { ...banio, precio_total: precio, precio_base: precio };
@@ -856,7 +846,11 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   async terminarYCobrar(banio: Banio): Promise<void> {
     if (!banio?.id) return;
     if (banio.visitaId || banio.pagado || banio.cajaMovimientoId) {
-      Swal.fire({ icon: 'info', title: 'Ya en cobro', text: 'Este baño ya está en un ticket o pagado. Revisa Cobrar.' });
+      Swal.fire({
+        icon: 'info',
+        title: 'Ya en cobro',
+        text: 'Este baño ya está en un ticket o pagado. Revisa Cobrar.',
+      });
       return;
     }
     const conPrecio = await this.pedirPrecioSiFalta(banio);
@@ -867,7 +861,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
         await this.baniosService.cambiarEstadoBanio(banio.id, 'completado');
       } catch (error) {
         this.logger.error('Error al terminar baño:', error);
-        Swal.fire('Error', this.errorMessages.getUserMessage(error, 'terminar baño'), 'error');
+        mostrarFalla(error, 'terminar baño');
         return;
       }
     }
@@ -898,8 +892,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     if (banio?.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Cobro en cuenta del día',
-        text: `Este baño está en el ticket ${banio.visitaId}. Registra el pago desde Cuenta del día.`,
+        title: 'Se cobra en su ticket',
+        text: 'Este baño ya está en el ticket del cliente. Cóbralo desde Cobrar.',
       });
       return;
     }
@@ -916,7 +910,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       .catch((error) => {
         this.logger.error('Error al marcar como pagado:', error);
         this.loadingService.hide();
-        setTimeout(() => Swal.fire('Error', 'No se pudo marcar como pagado', 'error'), 0);
+        setTimeout(() => mostrarFalla(error, 'No se pudo marcar como pagado'), 0);
       });
   }
 
@@ -926,16 +920,16 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     if (banio.cajaMovimientoId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya vinculado a caja',
-        text: `Este baño ya tiene movimiento ${banio.cajaMovimientoId}. Evita doble cobro.`,
+        title: 'Ya está cobrado',
+        text: 'Este baño ya se registró en la caja. No lo cobres otra vez.',
       });
       return;
     }
     if (banio.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Cobro en cuenta del día',
-        text: `Este baño está en el ticket ${banio.visitaId}. Cobra desde Cuenta del día para evitar doble cobro.`,
+        title: 'Se cobra en su ticket',
+        text: 'Este baño ya está en el ticket del cliente. Cóbralo desde Cobrar.',
       });
       return;
     }
@@ -979,7 +973,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
           this.cargarBanios();
         } catch (error) {
           this.logger.error('Error al vincular baño→caja:', error);
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'vincular baño a caja'), 'error');
+          mostrarFalla(error, 'vincular baño a caja');
         } finally {
           this.loadingService.hide();
         }
@@ -1018,7 +1012,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     if (!ask.isConfirmed) return;
 
     if (!banio?.id) {
-      Swal.fire('No encontrado', 'No se pudo cargar el baño recién creado. Usa el ícono de cobro en la lista.', 'info');
+      Swal.fire('Baño guardado', 'Para cobrarlo, usa el botón de cobro en la lista.', 'info');
       return;
     }
     await this.agregarAVisita(banio);
@@ -1036,21 +1030,21 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       Swal.fire({
         icon: 'info',
         title: 'Ya cobrado',
-        text: 'Este baño ya está pagado o vinculado a caja.',
+        text: 'Este baño ya está pagado.',
       });
       return;
     }
     if ((banio as Banio & { visitaId?: string }).visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya en una visita',
-        text: `Vinculado al ticket ${(banio as Banio & { visitaId?: string }).visitaId}.`,
+        title: 'Ya está en un ticket',
+        text: 'Este baño ya está en el ticket del cliente. Ábrelo desde Cobrar.',
       });
       return;
     }
     const clienteId = banio.cliente_id || '';
     if (!clienteId) {
-      Swal.fire('Falta cliente', 'El baño necesita cliente_id para el ticket.', 'warning');
+      Swal.fire('Falta el dueño', 'Esta mascota no tiene dueño en su ficha. Agrégalo en Pacientes.', 'warning');
       return;
     }
     const tipoServ = String(banio.tipo_servicio || '').toLowerCase();
@@ -1095,11 +1089,11 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
         ...ADMIN_DIALOG_FORM,
         data: { visita: visita || undefined },
       });
-      Swal.fire({ icon: 'success', title: 'Agregado a visita', timer: 1400, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Agregado al ticket', timer: 1400, showConfirmButton: false });
       this.cargarBanios();
     } catch (error) {
       this.logger.error('Error baño→visita:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }

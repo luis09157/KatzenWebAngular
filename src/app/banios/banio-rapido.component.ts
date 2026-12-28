@@ -14,7 +14,6 @@ import { Subject, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { ClientesService } from '../clientes/clientes.service';
 import { AvisosService } from '../core/avisos/avisos.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { Cliente, Paciente } from '../core/models';
@@ -120,7 +119,6 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
     private plantillaCosto: PlantillaCostoService,
     private dialog: MatDialog,
     private loadingService: LoadingService,
-    private errores: ErrorMessagesService,
     private avisos: AvisosService,
     private logger: LoggerService
   ) {}
@@ -223,7 +221,9 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
     this.pideTamano = !tamano && /can|perr/i.test(String(p.especie || ''));
     this.ultimo = ultimoBanioDe(this.banios, id);
     this.otras = otrasMascotasDelDueno(
-      this.pacientes.filter((x) => getPacienteClienteId(x) === clienteId && String((x as any).estado).toLowerCase() !== 'fallecido'),
+      this.pacientes.filter(
+        (x) => getPacienteClienteId(x) === clienteId && String((x as any).estado).toLowerCase() !== 'fallecido'
+      ),
       id
     );
     const hoy = new Date();
@@ -265,7 +265,6 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
       clientesService: this.clientesService,
       pacientesService: this.pacientesService,
       loadingService: this.loadingService,
-      errorMessages: this.errores,
       picker: {
         seleccionarClienteExterno: () => undefined,
         seleccionarPacienteExterno: (p: Paciente, c?: Cliente) => this.elegir(p, c),
@@ -416,7 +415,9 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
         const costo = resolverPrefillBanioPorTamano(p.mascota.tamano, this.costos, this.plantillas).costoEstimado;
         const banio = datosBanioRapido(p.mascota, cuando, p.servicios, p.precio, costo, this.peluquera);
         // «Ahora» = la mascota ya está aquí: sale con «Ya llegó», lista para empezar (spec 143).
-        ids.push(await this.baniosService.crearBanio(this.momento === 'ahora' ? { ...banio, llegada_at: Date.now() } : banio));
+        ids.push(
+          await this.baniosService.crearBanio(this.momento === 'ahora' ? { ...banio, llegada_at: Date.now() } : banio)
+        );
         nombres.push(p.mascota.nombre);
       }
       if (this.pideTamano && m.tamano) {
@@ -435,8 +436,14 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private terminarAlta(ids: string[], nombres: string[]): void {
-    const dia = this.momento === 'otro' ? ` para el ${this.fecha(this.dia)}` : this.peluquera ? ` con ${this.peluquera.nombre}` : ' en Falta acomodar';
-    const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
+    const dia =
+      this.momento === 'otro'
+        ? ` para el ${this.fecha(this.dia)}`
+        : this.peluquera
+          ? ` con ${this.peluquera.nombre}`
+          : ' en Falta acomodar';
+    const lista =
+      nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
     this.limpiar();
     this.guardado = { ids, texto: `${lista} ${nombres.length > 1 ? 'quedaron' : 'quedó'}${dia}.` };
   }

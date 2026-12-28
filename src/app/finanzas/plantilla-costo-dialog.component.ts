@@ -1,10 +1,10 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { InventarioService } from '../inventario/inventario.service';
 import { Producto } from '../shared/inventario.models';
@@ -12,7 +12,7 @@ import {
   PLANTILLA_TIPO_LABELS,
   PlantillaCosto,
   PlantillaTipoServicio,
-  calcularCostoTotalItems
+  calcularCostoTotalItems,
 } from './plantilla-costo.models';
 import { PlantillaCostoService } from './plantilla-costo.service';
 
@@ -20,7 +20,7 @@ import { PlantillaCostoService } from './plantilla-costo.service';
   selector: 'app-plantilla-costo-dialog',
   templateUrl: './plantilla-costo-dialog.component.html',
   styleUrls: ['./plantilla-costo-dialog.component.scss'],
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
 })
 export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -30,7 +30,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
 
   readonly tipos = (Object.keys(PLANTILLA_TIPO_LABELS) as PlantillaTipoServicio[]).map((value) => ({
     value,
-    label: PLANTILLA_TIPO_LABELS[value]
+    label: PLANTILLA_TIPO_LABELS[value],
   }));
 
   constructor(
@@ -38,7 +38,6 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
     private plantillaService: PlantillaCostoService,
     private inventarioService: InventarioService,
     private dialogRef: MatDialogRef<PlantillaCostoDialogComponent>,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     @Inject(MAT_DIALOG_DATA) public data: { plantilla?: PlantillaCosto }
   ) {
@@ -46,7 +45,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
       nombre: ['', [Validators.required, Validators.minLength(3)]],
       tipoServicio: ['banio' as PlantillaTipoServicio, Validators.required],
       precioSugeridoCliente: [null],
-      items: this.fb.array([])
+      items: this.fb.array([]),
     });
   }
 
@@ -74,7 +73,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
         },
         error: () => {
           this.productos = [];
-        }
+        },
       });
 
     const p = this.data?.plantilla;
@@ -82,7 +81,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
       this.form.patchValue({
         nombre: p.nombre,
         tipoServicio: p.tipoServicio || 'banio',
-        precioSugeridoCliente: p.precioSugeridoCliente ?? null
+        precioSugeridoCliente: p.precioSugeridoCliente ?? null,
       });
       (p.items || []).forEach((it) => this.addItem(it));
     }
@@ -109,7 +108,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
         productoId: [seed?.productoId || ''],
         nombre: [seed?.nombre || '', Validators.required],
         cantidad: [seed?.cantidad ?? 1, [Validators.required, Validators.min(0.01)]],
-        costoUnitario: [seed?.costoUnitario ?? 0, [Validators.required, Validators.min(0)]]
+        costoUnitario: [seed?.costoUnitario ?? 0, [Validators.required, Validators.min(0)]],
       })
     );
   }
@@ -133,7 +132,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
     if (!prod) return;
     g.patchValue({
       nombre: prod.nombre,
-      costoUnitario: Number(prod.precio_compra) || 0
+      costoUnitario: Number(prod.precio_compra) || 0,
     });
   }
 
@@ -145,7 +144,7 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
     if (this.form.invalid || this.items.length === 0) {
       this.form.markAllAsTouched();
       this.items.controls.forEach((c) => c.markAllAsTouched());
-      Swal.fire('Formulario incompleto', 'Nombre e ítems de costo son obligatorios.', 'warning');
+      Swal.fire('Faltan datos', 'Pon el nombre y al menos un costo.', 'warning');
       return;
     }
 
@@ -157,19 +156,15 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
         raw.precioSugeridoCliente != null && raw.precioSugeridoCliente !== ''
           ? Number(raw.precioSugeridoCliente)
           : undefined,
-      items: raw.items.map((it: {
-        tipo: string;
-        productoId: string;
-        nombre: string;
-        cantidad: number;
-        costoUnitario: number;
-      }) => ({
-        tipo: it.tipo === 'producto_inventario' ? 'producto_inventario' : 'gasto_libre',
-        productoId: it.productoId || undefined,
-        nombre: String(it.nombre).trim(),
-        cantidad: Number(it.cantidad),
-        costoUnitario: Number(it.costoUnitario)
-      }))
+      items: raw.items.map(
+        (it: { tipo: string; productoId: string; nombre: string; cantidad: number; costoUnitario: number }) => ({
+          tipo: it.tipo === 'producto_inventario' ? 'producto_inventario' : 'gasto_libre',
+          productoId: it.productoId || undefined,
+          nombre: String(it.nombre).trim(),
+          cantidad: Number(it.cantidad),
+          costoUnitario: Number(it.costoUnitario),
+        })
+      ),
     };
 
     this.loading = true;
@@ -185,10 +180,10 @@ export class PlantillaCostoDialogComponent implements OnInit, OnDestroy {
         icon: 'success',
         title: 'Plantilla guardada',
         timer: 1600,
-        showConfirmButton: false
+        showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar plantilla de costo'), 'error');
+      mostrarFalla(error, 'guardar plantilla de costo');
     } finally {
       this.loadingService.hide();
       this.loading = false;

@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../../core/loading.service';
 import { ServiciosEnInventarioService } from '../servicios-en-inventario.service';
 import {
@@ -30,8 +29,7 @@ export class ServiciosEnInventarioDialogComponent implements OnInit {
     private avisos: AvisosService,
     private servicio: ServiciosEnInventarioService,
     private dialogRef: MatDialogRef<ServiciosEnInventarioDialogComponent>,
-    private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService
+    private loadingService: LoadingService
   ) {}
 
   async ngOnInit(): Promise<void> {

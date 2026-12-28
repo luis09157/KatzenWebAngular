@@ -1,15 +1,16 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { HistorialesService } from './historiales.service';
 import { PacientesService } from '../pacientes/pacientes.service';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { AngularFireStorage } from '@angular/fire/compat/storage';
 
 import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { fechaParaFormulario, mismaFechaMinuto } from '../core/utils/fecha-formulario.util';
@@ -113,7 +114,6 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
     private storage: AngularFireStorage,
     private dialogRef: MatDialogRef<HistorialDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
     private currentStaff: CurrentStaffService,
@@ -364,15 +364,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
         }
       } catch (error) {
         this.logger.error('Error al guardar historial:', error);
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error',
-              text: this.errorMessages.getUserMessage(error, 'guardar historial'),
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'guardar historial'), 0);
       } finally {
         this.loadingService.hide();
         this.loading = false;
@@ -388,8 +380,8 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
 
       Swal.fire({
         icon: 'warning',
-        title: 'Campos requeridos',
-        text: 'Por favor completa los campos obligatorios',
+        title: 'Faltan datos',
+        text: 'Completa los campos marcados en rojo.',
       });
     }
   }
@@ -421,15 +413,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
         this.dialogRef.close(true);
       } catch (error) {
         this.logger.error('Error al eliminar historial:', error);
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error',
-              text: this.errorMessages.getUserMessage(error, 'eliminar historial'),
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'eliminar historial'), 0);
       } finally {
         this.loadingService.hide();
         this.loading = false;
@@ -521,7 +505,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
         this.archivosPorSubir.map(async (item, n) => {
           const archivo = item.esImagen ? await reducirFotoParaSubir(item.file) : item.file;
           if (archivo.size > MAX_BYTES_STORAGE_HISTORIAL) {
-            throw new Error(`«${item.file.name}» sigue pesando más de 10 MB.`);
+            throw new ErrorDeDato(`«${item.file.name}» sigue pesando más de 10 MB.`);
           }
           const ruta = `historiales_clinicos/${pacienteId}/${nombreStorageArchivo(archivo.name, timestamp, n)}`;
           const contentType = archivo.type || (item.esImagen ? 'image/jpeg' : 'application/pdf');
@@ -541,10 +525,9 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
       this.logger.error('Error al subir archivos:', error);
       setTimeout(
         () =>
-          Swal.fire({
-            icon: 'error',
-            title: 'No se subieron las fotos',
-            text: `${this.errorMessages.getUserMessage(error, 'subir archivos')} La consulta no se guardó todavía: revisa la señal y vuelve a tocar Guardar.`,
+          mostrarFalla(error, 'subir archivos', {
+            titulo: 'No se subieron las fotos',
+            nota: 'La consulta no se guardó todavía: vuelve a tocar Guardar.',
           }),
         0
       );

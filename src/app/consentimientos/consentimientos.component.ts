@@ -1,12 +1,12 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { Subject, firstValueFrom } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { ClinicConfigService } from '../core/services/clinic-config.service';
@@ -94,7 +94,6 @@ export class ConsentimientosComponent implements OnInit, AfterViewInit, OnDestro
     private dialog: MatDialog,
     private clientesService: ClientesService,
     private clinicConfig: ClinicConfigService,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService
   ) {}
@@ -139,7 +138,7 @@ export class ConsentimientosComponent implements OnInit, AfterViewInit, OnDestro
         error: (error) => {
           this.logger.error('Error al cargar consentimientos:', error);
           this.loading = false;
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar consentimientos'), 'error');
+          mostrarFalla(error, 'cargar consentimientos');
         },
       });
   }
@@ -234,7 +233,7 @@ export class ConsentimientosComponent implements OnInit, AfterViewInit, OnDestro
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'descargar PDF de consentimiento'), 'error');
+      mostrarFalla(error, 'descargar PDF de consentimiento');
     }
   }
 
@@ -256,7 +255,7 @@ export class ConsentimientosComponent implements OnInit, AfterViewInit, OnDestro
         });
       }
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'enviar consentimiento por WhatsApp'), 'error');
+      mostrarFalla(error, 'enviar consentimiento por WhatsApp');
     }
   }
 
@@ -291,7 +290,7 @@ export class ConsentimientosComponent implements OnInit, AfterViewInit, OnDestro
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar consentimiento'), 'error');
+      mostrarFalla(error, 'borrar consentimiento');
     } finally {
       this.loadingService.hide();
     }

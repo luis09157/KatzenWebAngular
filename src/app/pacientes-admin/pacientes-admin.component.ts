@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { mostrarFalla } from '../core/ui/mensajes';
+import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil, take } from 'rxjs/operators';
@@ -10,7 +11,7 @@ import { Router } from '@angular/router';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { PacienteAdminDialogComponent } from './paciente-admin-dialog.component';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService } from '../core/loading.service';
 import { SucursalContextService } from '../core/services/sucursal-context.service';
@@ -23,22 +24,16 @@ import { PacienteFichaDialogComponent } from './paciente-ficha-dialog.component'
 @Component({
   selector: 'app-pacientes-admin',
   templateUrl: './pacientes-admin.component.html',
-  styleUrls: ['./pacientes-admin.component.css']
+  styleUrls: ['./pacientes-admin.component.css'],
 })
-export class PacientesAdminComponent implements OnInit, OnDestroy {
+export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
   readonly pageSize = 50;
 
-  displayedColumns: string[] = [
-    'paciente',
-    'dueno',
-    'resumen',
-    'estado',
-    'acciones'
-  ];
-  
+  displayedColumns: string[] = ['paciente', 'dueno', 'resumen', 'estado', 'acciones'];
+
   dataSource = new MatTableDataSource<any>([]);
   /** Página actual (mismo filtro y paginador que la tabla) para las tarjetas de celular. */
   readonly filasPagina$ = this.dataSource.connect();
@@ -49,7 +44,7 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
     total: 0,
     duenosUnicos: 0,
     perros: 0,
-    gatos: 0
+    gatos: 0,
   };
   pacienteMenuContext: any = null;
   filaSeleccionadaId: string | null = null;
@@ -79,15 +74,15 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
       .getEstadisticas(this.sucursalContext.getSelectedId())
       .pipe(take(1), takeUntil(this.destroy$))
       .subscribe({
-        next: stats => {
+        next: (stats) => {
           this.stats = {
             total: stats.total,
             duenosUnicos: stats.duenosUnicos,
             perros: stats.perros,
-            gatos: stats.gatos
+            gatos: stats.gatos,
           };
         },
-        error: err => this.logger.error('Error al cargar estadísticas de pacientes:', err)
+        error: (err) => this.logger.error('Error al cargar estadísticas de pacientes:', err),
       });
   }
 
@@ -107,31 +102,26 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
     this.loading = true;
     forkJoin({
       pacientes: this.pacientesService.getPacientes().pipe(take(1)),
-      clientes: this.clientesService.getClientes().pipe(take(1))
-    }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: ({ pacientes, clientes }) => {
-        this.pacientes = pacientes || [];
-        this.clientes = clientes || [];
-        this.prepararDataSource();
-        this.cargarEstadisticas();
-      },
-      error: error => {
-        this.logger.error('Error al cargar pacientes admin:', error);
-        this.loading = false;
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'No se pudieron cargar los pacientes.',
-          showCancelButton: true,
-          confirmButtonText: 'Reintentar',
-          cancelButtonText: 'Cerrar'
-        }).then(result => {
-          if (result.isConfirmed) {
-            this.cargarDatos();
-          }
-        });
-      }
-    });
+      clientes: this.clientesService.getClientes().pipe(take(1)),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: ({ pacientes, clientes }) => {
+          this.pacientes = pacientes || [];
+          this.clientes = clientes || [];
+          this.prepararDataSource();
+          this.cargarEstadisticas();
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar pacientes admin:', error);
+          this.loading = false;
+          mostrarFalla(error, 'No se pudieron cargar los pacientes.', { reintentar: true }).then((result) => {
+            if (result.isConfirmed) {
+              this.cargarDatos();
+            }
+          });
+        },
+      });
   }
 
   ngOnDestroy() {
@@ -139,37 +129,27 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-
-
   prepararDataSource() {
     // Misma regla que Buscar paciente: activo !== false (incluye legacy sin el campo).
-    const pacientesActivos = this.pacientes.filter(p => p.activo !== false);
-    
-    const pacientesConCliente = pacientesActivos.map(paciente => {
+    const pacientesActivos = this.pacientes.filter((p) => p.activo !== false);
+
+    const pacientesConCliente = pacientesActivos.map((paciente) => {
       const pacienteConCliente = {
         ...paciente,
         nombre: getPacienteNombre(paciente) || paciente.nombre,
-        nombreCliente: this.getClienteNombre(paciente.cliente_id || paciente.idCliente)
+        nombreCliente: this.getClienteNombre(paciente.cliente_id || paciente.idCliente),
       };
       return pacienteConCliente;
     });
-    
+
     this.dataSource.data = pacientesConCliente;
     this.dataSource.filterPredicate = (row: Record<string, unknown>, filter: string) => {
-      const haystack = [
-        row['nombre'],
-        row['Nombre'],
-        row['especie'],
-        row['raza'],
-        row['nombreCliente'],
-        row['sexo']
-      ]
+      const haystack = [row['nombre'], row['Nombre'], row['especie'], row['raza'], row['nombreCliente'], row['sexo']]
         .filter(Boolean)
         .join(' ');
       return textoCoincide(haystack, filter);
     };
 
-    
     // Configurar paginador y ordenamiento de forma segura
     setTimeout(() => {
       if (this.paginator) {
@@ -179,13 +159,13 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
         this.dataSource.sort = this.sort;
       }
     }, 0);
-    
+
     this.loading = false;
   }
 
   getClienteNombre(idCliente: string): string {
     if (!idCliente) return 'Sin dueño';
-    const cliente = this.clientes.find(c => c.id === idCliente);
+    const cliente = this.clientes.find((c) => c.id === idCliente);
     if (!cliente) return 'Cliente no encontrado';
     return getClienteNombreCompleto(cliente) || 'Sin dueño';
   }
@@ -219,12 +199,13 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
     }
     event?.preventDefault();
     this.filaSeleccionadaId = paciente.id;
-    const clienteId = (paciente as { cliente_id?: string; idCliente?: string }).cliente_id
-      || (paciente as { idCliente?: string }).idCliente;
-    const cliente = this.clientes.find(c => c.id === clienteId) || null;
+    const clienteId =
+      (paciente as { cliente_id?: string; idCliente?: string }).cliente_id ||
+      (paciente as { idCliente?: string }).idCliente;
+    const cliente = this.clientes.find((c) => c.id === clienteId) || null;
     this.dialog.open(PacienteFichaDialogComponent, {
       ...ADMIN_DIALOG_FICHA,
-      data: { paciente, cliente }
+      data: { paciente, cliente },
     });
   }
 
@@ -255,86 +236,93 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
   nuevoPaciente() {
     const dialogRef = this.dialog.open(PacienteAdminDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { modo: 'crear' }
+      data: { modo: 'crear' },
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) {
-        this.loadingService.show();
-        this.pacientesService.crearPaciente(result)
-          .then((id) => {
-            this.loadingService.hide();
-            const nuevo = { ...result, id, activo: true };
-            this.pacientes = [nuevo, ...this.pacientes.filter(p => p.id !== id)];
-            this.prepararDataSource();
-            setTimeout(() => {
-              Swal.fire({
-                icon: 'success',
-                title: 'Éxito',
-                text: 'Paciente creado correctamente',
-                timer: 2000,
-                showConfirmButton: false
-              });
-            }, 0);
-          })
-          .catch(error => {
-            this.logger.error('Error al crear paciente:', error);
-            this.loadingService.hide();
-            setTimeout(() => Swal.fire('Error', 'No se pudo crear el paciente', 'error'), 0);
-          });
-      }
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) {
+          this.loadingService.show();
+          this.pacientesService
+            .crearPaciente(result)
+            .then((id) => {
+              this.loadingService.hide();
+              const nuevo = { ...result, id, activo: true };
+              this.pacientes = [nuevo, ...this.pacientes.filter((p) => p.id !== id)];
+              this.prepararDataSource();
+              setTimeout(() => {
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Paciente guardado',
+                  timer: 2000,
+                  showConfirmButton: false,
+                });
+              }, 0);
+            })
+            .catch((error) => {
+              this.logger.error('Error al crear paciente:', error);
+              this.loadingService.hide();
+              setTimeout(() => mostrarFalla(error, 'No se pudo crear el paciente'), 0);
+            });
+        }
+      });
   }
 
   editarPaciente(paciente: any) {
     const dialogRef = this.dialog.open(PacienteAdminDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { paciente, modo: 'editar' }
+      data: { paciente, modo: 'editar' },
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) {
-        this.loadingService.show();
-        this.pacientesService.actualizarPaciente(paciente.id, result)
-          .then(() => {
-            this.loadingService.hide();
-            this.pacientes = this.pacientes.map(p =>
-              p.id === paciente.id ? { ...p, ...result, id: paciente.id } : p
-            );
-            this.prepararDataSource();
-            setTimeout(() => {
-              Swal.fire({
-                icon: 'success',
-                title: 'Éxito',
-                text: 'Paciente actualizado correctamente',
-                timer: 2000,
-                showConfirmButton: false
-              });
-            }, 0);
-          })
-          .catch(error => {
-            this.logger.error('❌ Error al actualizar paciente:', error);
-            this.loadingService.hide();
-            setTimeout(() => Swal.fire('Error', 'No se pudo actualizar el paciente', 'error'), 0);
-          });
-      }
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) {
+          this.loadingService.show();
+          this.pacientesService
+            .actualizarPaciente(paciente.id, result)
+            .then(() => {
+              this.loadingService.hide();
+              this.pacientes = this.pacientes.map((p) =>
+                p.id === paciente.id ? { ...p, ...result, id: paciente.id } : p
+              );
+              this.prepararDataSource();
+              setTimeout(() => {
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Paciente actualizado',
+                  timer: 2000,
+                  showConfirmButton: false,
+                });
+              }, 0);
+            })
+            .catch((error) => {
+              this.logger.error('❌ Error al actualizar paciente:', error);
+              this.loadingService.hide();
+              setTimeout(() => mostrarFalla(error, 'No se pudo actualizar el paciente'), 0);
+            });
+        }
+      });
   }
 
   eliminarPaciente(paciente: any) {
     Swal.fire({
       title: '¿Borrar este paciente?',
-      text: `El paciente "${paciente.nombre}" se ocultará del listado. Los datos se conservan y puede reactivarse desde la app staff.`,
+      text: `El paciente "${paciente.nombre}" se ocultará del listado. Los datos se conservan.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
       cancelButtonColor: '#3085d6',
       confirmButtonText: 'Sí, borrar',
-      cancelButtonText: 'Cancelar'
+      cancelButtonText: 'Cancelar',
     }).then((result) => {
       if (result.isConfirmed) {
         this.loadingService.show();
-        this.pacientesService.bajaLogicaPaciente(paciente.id)
+        this.pacientesService
+          .bajaLogicaPaciente(paciente.id)
           .then(() => {
             this.loadingService.hide();
             setTimeout(() => {
@@ -342,10 +330,10 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
               this.cargarDatos();
             }, 0);
           })
-          .catch(error => {
+          .catch((error) => {
             this.logger.error('Error al eliminar paciente:', error);
             this.loadingService.hide();
-            setTimeout(() => Swal.fire('Error', 'No se pudo borrar el paciente', 'error'), 0);
+            setTimeout(() => mostrarFalla(error, 'No se pudo borrar el paciente'), 0);
           });
       }
     });
@@ -357,28 +345,28 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
 
   calcularEdad(fechaNacimiento: string): string {
     if (!fechaNacimiento) return 'N/P';
-    
+
     try {
       const partes = fechaNacimiento.split('/');
       if (partes.length !== 3) {
         return 'N/P';
       }
-      
+
       const dia = parseInt(partes[0]);
       const mes = parseInt(partes[1]) - 1;
       const año = parseInt(partes[2]);
-      
+
       const fechaNac = new Date(año, mes, dia);
       const hoy = new Date();
-      
+
       if (isNaN(fechaNac.getTime())) {
         return 'N/P';
       }
-      
+
       const diferencia = hoy.getTime() - fechaNac.getTime();
       const años = Math.floor(diferencia / (1000 * 60 * 60 * 24 * 365));
       const meses = Math.floor((diferencia % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
-      
+
       if (años > 0) {
         return `${años} año${años > 1 ? 's' : ''} y ${meses} mes${meses > 1 ? 'es' : ''}`;
       } else {
@@ -390,4 +378,4 @@ export class PacientesAdminComponent implements OnInit, OnDestroy {
   }
 
   // Métodos para estadísticas (totales globales en RTDB, no solo la página visible)
-} 
+}

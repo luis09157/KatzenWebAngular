@@ -4,7 +4,7 @@ import { AuthProfileService, AuthAccess } from '../core/services/auth-profile.se
 import { StaffModule, mensajeAccesoDenegadoModulo } from '../core/config/staff-role.config';
 import { LoggerService } from '../core/logger.service';
 import { isRtdbUnavailableError } from '../core/utils/rtdb-read-timeout.util';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 @Injectable({ providedIn: 'root' })
 export class StaffRoleGuard implements CanActivate {

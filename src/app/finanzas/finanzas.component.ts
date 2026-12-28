@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit, HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
@@ -5,9 +6,8 @@ import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_CONFIG } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { CajaMovimientoDialogComponent } from './caja-movimiento-dialog.component';
@@ -183,7 +183,6 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     private pensionService: PensionService,
     private fb: FormBuilder,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService,
     private authProfileService: AuthProfileService,
@@ -321,7 +320,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
         error: (error) => {
           this.logger.error('Error al cargar caja:', error);
           this.loading = false;
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar caja'), 'error');
+          mostrarFalla(error, 'cargar caja');
         },
       });
   }
@@ -600,7 +599,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar movimiento de caja'), 'error');
+      mostrarFalla(error, 'borrar movimiento de caja');
     } finally {
       this.loadingService.hide();
     }
@@ -629,7 +628,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar plantilla de costo'), 'error');
+      mostrarFalla(error, 'borrar plantilla de costo');
     } finally {
       this.loadingService.hide();
     }
@@ -724,7 +723,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
       Swal.fire({ icon: 'success', title: 'Tarifas de peluquería guardadas', timer: 1600, showConfirmButton: false });
     } catch (error) {
       this.logger.error('Error al guardar tarifas peluquería:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar tarifas de peluquería'), 'error');
+      mostrarFalla(error, 'guardar tarifas de peluquería');
     } finally {
       this.loadingService.hide();
       this.savingTarifasPelu = false;
@@ -805,13 +804,13 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.defaultsBanioService.guardarDefaults(payload);
       Swal.fire({
         icon: 'success',
-        title: 'Defaults baño guardados',
+        title: 'Precios de baño guardados',
         timer: 1600,
         showConfirmButton: false,
       });
     } catch (error) {
       this.logger.error('Error al guardar defaults baño:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar defaults baño'), 'error');
+      mostrarFalla(error, 'guardar defaults baño');
     } finally {
       this.loadingService.hide();
       this.savingDefaults = false;
@@ -848,13 +847,13 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.defaultsPensionService.guardarDefaults(payload);
       Swal.fire({
         icon: 'success',
-        title: 'Defaults pensión guardados',
+        title: 'Precios de pensión guardados',
         timer: 1600,
         showConfirmButton: false,
       });
     } catch (error) {
       this.logger.error('Error al guardar defaults pensión:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar defaults pensión'), 'error');
+      mostrarFalla(error, 'guardar defaults pensión');
     } finally {
       this.loadingService.hide();
       this.savingDefaultsPension = false;

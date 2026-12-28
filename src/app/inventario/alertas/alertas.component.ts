@@ -6,8 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { Alerta, Producto } from '../../shared/inventario.models';
 import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../../core/error-messages.service';
+import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { AvisosService } from '../../core/avisos/avisos.service';
@@ -48,7 +47,6 @@ export class AlertasComponent implements OnInit, OnDestroy {
     private inventarioService: InventarioService,
     private router: Router,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService
   ) {}
 
@@ -162,8 +160,8 @@ export class AlertasComponent implements OnInit, OnDestroy {
     const stock = `${this.getProductoStock(alerta.producto_id)} ${this.getProductoUnidad(alerta.producto_id)}`.trim();
     const puedeOc = alerta.tipo === 'stock_bajo' || alerta.tipo === 'punto_reorden';
 
-    const result = await Swal.fire({
-      icon: alerta.prioridad === 'critica' ? 'error' : 'warning',
+    const result = await Swal.fireConLetrero('Alerta de inventario', {
+      icon: 'warning',
       title: this.prioridadCorta(alerta.prioridad),
       html: `
         <div style="text-align:left;font-size:0.95rem;line-height:1.45">
@@ -277,7 +275,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
     if (result.isConfirmed) {
       try {
         await this.inventarioService.resolverAlerta(alerta.id);
-        this.avisos.listo('Alerta Resuelta');
+        this.avisos.listo('Alerta resuelta');
         this.cargarDatos();
       } catch (error) {
         console.error('❌ Error al resolver alerta:', error);
@@ -290,7 +288,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
     const alertasActivas = this.alertasFiltradas.filter((a) => a.estado === 'pendiente' || a.estado === 'en_proceso');
 
     if (alertasActivas.length === 0) {
-      this.avisos.aviso('Sin Alertas', 'No hay alertas pendientes para resolver');
+      this.avisos.aviso('Sin alertas', 'No hay alertas pendientes para resolver');
       return;
     }
 
@@ -312,7 +310,7 @@ export class AlertasComponent implements OnInit, OnDestroy {
         }
         Swal.fire({
           icon: 'success',
-          title: 'Alertas Resueltas',
+          title: 'Alertas resueltas',
           text: `${alertasActivas.length} alertas marcadas como resueltas`,
           timer: 2000,
           showConfirmButton: false,

@@ -1,3 +1,4 @@
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, firstValueFrom } from 'rxjs';
@@ -96,7 +97,7 @@ export class VacunasService {
 
       // Validación básica de campos requeridos
       if (!vacuna.idPaciente || !vacuna.vacuna) {
-        throw new Error('Faltan campos requeridos: idPaciente y vacuna');
+        throw new ErrorDeDato('Elige la mascota y la vacuna.');
       }
 
       // Validar duplicados
@@ -113,7 +114,9 @@ export class VacunasService {
         );
 
         if (duplicada) {
-          throw new Error(`Ya existe un registro de la vacuna "${vacuna.vacuna}" para esta fecha en este paciente`);
+          throw new ErrorDeDato(
+            `Ya existe un registro de la vacuna "${vacuna.vacuna}" para esta fecha en este paciente`
+          );
         }
       }
 

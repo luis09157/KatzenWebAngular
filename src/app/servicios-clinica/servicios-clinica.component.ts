@@ -1,12 +1,12 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatDialog } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
 import { ServicioClinica } from './servicios-clinica.models';
@@ -48,7 +48,6 @@ export class ServiciosClinicaComponent implements OnInit, AfterViewInit, OnDestr
   constructor(
     private servicios: ServiciosClinicaService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private loadingService: LoadingService,
     private logger: LoggerService
   ) {
@@ -96,7 +95,7 @@ export class ServiciosClinicaComponent implements OnInit, AfterViewInit, OnDestr
         error: (error) => {
           this.logger.error('Error al cargar servicios de clínica:', error);
           this.loading = false;
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar servicios de clínica'), 'error');
+          mostrarFalla(error, 'cargar servicios de clínica');
         },
       });
   }
@@ -176,7 +175,7 @@ export class ServiciosClinicaComponent implements OnInit, AfterViewInit, OnDestr
       await this.servicios.bajaLogica(row.id);
       Swal.fire({ icon: 'success', title: 'Borrado', timer: 1400, showConfirmButton: false });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'borrar servicio de clínica'), 'error');
+      mostrarFalla(error, 'borrar servicio de clínica');
     } finally {
       this.loadingService.hide();
     }

@@ -4,6 +4,7 @@
  * (con `InventarioService.importarFilas`, que deja cada cambio como «ajuste» en Movimientos).
  * Funciones puras: no tocan Firebase.
  */
+import { ErrorDeDato } from '../../core/avisos/avisos.util';
 import { Producto } from '../../shared/inventario.models';
 import { normalizarTextoBusqueda } from '../../core/utils/text-search.util';
 import { FilaPlan, normalizarCodigo } from '../importar/importar-inventario.util';
@@ -37,7 +38,11 @@ export function conteoNuevo(ahora = new Date()): Conteo {
 export function buscarPorCodigo(productos: Producto[], texto: string): Producto | null {
   const k = normalizarCodigo(texto);
   if (!k) return null;
-  return productos.find((p) => p.activo !== false && (normalizarCodigo(p.codigo_barras) === k || normalizarCodigo(p.pdvCodigo) === k)) ?? null;
+  return (
+    productos.find(
+      (p) => p.activo !== false && (normalizarCodigo(p.codigo_barras) === k || normalizarCodigo(p.pdvCodigo) === k)
+    ) ?? null
+  );
 }
 
 /** Sugerencias por nombre, código o marca (todas las palabras, sin acentos), máximo `max`. */
@@ -66,8 +71,8 @@ export function registrar(
   ahora = new Date()
 ): Conteo {
   if (!producto.id) throw new Error('El producto no tiene id.');
-  if (!Number.isFinite(cantidad) || cantidad < 0) throw new Error('Escribe una cantidad de 0 o más.');
-  if (cantidad > 1_000_000) throw new Error('La cantidad es demasiado grande; revisa el número.');
+  if (!Number.isFinite(cantidad) || cantidad < 0) throw new ErrorDeDato('Escribe una cantidad de 0 o más.');
+  if (cantidad > 1_000_000) throw new ErrorDeDato('La cantidad es demasiado grande; revisa el número.');
   const cant = Math.round(cantidad * 1000) / 1000;
   const previo = conteo.renglones.find((r) => r.productoId === producto.id);
   const actualizado = ahora.toISOString();
@@ -175,7 +180,12 @@ export function leerBorrador(texto: string | null): Conteo | null {
     const c = JSON.parse(texto) as Conteo;
     if (c?.version !== 1 || !Array.isArray(c.renglones)) return null;
     const renglones = c.renglones.filter(
-      (r) => r && typeof r.productoId === 'string' && Number.isFinite(r.contado) && r.contado >= 0 && Number.isFinite(r.enSistema)
+      (r) =>
+        r &&
+        typeof r.productoId === 'string' &&
+        Number.isFinite(r.contado) &&
+        r.contado >= 0 &&
+        Number.isFinite(r.enSistema)
     );
     return { version: 1, iniciado: String(c.iniciado || new Date().toISOString()), renglones };
   } catch {

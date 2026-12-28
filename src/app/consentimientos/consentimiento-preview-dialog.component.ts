@@ -1,8 +1,8 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import Swal from 'sweetalert2';
-import { ErrorMessagesService } from '../core/error-messages.service';
+import Swal from '../core/ui/katzen-swal';
 import {
   buildConsentimientoDocumentoView,
   ConsentimientoDocumentoDatos,
@@ -32,8 +32,7 @@ export class ConsentimientoPreviewDialogComponent implements OnInit {
   constructor(
     private dialogRef: MatDialogRef<ConsentimientoPreviewDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: ConsentimientoPreviewDialogData,
-    private sanitizer: DomSanitizer,
-    private errorMessages: ErrorMessagesService
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -60,7 +59,7 @@ export class ConsentimientoPreviewDialogComponent implements OnInit {
         showConfirmButton: false,
       });
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'descargar PDF de consentimiento'), 'error');
+      mostrarFalla(error, 'descargar PDF de consentimiento');
     } finally {
       this.busy = false;
     }
@@ -84,7 +83,7 @@ export class ConsentimientoPreviewDialogComponent implements OnInit {
         });
       }
     } catch (error) {
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'enviar consentimiento por WhatsApp'), 'error');
+      mostrarFalla(error, 'enviar consentimiento por WhatsApp');
     } finally {
       this.busy = false;
     }

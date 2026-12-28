@@ -5,12 +5,12 @@
  * la pantalla que abrió el formulario (p. ej. «Llegó un paciente») no lo cierre al navegar.
  * «Después» deja todo como antes (se cobra desde Cobrar o «Enviar a cobrar»).
  */
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoggerService } from '../core/logger.service';
 import { CobroAlTerminarPregunta } from './cobrar-al-terminar.util';
 import { promptMontoVisita } from './visita-atalho.util';
@@ -28,7 +28,6 @@ export class CobrarAlTerminarService {
   constructor(
     private visitasService: VisitasService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService
   ) {}
 
@@ -86,7 +85,7 @@ export class CobrarAlTerminarService {
       return 'cobrado';
     } catch (error) {
       this.logger.error('Cobrar al terminar:', error);
-      await Swal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      await mostrarFalla(error, 'agregar a visita');
       return 'error';
     }
   }

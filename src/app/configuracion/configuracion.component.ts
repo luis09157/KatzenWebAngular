@@ -1,11 +1,11 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ClinicConfigService } from '../core/services/clinic-config.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
-import { ErrorMessagesService } from '../core/error-messages.service';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 
 @Component({
   selector: 'app-configuracion',
@@ -21,8 +21,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private clinicConfig: ClinicConfigService,
-    private loadingService: LoadingService,
-    private errorMessages: ErrorMessagesService
+    private loadingService: LoadingService
   ) {
     this.form = this.fb.group({
       nombre: ['KatzenVet', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
@@ -84,7 +83,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
       this.saving = false;
     }
     if (error) {
-      await Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar configuración'), 'error');
+      await mostrarFalla(error, 'guardar configuración');
       return;
     }
     if (guardadoOk) {

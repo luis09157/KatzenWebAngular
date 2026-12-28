@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject, forkJoin } from 'rxjs';
@@ -9,7 +10,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ClienteDialogComponent } from './cliente-dialog.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import Swal from 'sweetalert2';
+import Swal from '../core/ui/katzen-swal';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService } from '../core/loading.service';
@@ -129,14 +130,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
         error: (error) => {
           this.logger.error('Error al cargar clientes:', error);
           this.loading = false;
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: 'No se pudieron cargar los clientes.',
-            showCancelButton: true,
-            confirmButtonText: 'Reintentar',
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'No se pudieron cargar los clientes.', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.cargarClientes();
             }
@@ -436,7 +430,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
       .catch((error) => {
         this.logger.error('Error al cambiar estado:', error);
         this.loadingService.hide();
-        setTimeout(() => Swal.fire('Error', 'No se pudo cambiar el estado del cliente', 'error'), 0);
+        setTimeout(() => mostrarFalla(error, 'No se pudo cambiar el estado del cliente'), 0);
       })
       .finally(() => {
         this.saving = false;
@@ -466,9 +460,9 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(email)) {
               Swal.fire({
-                title: 'Error de validación',
-                text: 'Formato de correo electrónico inválido',
-                icon: 'error',
+                title: 'Revisa el correo',
+                text: 'El correo no está bien escrito. Ejemplo: nombre@correo.com',
+                icon: 'warning',
                 confirmButtonText: 'Entendido',
               });
               return;
@@ -497,9 +491,9 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
 
             if (emailExiste) {
               Swal.fire({
-                title: 'Email duplicado',
-                text: 'Este correo electrónico ya está registrado por otro cliente',
-                icon: 'error',
+                title: 'Correo repetido',
+                text: 'Ese correo ya lo tiene otro cliente. Escribe otro o déjalo vacío.',
+                icon: 'warning',
                 confirmButtonText: 'Entendido',
               });
               return;
@@ -530,12 +524,9 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
                         ? provision.message ||
                           'Portal activado. El dueño recibirá un correo con su contraseña temporal.'
                         : provision.message ||
-                          'Cliente y portal listos, pero el correo no se envió. Falta configurar Resend (modo prueba) o el envío falló. Reenvía desde Usuarios cuando haya RESEND_API_KEY.',
+                          'El cliente quedó guardado, pero el correo con su acceso no salió. Puedes reenviarlo desde Usuarios.',
                       icon: mailOk ? 'success' : 'warning',
                       confirmButtonText: 'Entendido',
-                      footer: mailOk
-                        ? undefined
-                        : 'Sin dominio propio Resend solo entrega al email de tu cuenta Resend. Clientes reales = dominio verificado (QA-CRUD-MATRIX).',
                     });
                   }, 0);
                 } catch (provErr) {
@@ -543,10 +534,8 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
                   const msg = this.errorMessages.getUserMessage(provErr, 'activar portal cliente');
                   setTimeout(() => {
                     Swal.fire({
-                      title: 'Cliente guardado',
-                      text:
-                        `El cliente se guardó, pero no se activó el portal: ${msg}. ` +
-                        'Puedes activarlo después desde Usuarios → Pendientes.',
+                      title: 'Cliente guardado, falta su acceso',
+                      text: `El cliente sí se guardó. Su acceso al portal no se activó: ${msg} Puedes activarlo después desde Usuarios → Pendientes.`,
                       icon: 'warning',
                       confirmButtonText: 'Entendido',
                     });
@@ -563,33 +552,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
             .catch((error) => {
               this.logger.error('❌ Error al guardar cliente:', error);
               this.loadingService.hide();
-              const mensajeError = this.errorMessages.getUserMessage(error, 'guardar cliente');
-              setTimeout(() => {
-                Swal.fire({
-                  title: 'Error al guardar cliente',
-                  text: mensajeError,
-                  icon: 'error',
-                  confirmButtonText: 'Entendido',
-                  showCancelButton: true,
-                  cancelButtonText: 'Ver detalles',
-                  cancelButtonColor: '#3085d6',
-                }).then((swalResult) => {
-                  if (swalResult.dismiss === Swal.DismissReason.cancel) {
-                    Swal.fire({
-                      title: 'Detalles técnicos',
-                      html: `
-                      <div style="text-align: left;">
-                        <p><strong>Error:</strong> ${error.message || 'Error desconocido'}</p>
-                        <p><strong>Stack:</strong></p>
-                        <pre style="background: #f5f5f5; padding: 10px; border-radius: 5px; font-size: 12px; max-height: 200px; overflow-y: auto;">${error.stack || 'No disponible'}</pre>
-                      </div>
-                    `,
-                      icon: 'info',
-                      confirmButtonText: 'Cerrar',
-                    });
-                  }
-                });
-              }, 0);
+              setTimeout(() => mostrarFalla(error, 'guardar cliente'), 0);
             })
             .finally(() => {
               this.saving = false;
@@ -699,13 +662,16 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
             this.cargarEstadisticas();
             const mascotasTxt = res.mascotas.length ? res.mascotas.join(', ') : 'ninguna';
             setTimeout(() => {
-              void avisoBreve('Borrado', `Cliente oculto. Mascotas: ${mascotasTxt}. Citas: ${res.citasCanceladas}. Otros registros: ${res.relacionadosDesactivados}. Los datos se conservan.`, 5000);
+              void avisoBreve(
+                'Borrado',
+                `Cliente oculto. Mascotas: ${mascotasTxt}. Citas: ${res.citasCanceladas}. Otros registros: ${res.relacionadosDesactivados}. Los datos se conservan.`,
+                5000
+              );
             }, 0);
           })
           .catch((err) => {
             this.loadingService.hide();
-            const msg = this.errorMessages.getUserMessage(err, 'borrar cliente');
-            setTimeout(() => Swal.fire('Error', msg, 'error'), 0);
+            setTimeout(() => mostrarFalla(err, 'borrar cliente'), 0);
           })
           .finally(() => {
             this.saving = false;
@@ -713,7 +679,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
       })
       .catch((err) => {
         this.loadingService.hide();
-        Swal.fire('Error', this.errorMessages.getUserMessage(err, 'cargar mascotas del cliente'), 'error');
+        mostrarFalla(err, 'cargar mascotas del cliente');
       });
   }
 
@@ -745,7 +711,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
           this.loadingService.hide();
           this.saving = false;
           if (this.idsSinPacientes.size === 0) {
-            setTimeout(() => Swal.fire('Información', 'Todos los clientes tienen mascotas registradas.', 'info'), 0);
+            setTimeout(() => Swal.fire('Todo en orden', 'Todos los clientes tienen mascotas registradas.', 'info'), 0);
             return;
           }
           this.soloSinPacientes = true;
@@ -755,7 +721,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
           this.logger.error('Error al buscar clientes sin pacientes:', error);
           this.loadingService.hide();
           this.saving = false;
-          Swal.fire('Error', this.errorMessages.getUserMessage(error, 'cargar datos'), 'error');
+          mostrarFalla(error, 'cargar datos');
         },
       });
   }
@@ -793,7 +759,7 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
           })
           .catch((error) => {
             this.loadingService.hide();
-            Swal.fire('Error', this.errorMessages.getUserMessage(error, 'guardar paciente'), 'error');
+            mostrarFalla(error, 'guardar paciente');
           });
       });
   }

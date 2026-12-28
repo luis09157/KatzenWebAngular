@@ -1,3 +1,4 @@
+import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject } from 'rxjs';
@@ -8,9 +9,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { VacunaDialogComponent } from './vacuna-dialog.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import Swal from 'sweetalert2/dist/sweetalert2.js';
+import Swal from '../core/ui/katzen-swal';
 import { VacunaDetalleComponent } from './vacuna-detalle.component';
-import { ErrorMessagesService } from '../core/error-messages.service';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
@@ -104,7 +104,6 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
     private vacunasService: VacunasService,
     private pacientesService: PacientesService,
     private dialog: MatDialog,
-    private errorMessages: ErrorMessagesService,
     private logger: LoggerService,
     private loadingService: LoadingService,
     private visitasService: VisitasService
@@ -130,14 +129,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
         },
         error: (error) => {
           this.logger.error('Error al cargar pacientes para vacunas:', error);
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: this.errorMessages.getUserMessage(error, 'cargar datos'),
-            showCancelButton: true,
-            confirmButtonText: 'Reintentar',
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'cargar datos', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.ngOnInit();
             }
@@ -200,17 +192,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
         error: (error) => {
           this.logger.error('Error al cargar vacunas:', error);
           this.loading = false;
-          Swal.fire({
-            icon: 'error',
-            title: 'Error al Cargar Vacunas',
-            html: `
-            <p>No se pudieron cargar las vacunas del sistema.</p>
-            <p class="text-muted">Por favor, verifica tu conexión e intenta de nuevo.</p>
-          `,
-            confirmButtonText: 'Reintentar',
-            showCancelButton: true,
-            cancelButtonText: 'Cerrar',
-          }).then((result) => {
+          mostrarFalla(error, 'No se pudieron cargar las vacunas', { reintentar: true }).then((result) => {
             if (result.isConfirmed) {
               this.cargarVacunas();
             }
@@ -399,15 +381,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
         }, 0);
       } catch (error) {
         this.loadingService.hide();
-        setTimeout(
-          () =>
-            Swal.fire({
-              icon: 'error',
-              title: 'Error al borrar',
-              text: this.errorMessages.getUserMessage(error, 'eliminar vacuna'),
-            }),
-          0
-        );
+        setTimeout(() => mostrarFalla(error, 'eliminar vacuna'), 0);
       }
     }
   }
@@ -427,15 +401,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
       }, 0);
     } catch (error) {
       this.loadingService.hide();
-      setTimeout(
-        () =>
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: this.errorMessages.getUserMessage(error, 'cambiar estado vacuna'),
-          }),
-        0
-      );
+      setTimeout(() => mostrarFalla(error, 'cambiar estado vacuna'), 0);
     }
   }
 
@@ -601,21 +567,21 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
     if (vacuna.visitaId) {
       Swal.fire({
         icon: 'info',
-        title: 'Ya en cuenta del día',
-        text: `Vinculada al ticket ${vacuna.visitaId}.`,
+        title: 'Ya está en un ticket',
+        text: 'Esta vacuna ya está en el ticket del cliente. Ábrelo desde Cobrar.',
       });
       return;
     }
     const est = String(vacuna.estado || '').toLowerCase();
     const aplicada = est === 'aplicada' || est === 'completada' || vacuna.aplicada === true;
     if (!aplicada) {
-      Swal.fire('Vacuna pendiente', 'Solo vacunas aplicadas se agregan al ticket.', 'warning');
+      Swal.fire('Vacuna pendiente', 'Márcala como aplicada para poder cobrarla.', 'warning');
       return;
     }
     const pacienteId = vacuna.paciente_id || vacuna.idPaciente;
     const clienteId = vacuna.cliente_id || vacuna.idCliente || this.pacientesClienteMap[pacienteId] || '';
     if (!clienteId) {
-      Swal.fire('Falta cliente', 'No se pudo resolver el dueño de la mascota.', 'warning');
+      Swal.fire('Falta el dueño', 'Esta mascota no tiene dueño en su ficha. Agrégalo en Pacientes.', 'warning');
       return;
     }
     const tipo = vacuna.tipo_vacuna || vacuna.vacuna || 'vacuna';
@@ -642,11 +608,11 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
         ...ADMIN_DIALOG_FORM,
         data: { visita: visita || undefined, cliente_id: clienteId },
       });
-      Swal.fire({ icon: 'success', title: 'Agregada a visita', timer: 1400, showConfirmButton: false });
+      Swal.fire({ icon: 'success', title: 'Agregada al ticket', timer: 1400, showConfirmButton: false });
       this.cargarVacunas();
     } catch (error) {
       this.logger.error('Error vacuna→visita:', error);
-      Swal.fire('Error', this.errorMessages.getUserMessage(error, 'agregar a visita'), 'error');
+      mostrarFalla(error, 'agregar a visita');
     } finally {
       this.loadingService.hide();
     }

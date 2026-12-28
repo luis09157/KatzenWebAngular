@@ -179,7 +179,11 @@ export class InventarioService {
     const valores: (string | number)[] = [codigo];
     if (/^\d+$/.test(codigo) && Number.isSafeInteger(Number(codigo))) valores.push(Number(codigo));
     for (const v of valores) {
-      const snap = await this.db.database.ref(this.productosPath).orderByChild('codigo_barras').equalTo(v).once('value');
+      const snap = await this.db.database
+        .ref(this.productosPath)
+        .orderByChild('codigo_barras')
+        .equalTo(v)
+        .once('value');
       const filas = Object.entries((snap.val() || {}) as Record<string, { activo?: boolean }>);
       if (filas.some(([id, p]) => id !== exceptoId && p?.activo !== false)) return true;
     }
@@ -245,11 +249,17 @@ export class InventarioService {
     const cadInicial = fechaCaducidadIso(productoData.fecha_caducidad);
     if (inicial > 0 && (cadInicial || productoData.lote_actual)) {
       const loteId = this.db.createPushId();
-      updates[`${this.lotesPath}/${id}/${loteId}`] = this.nuevoLote(id, loteId, inicial, {
-        lote_numero: productoData.lote_actual,
-        lote_fecha_caducidad: cadInicial,
-        proveedor_id: productoData.proveedor_principal_id,
-      }, timestamp);
+      updates[`${this.lotesPath}/${id}/${loteId}`] = this.nuevoLote(
+        id,
+        loteId,
+        inicial,
+        {
+          lote_numero: productoData.lote_actual,
+          lote_fecha_caducidad: cadInicial,
+          proveedor_id: productoData.proveedor_principal_id,
+        },
+        timestamp
+      );
     }
     if (cadInicial) producto.fecha_caducidad = cadInicial;
     await this.db.database.ref().update(updates);
@@ -275,7 +285,14 @@ export class InventarioService {
     }
     const ident = await import('./productos/producto-identificacion.util');
     const usados = new Set(
-      catalogo.flatMap((p) => [p.codigo_barras, p.pdvCodigo]).map((c) => String(c || '').replace(/\s+/g, '').toUpperCase()).filter(Boolean)
+      catalogo
+        .flatMap((p) => [p.codigo_barras, p.pdvCodigo])
+        .map((c) =>
+          String(c || '')
+            .replace(/\s+/g, '')
+            .toUpperCase()
+        )
+        .filter(Boolean)
     );
     const resultados: ResultadoFilaImport[] = [];
     let hechas = 0;
@@ -285,7 +302,7 @@ export class InventarioService {
           const n = f.nuevo;
           let codigo = n.codigo.trim();
           if (codigo && usados.has(codigo.replace(/\s+/g, '').toUpperCase())) {
-            throw new Error(`El código ${codigo} ya lo usa otro producto.`);
+            throw new ErrorDeDato(`El código ${codigo} ya lo usa otro producto.`);
           }
           while (!codigo || usados.has(codigo.toUpperCase())) codigo = ident.generarCodigoInternoProducto(n.categoria);
           usados.add(codigo.replace(/\s+/g, '').toUpperCase());
@@ -322,12 +339,20 @@ export class InventarioService {
           );
           resultados.push({ fila: f.fila, ok: true, productoId, mensaje: 'Producto dado de alta' });
         } else if (f.accion === 'actualizar' && f.productoId) {
-          const campos: Partial<Producto> = { ...(f.precios || {}), ...(f.ubicacion ? { ubicacion_almacen: f.ubicacion } : {}) };
+          const campos: Partial<Producto> = {
+            ...(f.precios || {}),
+            ...(f.ubicacion ? { ubicacion_almacen: f.ubicacion } : {}),
+          };
           if (Object.keys(campos).length) {
             await this.actualizarProducto(f.productoId, campos);
           }
           if (f.existencia !== null && f.existencia !== f.existenciaAnterior) {
-            await this.registrarAjuste(f.productoId, f.existencia, 'Conteo de inventario (importado)', `Fila ${f.fila} del archivo`);
+            await this.registrarAjuste(
+              f.productoId,
+              f.existencia,
+              'Conteo de inventario (importado)',
+              `Fila ${f.fila} del archivo`
+            );
           }
           resultados.push({ fila: f.fila, ok: true, productoId: f.productoId, mensaje: 'Actualizado' });
         }
@@ -414,27 +439,33 @@ export class InventarioService {
     const qty = redondearCantidad(cantidad);
     const cad = fechaCaducidadIso(lote?.lote_fecha_caducidad);
     const numLote = String(lote?.lote_numero || '').trim();
-    const movimientoId = await this.registrarMovimiento(omitUndefinedRtdb({
-      tipo: 'entrada',
-      producto_id: productoId,
-      cantidad: qty,
-      costo_unitario: costoUnitario,
-      costo_total: Math.round(qty * costoUnitario * 100) / 100,
-      motivo: motivo,
-      ...(ordenCompraId ? { orden_compra_id: ordenCompraId } : {}),
-      ...(numLote ? { lote_numero: numLote } : {}),
-      ...(cad ? { fecha_caducidad: cad } : {}),
-      ...(lote?.proveedor_id ? { proveedor_id: lote.proveedor_id } : {}),
-      ...(lote?.numero_factura ? { numero_factura: String(lote.numero_factura).trim() } : {}),
-      observaciones: observaciones || '',
-      usuario_responsable_id: usuarioId,
-      cantidad_anterior: 0,
-      cantidad_nueva: 0,
-      created_at: new Date().toISOString(),
-    }) as Movimiento);
+    const movimientoId = await this.registrarMovimiento(
+      omitUndefinedRtdb({
+        tipo: 'entrada',
+        producto_id: productoId,
+        cantidad: qty,
+        costo_unitario: costoUnitario,
+        costo_total: Math.round(qty * costoUnitario * 100) / 100,
+        motivo: motivo,
+        ...(ordenCompraId ? { orden_compra_id: ordenCompraId } : {}),
+        ...(numLote ? { lote_numero: numLote } : {}),
+        ...(cad ? { fecha_caducidad: cad } : {}),
+        ...(lote?.proveedor_id ? { proveedor_id: lote.proveedor_id } : {}),
+        ...(lote?.numero_factura ? { numero_factura: String(lote.numero_factura).trim() } : {}),
+        observaciones: observaciones || '',
+        usuario_responsable_id: usuarioId,
+        cantidad_anterior: 0,
+        cantidad_nueva: 0,
+        created_at: new Date().toISOString(),
+      }) as Movimiento
+    );
     // Spec 139 — el lote (con su caducidad) queda guardado y el producto muestra la caducidad más próxima.
     if (numLote || cad) {
-      await this.guardarLoteDeEntrada(productoId, movimientoId, qty, { ...lote, lote_numero: numLote, lote_fecha_caducidad: cad });
+      await this.guardarLoteDeEntrada(productoId, movimientoId, qty, {
+        ...lote,
+        lote_numero: numLote,
+        lote_fecha_caducidad: cad,
+      });
     }
   }
 
@@ -445,7 +476,14 @@ export class InventarioService {
       .pipe(map((l) => (l || []).filter((x) => x && x.activo !== false)));
   }
 
-  private nuevoLote(productoId: string, loteId: string, cantidad: number, d: DatosLoteEntrada, fecha: string, movimientoId?: string): LoteProducto {
+  private nuevoLote(
+    productoId: string,
+    loteId: string,
+    cantidad: number,
+    d: DatosLoteEntrada,
+    fecha: string,
+    movimientoId?: string
+  ): LoteProducto {
     return omitUndefinedRtdb({
       id: loteId,
       producto_id: productoId,
@@ -467,7 +505,12 @@ export class InventarioService {
   }
 
   /** Lote nuevo + caducidad más próxima del producto en una sola escritura. */
-  private async guardarLoteDeEntrada(productoId: string, movimientoId: string, cantidad: number, d: DatosLoteEntrada): Promise<void> {
+  private async guardarLoteDeEntrada(
+    productoId: string,
+    movimientoId: string,
+    cantidad: number,
+    d: DatosLoteEntrada
+  ): Promise<void> {
     const loteId = this.db.createPushId();
     const lote = this.nuevoLote(productoId, loteId, cantidad, d, new Date().toISOString(), movimientoId);
     const lotes = [...(await this.leerLotes(productoId)), lote];
@@ -591,7 +634,7 @@ export class InventarioService {
   async assertPuedeRegistrarAjuste(): Promise<void> {
     const role = await this.authProfile.getEffectiveStaffRole();
     if (!staffRoleIsVeterinarioOperativo(role)) {
-      throw new Error('Solo un supervisor (administrador o veterinario) puede registrar ajustes de inventario');
+      throw new ErrorDeDato('Solo un supervisor (administrador o veterinario) puede registrar ajustes de inventario');
     }
   }
 
@@ -601,7 +644,7 @@ export class InventarioService {
 
       const motivoError = validarMotivoMovimiento(movimiento.tipo, movimiento.motivo);
       if (motivoError) {
-        throw new Error(motivoError);
+        throw new ErrorDeDato(motivoError);
       }
 
       const productoPath = `${this.productosPath}/${movimiento.producto_id}`;
@@ -776,7 +819,12 @@ export class InventarioService {
           productoId,
           loteId,
           cantidad,
-          { lote_numero: numeroLote, lote_fecha_caducidad: caducidad, proveedor_id: datos.proveedorId, numero_factura: factura },
+          {
+            lote_numero: numeroLote,
+            lote_fecha_caducidad: caducidad,
+            proveedor_id: datos.proveedorId,
+            numero_factura: factura,
+          },
           ahora,
           movimientoId
         );
@@ -933,7 +981,9 @@ export class InventarioService {
     let proxima = { fecha: fecha || '', lote: '' };
     if (primero) {
       updates[`${this.lotesPath}/${productoId}/${primero.id}/fecha_caducidad`] = fecha || '';
-      proxima = caducidadMasProxima(lotes.map((l) => (l.id === primero.id ? { ...l, fecha_caducidad: fecha || '' } : l)));
+      proxima = caducidadMasProxima(
+        lotes.map((l) => (l.id === primero.id ? { ...l, fecha_caducidad: fecha || '' } : l))
+      );
     }
     updates[`${ruta}/fecha_caducidad`] = proxima.fecha || null;
     updates[`${ruta}/lote_actual`] = proxima.lote || null;
@@ -1029,7 +1079,9 @@ export class InventarioService {
       };
 
       // Spec 140 — campos opcionales sin valor no viajan (Firebase rechaza `undefined`).
-      const ref = await this.db.list<Proveedor>(this.proveedoresPath).push(omitUndefinedRtdb(proveedor as unknown as Record<string, unknown>) as unknown as Proveedor);
+      const ref = await this.db
+        .list<Proveedor>(this.proveedoresPath)
+        .push(omitUndefinedRtdb(proveedor as unknown as Record<string, unknown>) as unknown as Proveedor);
       await stampRtdbIdAfterPush(this.db, this.proveedoresPath, ref.key);
       console.log('✅ Proveedor creado con ID:', ref.key);
       return ref.key!;
@@ -1042,7 +1094,12 @@ export class InventarioService {
   actualizarProveedor(id: string, cambios: Partial<Proveedor>): Promise<void> {
     return this.db
       .object<Proveedor>(`${this.proveedoresPath}/${id}`)
-      .update(omitUndefinedRtdb({ ...cambios, updated_at: new Date().toISOString() } as Record<string, unknown>) as Partial<Proveedor>);
+      .update(
+        omitUndefinedRtdb({ ...cambios, updated_at: new Date().toISOString() } as Record<
+          string,
+          unknown
+        >) as Partial<Proveedor>
+      );
   }
 
   // ==================== ALERTAS ====================
@@ -1231,7 +1288,9 @@ export class InventarioService {
       created_at: new Date().toISOString(),
     };
 
-    const ref = await this.db.list('Katzen/Inventario/OrdenesCompra').push(omitUndefinedRtdb(orden as unknown as Record<string, unknown>));
+    const ref = await this.db
+      .list('Katzen/Inventario/OrdenesCompra')
+      .push(omitUndefinedRtdb(orden as unknown as Record<string, unknown>));
     if (ref.key) {
       await this.db.object(`Katzen/Inventario/OrdenesCompra/${ref.key}`).update({ id: ref.key });
     }
@@ -1243,7 +1302,12 @@ export class InventarioService {
    */
   async recibirOrdenCompra(
     ordenId: string,
-    productos: { producto_id: string; cantidad_a_recibir: number; lote_numero?: string; lote_fecha_caducidad?: unknown }[],
+    productos: {
+      producto_id: string;
+      cantidad_a_recibir: number;
+      lote_numero?: string;
+      lote_fecha_caducidad?: unknown;
+    }[],
     observaciones: string
   ): Promise<void> {
     const ordenRef = this.db.object(`Katzen/Inventario/OrdenesCompra/${ordenId}`);

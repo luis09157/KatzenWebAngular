@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { LoggerService } from '../../core/logger.service';

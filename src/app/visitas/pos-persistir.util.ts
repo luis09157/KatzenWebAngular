@@ -2,6 +2,7 @@
  * Persistencia de ticket POS + salidas inventario/kits (spec 080).
  * Casi puro: I/O vía deps. Sin cambiar negocio (mostrador, BOM, stock, demo).
  */
+import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Producto } from '../shared/inventario.models';
 import { productoDescuentaInventarioPos } from '../core/utils/producto-search.util';
 import { esIdProductoDemoPos, esProductoDemoPos, lineasSinProductosDemo } from './pos-catalogo-demo.util';
@@ -155,7 +156,7 @@ export async function asegurarSalidasProducto(
       if (productoEsKit(prod)) {
         const kit = resolverVentaKit(prod!, qty, opts.productosCatalogo, {});
         if (!kit.ok) {
-          throw new Error(kit.mensaje || MENSAJE_KIT_SIN_BOM);
+          throw new ErrorDeDato(kit.mensaje || MENSAJE_KIT_SIN_BOM);
         }
         let firstId = '';
         for (const s of kit.salidas) {
@@ -234,14 +235,14 @@ export async function ejecutarPersistirVisita(
   deps: PersistirVisitaDeps
 ): Promise<PersistirVisitaResultado> {
   if (ctx.soloLectura) {
-    throw new Error('El ticket está cerrado o cancelado.');
+    throw new ErrorDeDato('El ticket está cerrado o cancelado.');
   }
   const cliente = resolverClientePersistir(ctx.modoMostrador, ctx.form.cliente_id, ctx.form.cliente);
   if (!cliente.esMostrador && !cliente.clienteId) {
-    throw new Error('Elige el dueño, o activa venta de mostrador para vender sin cliente.');
+    throw new ErrorDeDato('Elige el dueño, o activa venta de mostrador para vender sin cliente.');
   }
   if (!String(ctx.form.fecha || '').trim()) {
-    throw new Error('La fecha es obligatoria.');
+    throw new ErrorDeDato('La fecha es obligatoria.');
   }
 
   let visitaId = ctx.visitaId || '';
@@ -276,7 +277,7 @@ export async function ejecutarPersistirVisita(
 
   const persistibles = lineasSinProductosDemo(lineas, ctx.productosCatalogo);
   if (!persistibles.length) {
-    throw new Error('El catálogo de muestra no se cobra ni se guarda. Agrega productos reales del inventario.');
+    throw new ErrorDeDato('El catálogo de muestra no se cobra ni se guarda. Agrega productos reales del inventario.');
   }
   const hechas: SalidaHecha[] = [];
   let id = visitaId;
@@ -300,8 +301,9 @@ export async function ejecutarPersistirVisita(
     const fallas = await revertirSalidas(hechas, deps.revertirSalida);
     if (!fallas.length) throw error;
     const base = error instanceof Error ? error.message : 'No se pudo guardar el ticket';
-    throw new Error(
-      `${base}. Además no se pudo regresar al inventario: ${fallas.join(', ')}. Ajústalo a mano en Inventario.`
+    throw new ErrorDeDato(
+      `${base}. Además no se pudo regresar al inventario: ${fallas.join(', ')}. Ajústalo a mano en Inventario.`,
+      true
     );
   }
 

@@ -1,8 +1,17 @@
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import Swal from 'sweetalert2';
+import Swal from '../../core/ui/katzen-swal';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { staffRoleIsAdminOperativo } from '../../core/config/staff-role.config';
 import { LoggerService } from '../../core/logger.service';
@@ -10,7 +19,13 @@ import { AuthProfileService } from '../../core/services/auth-profile.service';
 import { filtrarProductos, getProductoDisplayLabel, productosConCodigo } from '../../core/utils/producto-search.util';
 import { CategoriaProducto, Producto, Proveedor } from '../../shared/inventario.models';
 import { EntradaGuardada, InventarioService, LineaEntrada } from '../inventario.service';
-import { aUnidadDeUso, contenidoPorPresentacion, nombreUnidad, redondearCantidad, textoExistencia } from '../inventario-unidades.util';
+import {
+  aUnidadDeUso,
+  contenidoPorPresentacion,
+  nombreUnidad,
+  redondearCantidad,
+  textoExistencia,
+} from '../inventario-unidades.util';
 import { ETIQUETA_CATEGORIA_PRODUCTO } from '../productos/producto-identificacion.util';
 import { esMercancia, etiquetaExistencia, leerCaducidad, pideCaducidad } from './almacen.util';
 import { camaraPuedeEscanear } from './escaner-camara.component';
@@ -277,7 +292,9 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
           cantidad: this.enUso(l),
           lote: l.lote.trim(),
           caducidad: leerCaducidad(l.caducidad),
-          ...(this.esAdmin && l.costo !== null ? { costoUnitario: redondearCantidad((Number(l.costo) || 0) / contenidoPorPresentacion(l.producto)) } : {}),
+          ...(this.esAdmin && l.costo !== null
+            ? { costoUnitario: redondearCantidad((Number(l.costo) || 0) / contenidoPorPresentacion(l.producto)) }
+            : {}),
         })),
         { proveedorId: this.proveedorId, factura: this.factura }
       );
