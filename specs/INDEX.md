@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **137** specs · `done`: 87 · `sin`: 24 · `in_progress`: 18 · `implementado`: 4 · `superseded`: 3 · `código`: 1
+Total: **138** specs · `done`: 87 · `sin`: 25 · `in_progress`: 18 · `implementado`: 4 · `superseded`: 3 · `código`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -145,3 +145,4 @@ Total: **137** specs · `done`: 87 · `sin`: 24 · `in_progress`: 18 · `impleme
 | 144 | [pension-del-dia](144-pension-del-dia/spec.md) | Spec 144 — Pensión del día | sin Estado |
 | 145 | [llego-un-paciente-2027](145-llego-un-paciente-2027/spec.md) | Spec 145 — «Llegó un paciente» 2027 | sin Estado |
 | 148 | [landing-videos-fiestas](148-landing-videos-fiestas/spec.md) | Spec 148 — Página de inicio: videos de Navidad y Año Nuevo | in_progress |
+| 149 | [aviso-privacidad-y-telefonos](149-aviso-privacidad-y-telefonos/spec.md) | Spec 149 — Aviso de privacidad, teléfono para llamar y cita sin veterinario | sin Estado |
