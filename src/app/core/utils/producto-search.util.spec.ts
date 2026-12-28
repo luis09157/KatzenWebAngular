@@ -56,6 +56,11 @@ describe('producto-search.util', () => {
     expect(productoStockBajo(croquetas)).toBe(true);
   });
 
+  it('un paquete no se bloquea por su propia existencia en 0', () => {
+    const paquete = { ...croquetas, id: 'kit-1', esKit: true, kitComponentes: [{ codigo: 'V002', cantidad: 3 }] };
+    expect(productoSinStock(paquete)).toBe(false);
+  });
+
   it('baños BACO / tarifas peluquería no bloquean por stock 0', () => {
     const baco = {
       ...croquetas,

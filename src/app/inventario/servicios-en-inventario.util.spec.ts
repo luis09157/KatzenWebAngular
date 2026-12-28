@@ -42,4 +42,13 @@ describe('detectarServiciosEnInventario (2026-10-26)', () => {
     expect(por('Castración Chica (-10kg)')?.sugeridoMover).toBeTrue();
     expect(por('Desparasitacion Perro Chico O Gato (0-10 Kg)')?.sugeridoMover).toBeTrue();
   });
+
+  it('toma los servicios de Eleventa que antes se saltaba y no un medicamento', () => {
+    const nombres = ['OSH Mini (-10kg)', 'Sedacion (Xilacina)', 'Perfil Tiroideo Completo', 'Cultivo Bacteriano'];
+    const lista = [...nombres, 'Bravecto 4.5-10kg'].map((nombre, i) => ({ id: `s${i}`, nombre, stock_actual: 0 }));
+    const otros = detectarServiciosEnInventario(lista, []);
+    expect(otros.map((c) => c.nombre).sort()).toEqual([...nombres].sort());
+    expect(otros.find((c) => c.nombre.startsWith('Perfil'))?.tipoServicio).toBe('diagnostico');
+    expect(otros.find((c) => c.nombre.startsWith('OSH'))?.tipoServicio).toBe('procedimiento');
+  });
 });

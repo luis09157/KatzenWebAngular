@@ -81,6 +81,33 @@ O IBExpert → misma copia → `SHOW TABLE PRODUCTOS` + `COUNT(*)`.
 
 Documentación pública Eleventa: `SYSDBA` / `masterkey`. Si la clínica las cambió, Luis las indica; no adivinar ni pegar secretos en git.
 
+## Poner al día las existencias (día del corte y ensayos)
+
+`import-prod.mjs` **no se vuelve a correr**: reescribe precios, nombres y categorías. Para el corte:
+
+```bash
+PDV_FDB_SRC=/ruta/copia-nueva.FDB bash scripts/pdv-eleventa/extract.sh   # falla si no hay copia nueva
+npm run pdv:existencias                 # compara y deja tmp/pdv-eleventa/existencias-*.csv; no escribe
+npm run pdv:existencias -- --aplicar    # escribe (emulador por defecto)
+npm run pdv:existencias -- --deshacer=tmp/pdv-eleventa/existencias-aplicadas-….json
+```
+
+Producción (solo con OK de Luis): leer pide `CONFIRM_PROD=katzen-a0e3e PDV_RTDB_TARGET=prod`; escribir, además `PDV_CONFIRM_PROD=LUIS`.
+
+- Solo cambia `stock_actual` (y `updated_at`) y deja un movimiento por producto. Nunca precios ni altas.
+- En Eleventa `DINVENTARIO = -1` es «no lleva inventario» (servicios y piezas sueltas), **no** un faltante: no se toca.
+- Se niega si la última venta de la copia tiene más de 72 horas o si faltan más del 10% de los productos.
+- Lo que ya se vendió o recibió en la web queda aparte para revisarlo; `--incluir-con-movimientos` lo incluye.
+
+Pruebas: `npm run test:pdv-existencias`.
+
+## Precios iguales a Eleventa (Luis, 2026-12-23)
+
+La importación del 2026-09-01 sumó 16%. `npm run pdv:precios` (mismas opciones y permisos que arriba) deja el
+precio de Eleventa tal cual en productos y servicios. Solo cambia lo que sigue con el precio importado: lo editado
+a mano sale en `precios-cambiados-a-mano.csv`. Compara con `import-payload.json`: no volver a correr
+`import-emulator.mjs` con la copia nueva antes de esto, porque lo reescribe.
+
 ## Freeze (cutover)
 
 Un día (o unas horas) **se deja de cobrar en eleventa**, se copia el FDB, se importa el stock de ese momento, y **desde ahí solo se cobra en la web**. No doble captura (cobrar en los dos = stock descuadrado).

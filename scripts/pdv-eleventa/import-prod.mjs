@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Spec 064 — import catálogo Eleventa a producción katzen-a0e3e.
+ * YA SE USÓ (2026-09-01). No repetir: reescribe precios. Para existencias: actualizar-existencias.mjs.
  *
  * SOLO escribe si:
  *   CONFIRM_PROD=katzen-a0e3e (guard compartido scripts/lib/guard-prod.mjs)

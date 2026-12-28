@@ -12,6 +12,7 @@ WORK="$ROOT/tmp/pdv-eleventa"
 OUT="$ROOT/scripts/pdv-eleventa/out"
 QUERIES="$ROOT/scripts/pdv-eleventa/queries.sql"
 EXPORT_SQL="$ROOT/scripts/pdv-eleventa/export-productos.sql"
+VENTA_SQL="$ROOT/scripts/pdv-eleventa/ultima-venta.sql"
 IMAGE="${FIREBIRD_IMAGE:-katzenvet/firebird-2.5-i386:local}"
 CONTAINER="${FIREBIRD_CONTAINER:-fb32}"
 
@@ -43,10 +44,14 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 mkdir -p "$WORK" "$OUT"
-if [[ ! -f "$SRC_DEFAULT" && ! -f "$WORK/PDVDATA.FDB" ]]; then
-  echo "No está el origen: $SRC_DEFAULT"
-  echo "Pasa PDV_FDB_SRC=/ruta/a/copia.FDB"
-  exit 2
+if [[ ! -f "$SRC_DEFAULT" ]]; then
+  if [[ "${PDV_USAR_COPIA_ANTERIOR:-}" != "1" || ! -f "$WORK/PDVDATA.FDB" ]]; then
+    echo "No está el archivo de Eleventa: $SRC_DEFAULT"
+    echo "Pasa PDV_FDB_SRC=/ruta/a/copia.FDB"
+    echo "(Para repetir con la copia anterior de tmp/: PDV_USAR_COPIA_ANTERIOR=1)"
+    exit 2
+  fi
+  echo "OJO: se usa la copia ANTERIOR de tmp/, no una nueva."
 fi
 
 if [[ -f "$SRC_DEFAULT" ]]; then
@@ -87,6 +92,7 @@ echo "Copiando FDB al FS del contenedor (evita mmap de bind-mount macOS)…"
 docker cp "$WORK/PDVDATA.FDB" "$CONTAINER:/tmp/PDVDATA.FDB"
 docker cp "$QUERIES" "$CONTAINER:/tmp/queries.sql"
 docker cp "$EXPORT_SQL" "$CONTAINER:/tmp/export-productos.sql"
+docker cp "$VENTA_SQL" "$CONTAINER:/tmp/ultima-venta.sql"
 docker exec "$CONTAINER" chmod 666 /tmp/PDVDATA.FDB
 
 echo "isql-fb (32-bit) contra ODS 10.1…"
@@ -97,6 +103,11 @@ QSTATUS=$?
 docker exec "$CONTAINER" isql-fb -q /tmp/PDVDATA.FDB -user SYSDBA -password masterkey \
   -i /tmp/export-productos.sql -o /tmp/productos-list.txt
 ESTATUS=$?
+docker exec "$CONTAINER" rm -f /tmp/ultima-venta.txt
+docker exec "$CONTAINER" isql-fb -q /tmp/PDVDATA.FDB -user SYSDBA -password masterkey \
+  -i /tmp/ultima-venta.sql -o /tmp/ultima-venta.txt
+rm -f "$WORK/ultima-venta.txt"
+docker cp "$CONTAINER:/tmp/ultima-venta.txt" "$WORK/ultima-venta.txt"
 set -e
 
 docker cp "$CONTAINER:/tmp/isql-out.txt" "$WORK/isql-out.txt"
@@ -115,7 +126,8 @@ fi
 
 node "$ROOT/scripts/pdv-eleventa/parse-isql-list.mjs" \
   "$WORK/productos-list.txt" \
-  "$WORK/pdv-extract.json"
+  "$WORK/pdv-extract.json" \
+  "$WORK/ultima-venta.txt"
 
 echo "OK SQL → $OUT/isql-out.txt"
 echo "OK JSON → $WORK/pdv-extract.json (gitignored)"

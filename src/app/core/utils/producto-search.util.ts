@@ -102,6 +102,8 @@ export function productoDescuentaInventarioPos(
 }
 
 export function productoSinStock(producto: Producto | null | undefined): boolean {
+  // Un paquete siempre tiene existencia 0: quien manda son sus componentes (`resolverVentaKit`).
+  if (producto?.esKit || producto?.kitComponentes?.length) return false;
   if (!productoDescuentaInventarioPos(producto)) return false;
   return (Number(producto?.stock_actual) || 0) <= 0;
 }

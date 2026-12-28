@@ -96,6 +96,20 @@
 - [ ] Re-extract delta stock post-freeze
 - [ ] PDV archivo; FDB backup cifrado; CSD aparte
 
+**Preparación del corte (2026-12-23), sin tocar producción:**
+
+- [x] `actualizar-existencias.mjs` + `existencias.lib.mjs`: solo existencias, con comparación previa y deshacer (sustituye a repetir `import-prod.mjs`)
+- [x] `extract.sh` ya no usa en silencio la copia vieja y guarda la fecha de la última venta (`ultima-venta.sql`)
+- [x] Los 88 «negativos» de la copia de septiembre valen todos -1 = «no lleva inventario» en Eleventa (servicios), no faltantes
+- [x] Productos que la web lleva en ml, tabletas o dosis (spec 139): ni existencia ni precio se escriben desde Eleventa, que cuenta piezas; salen en `existencias-contar-otra-unidad.csv` y `precios-otra-unidad.csv`
+- [x] Caja: los 10 paquetes salían bloqueados porque su propia existencia es 0 (`productoSinStock`); los de FeLV además por `EXAM009` (`resolverVentaKit`)
+- [x] «Revisar y mover» (spec 100) detecta 20 servicios que se saltaba: OSH, perfiles, sedación, química sanguínea, cultivo…
+- [ ] Probar `ultima-venta.sql` contra una copia real (aquí no hay Firebird 2.5; se probó el resto con datos ficticios)
+- [ ] Ensayo con copia nueva y lectura de producción (falta OK de Luis)
+- [x] Decisión de Luis (2026-12-23): precios **iguales a Eleventa**. Reemplaza la fórmula ×1.16 de la decisión #6; `ajustar-precios.mjs` (falta aplicarlo en producción con su OK)
+
+QA: emulador + catálogo ficticio, comparar/aplicar/repetir/deshacer OK. En pantalla: «Paq Gato FeLV» se cobra y la vacuna baja de 5 a 3.
+
 ### Backend / frontend
 
 - [x] Campos opcionales en `Producto` (`origenPdv`, kit)

@@ -5,6 +5,7 @@
  */
 import { Producto } from '../shared/inventario.models';
 import { normalizarCodigoPdv } from '../core/utils/pdv-sku-clasificacion.util';
+import { productoDescuentaInventarioPos } from '../core/utils/producto-search.util';
 
 export const MENSAJE_KIT_SIN_BOM = 'Este paquete no tiene componentes cargados';
 
@@ -100,6 +101,14 @@ export function stockReservadoEnCarrito(
   return reserved;
 }
 
+/**
+ * Las pruebas (EXAM…) van en 0 a propósito y pueden haberse pasado al Catálogo de servicios
+ * (ya no vienen en el catálogo): no frenan el paquete ni generan salida.
+ */
+function componenteSinExistencias(codigo: string, prod: Producto | undefined): boolean {
+  return !productoDescuentaInventarioPos(prod || { codigo_barras: codigo, nombre: '', categoria: 'accesorio' });
+}
+
 export function resolverVentaKit(
   kit: Producto,
   cantidadKit: number,
@@ -127,6 +136,7 @@ export function resolverVentaKit(
   const salidas: KitComponenteResuelto[] = [];
   for (const comp of bom) {
     const prod = buscarProductoPorCodigoKit(catalogo, comp.codigo);
+    if (componenteSinExistencias(comp.codigo, prod)) continue;
     if (!prod?.id) {
       return {
         ...base,

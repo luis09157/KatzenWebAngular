@@ -124,6 +124,26 @@ describe('pos-kit-bom.util', () => {
     expect(r.mensaje).toContain('Vacuna B');
   });
 
+  it('una prueba dentro del paquete no lleva existencias: no lo frena ni genera salida', () => {
+    const v006 = prod({ id: 'id-v006', nombre: 'Vacuna Leucemia', pdvCodigo: 'V006', stock_actual: 2 });
+    const snap = prod({ id: 'id-exam', nombre: 'SNAP', pdvCodigo: 'EXAM009', categoria: 'diagnostico', stock_actual: 0 });
+    const paq = prod({
+      id: 'id-felv',
+      nombre: 'Paq FeLV',
+      esKit: true,
+      kitComponentes: [
+        { codigo: 'V006', cantidad: 2 },
+        { codigo: 'EXAM009', cantidad: 1 },
+      ],
+    });
+    const r = resolverVentaKit(paq, 1, [v006, snap, paq]);
+    expect(r.ok).toBeTrue();
+    expect(r.salidas.map((s) => ({ id: s.productoId, qty: s.cantidad }))).toEqual([{ id: 'id-v006', qty: 2 }]);
+    // Ya movida a Servicios: no viene en el catálogo.
+    expect(resolverVentaKit(paq, 1, [v006, paq]).ok).toBeTrue();
+    expect(resolverVentaKit(paq, 2, [v006, snap, paq]).motivo).toBe('sin_stock');
+  });
+
   it('resta reservas del carrito al validar', () => {
     const r = resolverVentaKit(kit, 1, [v002, v003, kit], { 'id-v003': 2 });
     expect(r.ok).toBeFalse();

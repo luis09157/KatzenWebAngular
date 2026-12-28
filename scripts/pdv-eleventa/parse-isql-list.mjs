@@ -2,13 +2,15 @@
 /**
  * Spec 064 — convierte salida isql SET LIST ON (CP1252) a pdv-extract.json UTF-8.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = process.argv[2] || join(root, 'tmp/pdv-eleventa/productos-list.txt');
 const dest = process.argv[3] || join(root, 'tmp/pdv-eleventa/pdv-extract.json');
+
+const srcVenta = process.argv[4];
 
 const raw = readFileSync(src);
 const text = raw.toString('latin1');
@@ -73,10 +75,17 @@ const productos = rows.map((r) => ({
   impuestos: r.IMPUESTOS || ''
 }));
 
+const ultimaVenta =
+  srcVenta && existsSync(srcVenta)
+    ? parseListOn(readFileSync(srcVenta, 'latin1')).find((r) => r.ULTIMA_VENTA)?.ULTIMA_VENTA || null
+    : null;
+
 mkdirSync(dirname(dest), { recursive: true });
 const payload = {
   origen: 'eleventa',
   extraidoEn: new Date().toISOString(),
+  /** Hora local de la clínica (sin zona), tal como la guarda Eleventa. */
+  ultimaVenta,
   esquema: {
     pkProductos: 'CODIGO',
     precioCajero: 'PVENTA',

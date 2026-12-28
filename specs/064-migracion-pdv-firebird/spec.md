@@ -61,6 +61,7 @@ Criterio: **Katzen web manda**. Eleventa es fuente de datos, no de diseño. Se c
 | 4 | Baños | Pegar a lo que ya tiene el web (tarifa 022 / riel peluquería) **pero** los `BACO*` y precios ya guardados se **enlazan y se agregan**, no se recargan a mano ni se pierden. |
 | 5 | Clientes PDV | **No fusionar a ciegas** con `Katzen/Cliente`. Importar listado PDV para revisión; si teléfono/nombre coincide con dueño, **enlazar**; si no, no crear expediente clínico fantasma. Walk-in sigue `__mostrador__`. |
 | 6 | IVA | Precios eleventa **NO incluyen IVA**. En Katzen el precio al público **incluye IVA 16%**. Fórmula abajo. Nunca sumar 16% otra vez en caja. |
+| 6b | IVA, **vigente** (2026-12-23) | Reemplaza la fórmula de la #6: en la web se cobra **lo mismo que en Eleventa**. Ese precio ya es el final al público (IVA incluido). |
 
 ### Fórmula IVA (obligatoria al importar)
 
