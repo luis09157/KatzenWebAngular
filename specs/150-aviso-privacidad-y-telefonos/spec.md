@@ -1,4 +1,4 @@
-# Spec 149 — Aviso de privacidad, teléfono para llamar y cita sin veterinario
+# Spec 150 — Aviso de privacidad, teléfono para llamar y cita sin veterinario
 
 **Nivel:** L2. Sin cambio de datos, reglas ni Functions. Sin publicar: falta el visto bueno de Luis.
 

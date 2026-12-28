@@ -1,4 +1,4 @@
-# Tasks — Spec 149
+# Tasks — Spec 150
 
 - [x] `landing/privacidad/privacidad.component.html`: dirección y teléfono.
 - [x] `core/utils/login-error-copy.util`, `portal/utils/portal-clinica-contacto.util`, `environments`: teléfono del local.

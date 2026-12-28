@@ -36,7 +36,7 @@ describe('CitasComponent', () => {
     expect(component.getFechaParte({ fecha_hora: '2026-12-24T09:00' })).toBe('24/12/2026');
   });
 
-  it('una cita completada sin veterinario se agrega al ticket sin avisar error (spec 149)', async () => {
+  it('una cita completada sin veterinario se agrega al ticket sin avisar error (spec 150)', async () => {
     const c = component as any;
     const guardar = spyOn(c.citasService, 'guardarCita').and.rejectWith(
       new Error('Debes asignar un veterinario a la cita.')

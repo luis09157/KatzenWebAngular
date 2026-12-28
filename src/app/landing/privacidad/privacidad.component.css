@@ -324,7 +324,7 @@
 }
 
 .card-header {
-  /* Spec 149: el degradado usaba variables que aquí no existen y el título blanco no se veía. */
+  /* Spec 150: el degradado usaba variables que aquí no existen y el título blanco no se veía. */
   background: #0f766e;
   color: white;
   padding: 2rem;
