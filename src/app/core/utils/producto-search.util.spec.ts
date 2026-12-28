@@ -1,10 +1,12 @@
 import { MOCK_PRODUCTO_INVENTARIO } from '../testing/mock-data';
 import {
+  buscarProductos,
   filtrarProductos,
   getProductoDisplayLabel,
   productoDescuentaInventarioPos,
   productoSinStock,
   productoStockBajo,
+  productosConCodigo,
 } from './producto-search.util';
 
 const croquetas = {
@@ -80,5 +82,17 @@ describe('producto-search.util', () => {
     };
     expect(productoDescuentaInventarioPos(shampoo)).toBe(true);
     expect(productoSinStock(shampoo)).toBe(true);
+  });
+
+  it('encuentra sin acentos y con palabras en otro orden (128)', () => {
+    expect(filtrarProductos(lista, 'antibiotico')[0].id).toBe('mock-producto-001');
+    expect(filtrarProductos(lista, 'royal croquetas')[0].id).toBe('mock-alimento-001');
+  });
+
+  it('filtrarProductos corta en 40 y buscarProductos dice cuántos hay (128)', () => {
+    const muchos = Array.from({ length: 55 }, (_, i) => ({ ...croquetas, id: `p${i}`, codigo_barras: `C${i}` }));
+    expect(filtrarProductos(muchos, 'croquetas').length).toBe(40);
+    expect(buscarProductos(muchos, 'croquetas').length).toBe(55);
+    expect(productosConCodigo(muchos, 'c7').map((p) => p.id)).toEqual(['p7']);
   });
 });

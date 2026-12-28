@@ -4,6 +4,7 @@ import 'firebase/compat/database';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map, catchError, throwError, firstValueFrom, of, combineLatest } from 'rxjs';
 import {
+  CategoriaProducto,
   Producto,
   ProductoFormData,
   Movimiento,
@@ -33,8 +34,10 @@ export interface ResultadoFilaImport {
 }
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
 import { ErrorDeDato } from '../core/avisos/avisos.util';
-import { LoteProducto, caducidadMasProxima, consumirFefo, fechaCaducidadIso } from './lotes.util';
+import { LoteProducto, caducidadMasProxima, consumirFefo, fechaCaducidadIso, ordenFefo } from './lotes.util';
 import { redondearCantidad } from './inventario-unidades.util';
+import { caducidadAlRecibir } from './almacen/almacen.util';
+import { generarCodigoInternoProducto, presetProductoPorCategoria } from './productos/producto-identificacion.util';
 
 /** Spec 139 — datos del lote al registrar «Llegó mercancía» (antes se pedían y se perdían). */
 export interface DatosLoteEntrada {
@@ -45,6 +48,30 @@ export interface DatosLoteEntrada {
 }
 
 import { alertaSigueVigente, requiereAlertaReorden, requiereAlertaStockBajo } from './inventario-alertas.util';
+/** Spec 146 — un renglón de «Llegó mercancía»: producto del catálogo o uno que se da de alta ahí mismo. */
+export interface LineaEntrada {
+  productoId?: string;
+  nuevo?: { nombre: string; categoria: CategoriaProducto; codigo?: string };
+  cantidad: number;
+  /** yyyy-mm-dd */
+  caducidad?: string | null;
+  lote?: string;
+  /** Solo si lo escribe administración; si falta, se usa el costo del catálogo. */
+  costoUnitario?: number;
+}
+
+/** Lo que se necesita para deshacer una entrada recién guardada. */
+export interface EntradaGuardada {
+  lineas: {
+    productoId: string;
+    cantidad: number;
+    nuevo: boolean;
+    loteId?: string;
+    caducidadAnterior: string | null;
+    loteAnterior: string | null;
+  }[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -338,6 +365,8 @@ export class InventarioService {
         }
       }
 
+      // Spec 146: al ponerle precio deja de estar pendiente y ya se ofrece en Cobrar.
+      if (Number(cambios.precio_venta) > 0) (cambios as Record<string, unknown>)['falta_precio'] = null;
       cambios.updated_at = new Date().toISOString();
       await this.db
         .object<Producto>(`${this.productosPath}/${id}`)
@@ -713,6 +742,202 @@ export class InventarioService {
       .ref(`${this.movimientosPath}/${movimientoId}`)
       .transaction((actual) => (actual ? undefined : movimiento));
     return true;
+  }
+
+  // ==================== ALMACÉN DEL DÍA A DÍA (spec 146) ====================
+
+  /**
+   * «Llegó mercancía» de varios productos en UNA sola escritura (existencias, lotes, caducidad y movimientos).
+   * O quedan todos o ninguno, así repetir tras un error no duplica.
+   */
+  async registrarEntradaVarios(
+    lineas: LineaEntrada[],
+    datos: { proveedorId?: string; factura?: string } = {}
+  ): Promise<EntradaGuardada> {
+    const usuarioId = await this.currentStaff.getStaffId();
+    const ahora = new Date().toISOString();
+    const factura = datos.factura?.trim() || undefined;
+    const updates: Record<string, unknown> = {};
+    const guardada: EntradaGuardada = { lineas: [] };
+
+    for (const linea of lineas) {
+      const cantidad = redondearCantidad(linea.cantidad);
+      if (cantidad <= 0) throw new ErrorDeDato('Revisa las cantidades: deben ser mayores a cero');
+
+      const productoId = linea.productoId || this.db.createPushId();
+      const ruta = `${this.productosPath}/${productoId}`;
+      const movimientoId = this.db.createPushId();
+      const caducidad = linea.caducidad || '';
+      const numeroLote = linea.lote?.trim() || '';
+      const loteId = caducidad || numeroLote ? this.db.createPushId() : undefined;
+      const lote =
+        loteId &&
+        this.nuevoLote(
+          productoId,
+          loteId,
+          cantidad,
+          { lote_numero: numeroLote, lote_fecha_caducidad: caducidad, proveedor_id: datos.proveedorId, numero_factura: factura },
+          ahora,
+          movimientoId
+        );
+      let anterior = 0;
+      let costo = Number(linea.costoUnitario) || 0;
+      let previo: Producto | null = null;
+
+      if (linea.nuevo) {
+        updates[ruta] = {
+          ...this.productoSinPrecio(linea.nuevo, ahora),
+          id: productoId,
+          stock_actual: cantidad,
+          ...(caducidad ? { fecha_caducidad: caducidad } : {}),
+          ...(caducidad && numeroLote ? { lote_actual: numeroLote } : {}),
+        };
+      } else {
+        previo = (await this.db.database.ref(ruta).once('value')).val() as Producto | null;
+        if (!previo) throw new ErrorDeDato('Ese producto ya no está en el inventario');
+        anterior = Number(previo.stock_actual) || 0;
+        costo = linea.costoUnitario ?? (Number(previo.precio_compra) || 0);
+        updates[`${ruta}/stock_actual`] = firebase.database.ServerValue.increment(cantidad);
+        updates[`${ruta}/updated_at`] = ahora;
+        if (lote) {
+          const prox = caducidadMasProxima([...(await this.leerLotes(productoId)), lote]);
+          // Lo que ya había sin lote también cuenta: si caduca antes, su fecha sigue mandando.
+          const fecha = caducidadAlRecibir(previo.fecha_caducidad, anterior, prox.fecha);
+          if (fecha && fecha !== previo.fecha_caducidad) {
+            updates[`${ruta}/fecha_caducidad`] = fecha;
+            updates[`${ruta}/lote_actual`] = prox.lote || null;
+          }
+        }
+      }
+
+      if (loteId) updates[`${this.lotesPath}/${productoId}/${loteId}`] = lote;
+      updates[`${this.movimientosPath}/${movimientoId}`] = omitUndefinedRtdb({
+        id: movimientoId,
+        tipo: 'entrada',
+        producto_id: productoId,
+        cantidad,
+        costo_unitario: costo,
+        costo_total: Math.round(costo * cantidad * 100) / 100,
+        motivo: 'Llegó mercancía',
+        observaciones: '',
+        lote_numero: numeroLote || undefined,
+        fecha_caducidad: caducidad || undefined,
+        proveedor_id: datos.proveedorId || undefined,
+        numero_factura: factura,
+        usuario_responsable_id: usuarioId,
+        cantidad_anterior: anterior,
+        cantidad_nueva: redondearCantidad(anterior + cantidad),
+        created_at: ahora,
+      });
+      guardada.lineas.push({
+        productoId,
+        cantidad,
+        nuevo: !!linea.nuevo,
+        loteId,
+        caducidadAnterior: previo?.fecha_caducidad || null,
+        loteAnterior: previo?.lote_actual || null,
+      });
+    }
+
+    if (guardada.lineas.length) await this.db.database.ref().update(updates);
+    return guardada;
+  }
+
+  private productoSinPrecio(
+    nuevo: { nombre: string; categoria: CategoriaProducto; codigo?: string },
+    ahora: string
+  ): Omit<Producto, 'id'> {
+    const preset = presetProductoPorCategoria(nuevo.categoria);
+    return {
+      codigo_barras: nuevo.codigo?.trim() || generarCodigoInternoProducto(nuevo.categoria),
+      nombre: nuevo.nombre.trim(),
+      descripcion: '',
+      categoria: nuevo.categoria,
+      subcategoria: '',
+      marca: 'S/M',
+      presentacion: '',
+      unidad_medida: 'unidad',
+      stock_actual: 0,
+      stock_minimo: 1,
+      stock_maximo: 50,
+      punto_reorden: 2,
+      ubicacion_almacen: '',
+      requiere_refrigeracion: preset.requiere_refrigeracion,
+      fecha_caducidad_alerta_dias: preset.fecha_caducidad_alerta_dias,
+      precio_compra: 0,
+      precio_venta: 0,
+      margen_ganancia: 0,
+      iva_aplicable: true,
+      tasa_iva: 16,
+      proveedor_principal_id: '',
+      proveedores_alternos: [],
+      requiere_receta: false,
+      controlado: false,
+      falta_precio: true,
+      activo: true,
+      created_at: ahora,
+      updated_at: ahora,
+    };
+  }
+
+  /** Quita lo que acaba de entrar. Si ya salió algo de eso, no toca nada y lo dice. */
+  async deshacerEntrada(entrada: EntradaGuardada): Promise<void> {
+    const usuarioId = await this.currentStaff.getStaffId();
+    const ahora = new Date().toISOString();
+    const updates: Record<string, unknown> = {};
+    for (const linea of entrada.lineas) {
+      const ruta = `${this.productosPath}/${linea.productoId}`;
+      const producto = (await this.db.database.ref(ruta).once('value')).val() as Producto | null;
+      const anterior = Number(producto?.stock_actual) || 0;
+      const lote = linea.loteId
+        ? (await this.leerLotes(linea.productoId)).find((l) => l.id === linea.loteId)
+        : undefined;
+      if (!producto || anterior < linea.cantidad || (linea.loteId && lote?.cantidad_actual !== linea.cantidad)) {
+        throw new ErrorDeDato(`Ya salió parte de ${producto?.nombre || 'lo que llegó'}. Corrígelo en Contar.`);
+      }
+      const quedan = redondearCantidad(anterior - linea.cantidad);
+      updates[`${ruta}/stock_actual`] = firebase.database.ServerValue.increment(-linea.cantidad);
+      updates[`${ruta}/fecha_caducidad`] = linea.caducidadAnterior;
+      updates[`${ruta}/lote_actual`] = linea.loteAnterior;
+      updates[`${ruta}/updated_at`] = ahora;
+      if (linea.nuevo) updates[`${ruta}/activo`] = false;
+      if (linea.loteId) {
+        updates[`${this.lotesPath}/${linea.productoId}/${linea.loteId}/activo`] = false;
+        updates[`${this.lotesPath}/${linea.productoId}/${linea.loteId}/cantidad_actual`] = 0;
+      }
+      const id = this.db.createPushId();
+      updates[`${this.movimientosPath}/${id}`] = {
+        id,
+        tipo: 'ajuste',
+        producto_id: linea.productoId,
+        cantidad: quedan,
+        costo_unitario: 0,
+        costo_total: 0,
+        motivo: 'Se deshizo una entrada',
+        observaciones: '',
+        usuario_responsable_id: usuarioId,
+        cantidad_anterior: anterior,
+        cantidad_nueva: quedan,
+        created_at: ahora,
+      };
+    }
+    if (Object.keys(updates).length) await this.db.database.ref().update(updates);
+  }
+
+  /** Cambia (o quita, con `null`) la caducidad de lo que sale primero, también en su lote. */
+  async cambiarCaducidad(productoId: string, fecha: string | null): Promise<void> {
+    const ruta = `${this.productosPath}/${productoId}`;
+    const lotes = await this.leerLotes(productoId);
+    const [primero] = ordenFefo(lotes);
+    const updates: Record<string, unknown> = { [`${ruta}/updated_at`]: new Date().toISOString() };
+    let proxima = { fecha: fecha || '', lote: '' };
+    if (primero) {
+      updates[`${this.lotesPath}/${productoId}/${primero.id}/fecha_caducidad`] = fecha || '';
+      proxima = caducidadMasProxima(lotes.map((l) => (l.id === primero.id ? { ...l, fecha_caducidad: fecha || '' } : l)));
+    }
+    updates[`${ruta}/fecha_caducidad`] = proxima.fecha || null;
+    updates[`${ruta}/lote_actual`] = proxima.lote || null;
+    await this.db.database.ref().update(updates);
   }
 
   async vincularMovimientoACaja(movimientoId: string, cajaMovimientoId: string): Promise<void> {

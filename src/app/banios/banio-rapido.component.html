@@ -1,0 +1,192 @@
+<section class="ban-tarjeta ban-nuevo" aria-labelledby="ban-nuevo-t">
+  <h2 id="ban-nuevo-t">Nuevo baño</h2>
+
+  <div class="ban-aviso" role="status" *ngIf="guardado && puedeDeshacer">
+    <span>{{ guardado.texto }}</span>
+    <button mat-button color="primary" type="button" [disabled]="guardando" (click)="deshacer()">Deshacer</button>
+  </div>
+
+  <ng-container *ngIf="!mascota; else elegida">
+    <div class="ban-buscar">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        #campo
+        type="search"
+        autocomplete="off"
+        placeholder="Mascota, dueño o teléfono"
+        aria-label="Buscar mascota, dueño o teléfono"
+        data-cy="banio-rapido-buscar"
+        [ngModel]="texto"
+        (ngModelChange)="buscar($event)"
+        (keydown.enter)="resultados.length === 1 && elegir(resultados[0])"
+      />
+    </div>
+    <ul class="ban-resultados" *ngIf="resultados.length" data-cy="banio-rapido-resultados">
+      <li *ngFor="let p of resultados; trackBy: trackId">
+        <button type="button" (click)="elegir(p)">
+          <strong>{{ p.nombre }}</strong>
+          <span>{{ detalle(p) }}</span>
+        </button>
+      </li>
+    </ul>
+    <p class="ban-nota" *ngIf="texto.trim().length > 1 && !resultados.length">No hay ninguna mascota con ese dato.</p>
+    <div class="ban-acciones" *ngIf="texto.trim().length > 1">
+      <button
+        mat-stroked-button
+        type="button"
+        *ngFor="let c of duenos; trackBy: trackId"
+        (click)="mascotaNuevaDe(c)"
+      >
+        <mat-icon>add</mat-icon>
+        Mascota nueva de {{ nombreCliente(c) }}
+      </button>
+      <button mat-stroked-button type="button" data-cy="banio-rapido-dueno-nuevo" (click)="duenoNuevo()">
+        <mat-icon>person_add</mat-icon>
+        Dueño nuevo
+      </button>
+    </div>
+  </ng-container>
+
+  <ng-template #elegida>
+    <div class="ban-elegida" *ngIf="mascota as m">
+      <div>
+        <strong>{{ m.nombre }}</strong>
+        <span>{{ detalle(m.ficha) }}</span>
+      </div>
+      <button mat-stroked-button type="button" (click)="limpiar()">Cambiar</button>
+    </div>
+    <p class="ban-alergia" role="alert" *ngIf="mascota?.alergias?.length">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      Alergia: {{ mascota!.alergias.join(', ') }}
+    </p>
+
+    <button
+      class="ban-repetir"
+      type="button"
+      *ngIf="ultimo as u"
+      [attr.aria-pressed]="esRepetido"
+      [class.ban-repetir--on]="esRepetido"
+      data-cy="banio-rapido-repetir"
+      (click)="repetir()"
+    >
+      <mat-icon aria-hidden="true">{{ esRepetido ? 'check_circle' : 'replay' }}</mat-icon>
+      <span>
+        <strong>Lo mismo que la última vez</strong>
+        {{ textoServicios(u.servicios) }}{{ u.precio ? ' · $' + u.precio : '' }} · {{ fecha(u.fechaIso) }}
+      </span>
+    </button>
+
+    <div class="ban-datos">
+      <fieldset class="ban-ancho">
+        <legend>Servicio</legend>
+        <div class="ban-chips">
+          <button
+            type="button"
+            *ngFor="let s of opciones"
+            [class.on]="servicios.includes(s.value)"
+            [attr.aria-pressed]="servicios.includes(s.value)"
+            [attr.data-servicio]="s.value"
+            (click)="alternarServicio(s.value)"
+          >
+            {{ s.label }}
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset *ngIf="pideTamano">
+        <legend>Tamaño (se pregunta una sola vez)</legend>
+        <div class="ban-chips">
+          <button
+            type="button"
+            *ngFor="let t of tamanos"
+            [class.on]="mascota?.tamano === t"
+            [attr.aria-pressed]="mascota?.tamano === t"
+            (click)="mascota!.tamano = t"
+          >
+            {{ tamanoLabels[t] }}
+          </button>
+        </div>
+      </fieldset>
+
+      <label class="ban-precio">
+        Precio a cobrar (opcional)
+        <input
+          type="number"
+          min="0"
+          inputmode="decimal"
+          placeholder="Se puede poner al terminar"
+          data-cy="banio-rapido-precio"
+          [ngModel]="precio"
+          (ngModelChange)="ponerPrecio($event)"
+        />
+      </label>
+
+      <fieldset>
+        <legend>Cuándo</legend>
+        <div class="ban-chips">
+          <button
+            type="button"
+            *ngFor="let c of momentos"
+            [class.on]="momento === c.id"
+            [attr.aria-pressed]="momento === c.id"
+            (click)="elegirMomento(c.id)"
+          >
+            {{ c.texto }}
+          </button>
+        </div>
+        <div class="ban-cuando" *ngIf="momento !== 'ahora'">
+          <app-datepicker-field *ngIf="momento === 'otro'" label="Día" [(ngModel)]="dia"></app-datepicker-field>
+          <app-timepicker-field label="Hora" dialogTitle="Hora del baño" [(ngModel)]="hora"></app-timepicker-field>
+        </div>
+      </fieldset>
+
+      <fieldset *ngIf="peluqueras.length">
+        <legend>Quién lo baña (opcional)</legend>
+        <div class="ban-chips">
+          <button
+            type="button"
+            *ngFor="let p of peluqueras"
+            [class.on]="esPeluquera(p)"
+            [attr.aria-pressed]="esPeluquera(p)"
+            (click)="elegirPeluquera(p)"
+          >
+            {{ p.nombre }}
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset *ngIf="otras.length">
+        <legend>También trae a</legend>
+        <div class="ban-chips">
+          <button
+            type="button"
+            *ngFor="let o of otras; trackBy: trackId"
+            [class.on]="tambien.has(o.id)"
+            [attr.aria-pressed]="tambien.has(o.id)"
+            (click)="alternarOtra(o.id)"
+          >
+            {{ o.nombre }}
+          </button>
+        </div>
+        <p class="ban-nota" *ngFor="let t of textosOtras">{{ t }}</p>
+      </fieldset>
+    </div>
+
+    <div class="ban-pie">
+      <button
+        mat-raised-button
+        color="primary"
+        class="btn-primary-teal ban-guardar"
+        type="button"
+        data-cy="banio-rapido-guardar"
+        [disabled]="guardando || !servicios.length"
+        (click)="guardar()"
+      >
+        {{ guardando ? 'Guardando…' : !servicios.length ? 'Elige el servicio' : tambien.size ? 'Guardar ' + (tambien.size + 1) + ' baños' : 'Guardar baño' }}
+      </button>
+      <button mat-button color="primary" type="button" (click)="masOpciones.emit(paraDialogo())">
+        Más opciones: domicilio, notas o ya pagado
+      </button>
+    </div>
+  </ng-template>
+</section>

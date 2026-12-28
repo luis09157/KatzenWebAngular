@@ -1,7 +1,7 @@
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -11,8 +11,11 @@ import { SharedModule } from '../../shared/shared.module';
 import Swal from 'sweetalert2';
 import { Producto } from '../../shared/inventario.models';
 import { InventarioService } from '../inventario.service';
+import { nombreUnidad, permiteDecimales, textoExistencia } from '../inventario-unidades.util';
 import { ProductoDialogComponent } from '../productos/producto-dialog.component';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
+import { staffRoleIsAdminOperativo } from '../../core/config/staff-role.config';
+import { AuthProfileService } from '../../core/services/auth-profile.service';
 import { contarAccion } from '../../core/diagnostico/diagnostico.service';
 import {
   CLAVE_BORRADOR_CONTEO,
@@ -68,6 +71,11 @@ export class ConteoComponent implements OnInit, AfterViewInit {
   hechas = 0;
   total = 0;
 
+  /** Spec 146 — la ficha del producto lleva costo y precio: solo la abre administración. */
+  esAdmin = false;
+  private readonly authProfile = inject(AuthProfileService);
+  private readonly router = inject(Router);
+
   constructor(
     private avisos: AvisosService,
     private readonly inventario: InventarioService,
@@ -77,6 +85,10 @@ export class ConteoComponent implements OnInit, AfterViewInit {
 
   async ngOnInit(): Promise<void> {
     this.conteo = this.leerGuardado() ?? conteoNuevo();
+    void this.authProfile.getEffectiveStaffRole().then((rol) => {
+      this.esAdmin = staffRoleIsAdminOperativo(rol);
+      this.cdr.markForCheck();
+    });
     await this.cargarCatalogo();
   }
 
@@ -128,6 +140,15 @@ export class ConteoComponent implements OnInit, AfterViewInit {
     setTimeout(() => this.campoCantidad?.nativeElement.focus());
   }
 
+  /** Spec 146 — lo que va en ml o tabletas lo dice, para no contar frascos por error. */
+  existencia(p: Producto): string {
+    return textoExistencia(p.stock_actual, p);
+  }
+
+  preguntaCantidad(p: Producto): string {
+    return permiteDecimales(p.unidad_medida) ? `¿Cuánto hay, en ${nombreUnidad(p.unidad_medida)}?` : '¿Cuántos hay?';
+  }
+
   renglonDe(id: string | undefined): RenglonConteo | undefined {
     return id ? this.conteo.renglones.find((r) => r.productoId === id) : undefined;
   }
@@ -176,8 +197,12 @@ export class ConteoComponent implements OnInit, AfterViewInit {
     this.cdr.markForCheck();
   }
 
-  /** El código no existe: alta rápida con ese código ya puesto. */
+  /** El código no existe: alta rápida con ese código ya puesto. Las veterinarias lo registran sin precio. */
   darDeAlta(): void {
+    if (!this.esAdmin) {
+      void this.router.navigate(['/admin/inventario/recibir'], { queryParams: { codigo: this.noEncontrado } });
+      return;
+    }
     const codigo = this.noEncontrado;
     const ref = this.dialog.open(ProductoDialogComponent, {
       ...ADMIN_DIALOG_FORM,

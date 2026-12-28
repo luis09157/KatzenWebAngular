@@ -1,0 +1,164 @@
+<div class="admin-page">
+  <header class="alm-head">
+    <div class="alm-head__titulo">
+      <h1>Llegó mercancía</h1>
+      <p>Escanea todo lo que llegó y guarda una sola vez.</p>
+    </div>
+    <a mat-stroked-button color="primary" routerLink="/admin/inventario">Volver</a>
+  </header>
+
+  <form class="alm-buscar" (ngSubmit)="alEscanear()">
+    <div class="alm-buscar__campo">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        #campo
+        class="alm-campo"
+        type="search"
+        name="texto"
+        autocomplete="off"
+        placeholder="Escanea o escribe el producto"
+        aria-label="Escanea o escribe el producto"
+        data-cy="recibir-buscar"
+        [ngModel]="texto"
+        (ngModelChange)="escribir($event)"
+      />
+    </div>
+    <button *ngIf="hayCamara" mat-stroked-button color="primary" type="button" (click)="camara = !camara">
+      <mat-icon>photo_camera</mat-icon>
+      Cámara
+    </button>
+  </form>
+
+  <app-escaner-camara
+    *ngIf="camara"
+    (codigo)="agregarCodigo($event)"
+    (cerrar)="camara = false"
+    (falla)="camaraFallo($event)"
+  ></app-escaner-camara>
+
+  <ul class="alm-lista" *ngIf="sugeridos.length" data-cy="recibir-sugeridos">
+    <li *ngFor="let p of sugeridos; trackBy: trackProducto">
+      <button type="button" class="alm-lista__opcion" (click)="agregar(p)">
+        {{ nombre(p) }}
+        <span>{{ etiqueta(p) }}</span>
+      </button>
+    </li>
+  </ul>
+
+  <button
+    *ngIf="!noEsta && texto.trim().length > 1"
+    mat-stroked-button
+    color="primary"
+    type="button"
+    class="alm-nuevo"
+    data-cy="recibir-es-nuevo"
+    (click)="esNuevo()"
+  >
+    <mat-icon>add</mat-icon>
+    {{ sugeridos.length ? 'No es ninguno, es un producto nuevo' : 'Es un producto nuevo' }}
+  </button>
+
+  <div class="alm-tarjeta" *ngIf="noEsta" data-cy="recibir-nuevo">
+    <p>
+      <strong>No está en el catálogo.</strong> Agrégalo aquí mismo.
+      {{ esAdmin ? 'Después le pones el precio.' : 'El precio lo pone administración.' }}
+    </p>
+    <label class="alm-etiqueta">
+      Nombre
+      <input class="alm-campo" type="text" [(ngModel)]="nuevoNombre" data-cy="recibir-nuevo-nombre" />
+    </label>
+    <label class="alm-etiqueta">
+      Qué es
+      <select class="alm-campo" [(ngModel)]="nuevoCategoria">
+        <option *ngFor="let c of categorias" [value]="c.valor">{{ c.etiqueta }}</option>
+      </select>
+    </label>
+    <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="agregarNuevo()">
+      Agregar
+    </button>
+  </div>
+
+  <div class="alm-aviso" role="status" *ngIf="guardada">
+    <span>Listo. {{ textoEntraron(guardada.lineas.length) }} al inventario.</span>
+    <button mat-stroked-button color="primary" type="button" [disabled]="guardando" (click)="deshacer()">
+      Deshacer
+    </button>
+  </div>
+
+  <p class="alm-vacio" *ngIf="!lineas.length && !guardada && !texto">
+    Escanea el primer producto. Cada lectura suma una pieza.
+  </p>
+
+  <ng-container *ngIf="lineas.length">
+    <ul class="alm-lista" data-cy="recibir-lineas">
+      <li class="alm-lista__fila" *ngFor="let l of lineas; trackBy: trackLinea">
+        <div class="alm-lista__quien">
+          <strong>{{ l.nombre }}</strong>
+          <span *ngIf="!l.nuevo">{{ existencia(l) }}</span>
+          <span *ngIf="l.nuevo">Producto nuevo</span>
+        </div>
+        <label class="alm-etiqueta alm-etiqueta--fila" *ngIf="l.pideCaducidad">
+          Caduca
+          <input
+            class="alm-campo alm-campo--corto"
+            [class.alm-campo--mal]="l.caducidadMal"
+            type="text"
+            inputmode="numeric"
+            placeholder="mes/año"
+            [(ngModel)]="l.caducidad"
+            (ngModelChange)="l.caducidadMal = false"
+          />
+        </label>
+        <label class="alm-etiqueta alm-etiqueta--fila" *ngIf="l.pideCaducidad">
+          Lote
+          <input class="alm-campo alm-campo--corto" type="text" placeholder="opcional" [(ngModel)]="l.lote" />
+        </label>
+        <label class="alm-etiqueta alm-etiqueta--fila" *ngIf="esAdmin">
+          Costo{{ l.unidad ? '' : ' por pieza' }}
+          <input class="alm-campo alm-campo--corto" type="number" min="0" step="0.01" [(ngModel)]="l.costo" />
+        </label>
+        <div class="alm-cantidad">
+          <button type="button" [attr.aria-label]="'Quitar uno de ' + l.nombre" (click)="cambiar(l, -1)">−</button>
+          <input
+            class="alm-campo alm-campo--corto"
+            type="number"
+            min="0"
+            [attr.aria-label]="'Cantidad de ' + l.nombre"
+            [(ngModel)]="l.cantidad"
+          />
+          <button type="button" [attr.aria-label]="'Agregar uno de ' + l.nombre" (click)="cambiar(l, 1)">+</button>
+          <span *ngIf="l.unidad">{{ l.unidad }}</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="alm-tarjeta">
+      <label class="alm-etiqueta" *ngIf="proveedores.length">
+        Proveedor (opcional)
+        <select class="alm-campo" [(ngModel)]="proveedorId">
+          <option value="">Sin indicar</option>
+          <option *ngFor="let p of proveedores" [value]="p.id">{{ p.nombre_comercial }}</option>
+        </select>
+      </label>
+      <label class="alm-etiqueta">
+        Factura o nota (opcional)
+        <input class="alm-campo" type="text" [(ngModel)]="factura" />
+      </label>
+    </div>
+
+    <div class="alm-pie">
+      <span>{{ resumen }}</span>
+      <button
+        mat-raised-button
+        color="primary"
+        class="btn-primary-teal"
+        type="button"
+        data-cy="recibir-guardar"
+        [disabled]="guardando"
+        (click)="guardar()"
+      >
+        {{ guardando ? 'Guardando…' : 'Guardar entrada' }}
+      </button>
+    </div>
+  </ng-container>
+</div>

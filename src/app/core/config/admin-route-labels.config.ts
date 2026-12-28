@@ -11,6 +11,8 @@ export const ADMIN_ROUTE_LABELS: Record<string, string> = {
   recordatorios: 'Recordatorios',
   banios: 'Peluquería',
   inventario: 'Inventario',
+  recibir: 'Llegó mercancía',
+  conteo: 'Contar',
   productos: 'Productos',
   movimientos: 'Movimientos',
   proveedores: 'Proveedores',

@@ -31,4 +31,13 @@ describe('inventario-catalogo-filtro.util', () => {
     expect(cats.map((c) => c.etiqueta)).toEqual(['Accesorio', 'Vacuna']);
     expect(cats[0].total).toBe(2);
   });
+
+  it('spec 146: filtra lo que no tiene precio y lo que caduca pronto', () => {
+    const p = (x: object) => ({ nombre: 'X', activo: true, stock_actual: 3, precio_venta: 0, ...x }) as any;
+    const f = { texto: '', categoria: '', porPedir: false };
+    expect(coincideCatalogo(p({ falta_precio: true }), { ...f, solo: 'precio' })).toBeTrue();
+    expect(coincideCatalogo(p({ falta_precio: true, precio_venta: 9 }), { ...f, solo: 'precio' })).toBeFalse();
+    expect(coincideCatalogo(p({ fecha_caducidad: '2020-01-31' }), { ...f, solo: 'caduca' })).toBeTrue();
+    expect(coincideCatalogo(p({ fecha_caducidad: '2099-01-31' }), { ...f, solo: 'caduca' })).toBeFalse();
+  });
 });

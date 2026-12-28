@@ -12,6 +12,8 @@ export interface FiltroCatalogo {
   categoria: string;
   /** Solo lo que está en o abajo del mínimo. */
   porPedir: boolean;
+  /** Spec 146 — solo lo que dieron de alta sin precio, o lo que caduca pronto. */
+  solo?: 'precio' | 'caduca' | '';
 }
 
 /**
@@ -20,6 +22,27 @@ export interface FiltroCatalogo {
  */
 export function esPorPedir(p: Producto): boolean {
   return requiereAlertaStockBajo(p);
+}
+
+/** Con esto se avisa que caduca aunque el producto no traiga sus días de alerta. */
+export const DIAS_AVISO_CADUCIDAD = 60;
+
+export function faltaPrecio(p: Producto): boolean {
+  return !!p.falta_precio && !(Number(p.precio_venta) > 0);
+}
+
+/** Días que faltan para que caduque (negativo = ya caducó). `null` sin fecha o sin existencias. */
+export function diasParaCaducar(p: Producto, hoy: Date = new Date()): number | null {
+  if (!p.fecha_caducidad || !(Number(p.stock_actual) > 0)) return null;
+  const [a, m, d] = String(p.fecha_caducidad).slice(0, 10).split('-').map(Number);
+  if (!a || !m || !d) return null;
+  const inicioHoy = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  return Math.round((Date.UTC(a, m - 1, d) - inicioHoy) / 86_400_000);
+}
+
+export function caducaPronto(p: Producto, hoy: Date = new Date()): boolean {
+  const dias = diasParaCaducar(p, hoy);
+  return dias !== null && dias <= (Number(p.fecha_caducidad_alerta_dias) || DIAS_AVISO_CADUCIDAD);
 }
 
 function normalizar(t: unknown): string {
@@ -31,6 +54,8 @@ function normalizar(t: unknown): string {
 
 export function coincideCatalogo(p: Producto, f: FiltroCatalogo): boolean {
   if (f.porPedir && !esPorPedir(p)) return false;
+  if (f.solo === 'precio' && !faltaPrecio(p)) return false;
+  if (f.solo === 'caduca' && !caducaPronto(p)) return false;
   if (f.categoria && normalizar(p?.categoria) !== normalizar(f.categoria)) return false;
   const q = normalizar(f.texto).trim();
   if (!q) return true;

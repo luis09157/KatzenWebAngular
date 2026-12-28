@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { InventarioService } from '../inventario.service';
 import { EstadisticasInventario, Alerta, Producto } from '../../shared/inventario.models';
-import { EntradaDialogComponent } from '../movimientos/entrada-dialog.component';
 import { SalidaDialogComponent } from '../movimientos/salida-dialog.component';
 import { AjusteDialogComponent } from '../movimientos/ajuste-dialog.component';
 import { ErrorMessagesService } from '../../core/error-messages.service';
@@ -19,6 +18,7 @@ import { etiquetaCategoriaProducto } from '../productos/producto-identificacion.
 import { pluralizarCantidadesEnTexto } from '../inventario-textos.util';
 import { ServiciosEnInventarioDialogComponent } from '../servicios-en-inventario/servicios-en-inventario-dialog.component';
 import { AvisosService } from '../../core/avisos/avisos.service';
+import { caducaPronto, faltaPrecio } from '../inventario-catalogo-filtro.util';
 import { textoExistencia } from '../inventario-unidades.util';
 
 @Component({
@@ -41,16 +41,17 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
   private readonly alertasPreviewLimit = 3;
   private readonly stockPreviewLimit = 5;
 
+  /** Spec 146 — se cuentan los productos, no los avisos guardados: así el número es el mismo que en la lista. */
   get alertasActivasCount(): number {
-    return this.alertas.length;
+    return this.alertasStockBajoCount + this.alertasCaducarCount;
   }
 
   get alertasStockBajoCount(): number {
-    return this.alertas.filter((a) => a.tipo === 'stock_bajo' || a.tipo === 'punto_reorden').length;
+    return this.productosBajoStock.length;
   }
 
   get alertasCaducarCount(): number {
-    return this.alertas.filter((a) => a.tipo === 'por_caducar' || a.tipo === 'caducado').length;
+    return this.productosPorCaducar.length;
   }
 
   get alertasPreview(): Alerta[] {
@@ -77,6 +78,8 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
       .slice(0, this.stockPreviewLimit);
   }
 
+  /** Lo dieron de alta las veterinarias y no se puede cobrar hasta ponerle precio. */
+  sinPrecio = 0;
   textoBusqueda = '';
 
   stockTexto(p: Producto): string {
@@ -98,6 +101,10 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
       .subscribe((r) => {
         if (r) void this.cargarDatos();
       });
+  }
+
+  verSolo(solo: 'precio' | 'caduca'): void {
+    this.router.navigate(['/admin/inventario/productos'], { queryParams: { solo } });
   }
 
   verPorPedir(): void {
@@ -178,10 +185,11 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
         });
 
       this.inventarioService
-        .getProductosPorCaducar(30)
+        .getProductos()
         .pipe(takeUntil(this.destroy$))
         .subscribe((productos) => {
-          this.productosPorCaducar = productos;
+          this.productosPorCaducar = productos.filter((p) => caducaPronto(p));
+          this.sinPrecio = productos.filter(faltaPrecio).length;
         });
 
       this.loading = false;
@@ -225,19 +233,6 @@ export class DashboardInventarioComponent implements OnInit, OnDestroy {
       this.logger.error('Error al resolver alerta:', error);
       void this.avisos.error(error, 'resolver alerta');
     }
-  }
-
-  registrarEntrada(): void {
-    const dialogRef = this.dialog.open(EntradaDialogComponent, {
-      ...ADMIN_DIALOG_FORM,
-      disableClose: false,
-    });
-    dialogRef
-      .afterClosed()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((result) => {
-        if (result) this.cargarDatos();
-      });
   }
 
   registrarSalida(): void {

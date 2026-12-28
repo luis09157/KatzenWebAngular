@@ -55,8 +55,8 @@ export const STAFF_MODULES_CLINICO_POS: StaffModule[] = [
   'consentimientos',
 ];
 
-/** Veterinario: lo clínico + POS y el directorio de pacientes (Luis, 2026-10-25). */
-export const STAFF_MODULES_DOCTOR: StaffModule[] = [...STAFF_MODULES_CLINICO_POS, 'pacientes-admin'];
+/** Veterinario: lo clínico + POS, el directorio (Luis, 2026-10-25) y el almacén sin costos (Luis, 2026-12-23, Spec 146). */
+export const STAFF_MODULES_DOCTOR: StaffModule[] = [...STAFF_MODULES_CLINICO_POS, 'pacientes-admin', 'inventario'];
 
 /** Recepción: lo clínico + POS y el directorio, que ahora es la única entrada «Pacientes» (Luis, 2026-10-26). */
 export const STAFF_MODULES_RECEPCION: StaffModule[] = [...STAFF_MODULES_CLINICO_POS, 'pacientes-admin'];
@@ -171,6 +171,7 @@ export const STAFF_NAV_COMPACT: Record<string, StaffModule[] | '*'> = {
     'consentimientos',
     'historiales',
     'vacunas',
+    'inventario',
   ],
   administrador: '*',
   admin: '*',
@@ -227,7 +228,7 @@ export function mensajeAccesoDenegadoModulo(module: StaffModule | string): strin
     case 'usuarios':
       return 'El personal lo administra la dueña o un administrador.';
     case 'inventario':
-      return 'El inventario lo ve administración.';
+      return 'El inventario lo ven las veterinarias y administración.';
     case 'configuracion':
       return 'La configuración de la clínica la cambia administración.';
     case 'servicios-clinica':
