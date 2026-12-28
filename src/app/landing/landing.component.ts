@@ -9,6 +9,7 @@ import { ContactoWebService } from './services/contacto-web.service';
 import { FirebaseFunctionsService } from '../core/services/firebase-functions.service';
 import { ErrorMessagesService } from '../core/error-messages.service';
 import { mensajeErrorLoginPortal, mensajeEstadoLoginPortal } from '../core/utils/login-error-copy.util';
+import { videosDeTemporada } from './videos-temporada.util';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -48,6 +49,9 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     encodeURIComponent('Hola, quisiera información sobre sus servicios para mi mascota');
   readonly facebookUrl = 'https://www.facebook.com/katzenVet';
   readonly currentYear = new Date().getFullYear();
+
+  /** Spec 148 — videos de Navidad y Año Nuevo; vacío fuera de temporada. */
+  readonly videosTemporada = videosDeTemporada(new Date());
 
   /** Spec 138 — servicios de la página de inicio (tono = color del área en el sistema). */
   readonly serviciosInicio = [
@@ -565,6 +569,19 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       event_category: 'engagement',
       event_label: ubicacion,
       value: 1,
+    });
+  }
+
+  /** Al reproducir un video de fiestas pausa el otro para que no se encimen los audios. */
+  onVideoTemporadaPlay(event: Event, videoId: string): void {
+    this.el.nativeElement.querySelectorAll<HTMLVideoElement>('.k-video video').forEach((video) => {
+      if (video !== event.target) {
+        video.pause();
+      }
+    });
+    this.analytics.trackEvent('video_temporada_play', {
+      event_category: 'engagement',
+      event_label: videoId,
     });
   }
 
