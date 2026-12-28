@@ -50,7 +50,7 @@ export class AlmacenDiaComponent implements OnInit, OnDestroy {
   texto = '';
   limite = this.paso;
   elegido: Producto | null = null;
-  aviso: { texto: string; productoId?: string } | null = null;
+  aviso: { texto: string; salidaId?: string } | null = null;
 
   constructor(
     private inventario: InventarioService,
@@ -171,10 +171,10 @@ export class AlmacenDiaComponent implements OnInit, OnDestroy {
     // La lista se actualiza sola al guardar: se calcula antes.
     const quedan = Math.max(0, (Number(p.stock_actual) || 0) - 1);
     try {
-      await this.inventario.registrarSalida(p.id, 1, 'uso_consulta');
+      const salidaId = await this.inventario.registrarSalida(p.id, 1, 'uso_consulta');
       this.aviso = {
         texto: `Salió 1 de ${p.nombre}. Hay ${textoExistencia(quedan, p)}.`,
-        productoId: p.id,
+        salidaId,
       };
     } catch (error) {
       this.mostrarError(error, 'sacar el producto');
@@ -184,14 +184,11 @@ export class AlmacenDiaComponent implements OnInit, OnDestroy {
   }
 
   async deshacer(): Promise<void> {
-    const productoId = this.aviso?.productoId;
-    if (!productoId || this.ocupado) return;
+    const salidaId = this.aviso?.salidaId;
+    if (!salidaId || this.ocupado) return;
     this.ocupado = true;
     try {
-      await this.inventario.regresarAlInventario([{ productoId, cantidad: 1 }], {
-        motivo: 'Se deshizo una salida',
-        observaciones: '',
-      });
+      await this.inventario.deshacerSalida(salidaId);
       this.aviso = { texto: 'Listo, se regresó al inventario.' };
     } catch (error) {
       this.mostrarError(error, 'regresar el producto');

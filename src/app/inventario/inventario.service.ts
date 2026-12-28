@@ -81,6 +81,13 @@ export class InventarioService {
   private readonly proveedoresPath = 'Katzen/Inventario/Proveedores';
   private readonly alertasPath = 'Katzen/Inventario/Alertas';
   private readonly lotesPath = 'Katzen/Inventario/Lotes';
+  /** Última salida de esta pantalla, para poder deshacerla sin perder de qué lote salió. */
+  private ultimaSalida?: {
+    movimientoId: string;
+    productoId: string;
+    cantidad: number;
+    lotes: Promise<{ id: string; tomado: number }[]>;
+  };
 
   constructor(
     private db: AngularFireDatabase,
@@ -527,12 +534,12 @@ export class InventarioService {
    * Spec 139 — al sacar producto se descuenta primero del lote que caduca antes. Si falla, la salida
    * ya quedó (las existencias del producto mandan); solo se anota el problema.
    */
-  private async descontarLotes(productoId: string, cantidad: number): Promise<void> {
+  private async descontarLotes(productoId: string, cantidad: number): Promise<{ id: string; tomado: number }[]> {
     try {
       const lotes = await this.leerLotes(productoId);
-      if (!lotes.length) return;
+      if (!lotes.length) return [];
       const { cambios } = consumirFefo(lotes, cantidad);
-      if (!cambios.length) return;
+      if (!cambios.length) return [];
       const updates: Record<string, unknown> = {};
       for (const c of cambios) updates[`${this.lotesPath}/${productoId}/${c.id}/cantidad_actual`] = c.cantidad_actual;
       const despues = lotes.map((l) => {
@@ -543,8 +550,10 @@ export class InventarioService {
       updates[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
       updates[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
       await this.db.database.ref().update(updates);
+      return cambios.map(({ id, tomado }) => ({ id, tomado }));
     } catch (error) {
       console.error('No se pudo descontar el lote (la salida sí quedó):', error);
+      return [];
     }
   }
 
@@ -584,8 +593,32 @@ export class InventarioService {
     if (ventaId) movimiento.venta_id = ventaId;
     if (visitaId) movimiento.visitaId = visitaId;
     const id = await this.registrarMovimiento(movimiento);
-    void this.descontarLotes(productoId, qty);
+    this.ultimaSalida = { movimientoId: id, productoId, cantidad: qty, lotes: this.descontarLotes(productoId, qty) };
     return id;
+  }
+
+  /** Regresa la última salida de esta pantalla a la existencia y a los mismos lotes de donde salió. */
+  async deshacerSalida(movimientoId: string): Promise<void> {
+    const salida = this.ultimaSalida;
+    if (salida?.movimientoId !== movimientoId) {
+      throw new ErrorDeDato('Esa salida ya no se puede deshacer aquí. Corrígela en Contar.');
+    }
+    const { productoId, cantidad } = salida;
+    const tomados = await salida.lotes;
+    const junto: Record<string, unknown> = {};
+    if (tomados.length) {
+      const lotes = (await this.leerLotes(productoId)).map((l) => {
+        const tomado = tomados.find((t) => t.id === l.id)?.tomado || 0;
+        if (!tomado) return l;
+        junto[`${this.lotesPath}/${productoId}/${l.id}/cantidad_actual`] = firebase.database.ServerValue.increment(tomado);
+        return { ...l, cantidad_actual: redondearCantidad(Number(l.cantidad_actual) + tomado) };
+      });
+      const prox = caducidadMasProxima(lotes);
+      junto[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
+      junto[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
+    }
+    await this.regresarAlInventario([{ productoId, cantidad }], { motivo: 'Se deshizo una salida', observaciones: '' }, junto);
+    if (this.ultimaSalida === salida) this.ultimaSalida = undefined;
   }
 
   async registrarMerma(productoId: string, cantidad: number, motivo: string, observaciones?: string): Promise<string> {

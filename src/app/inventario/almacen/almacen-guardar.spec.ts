@@ -129,4 +129,25 @@ describe('Inventario del día a día: guardar (spec 146)', () => {
     await expectAsync(inventario.deshacerEntrada(r)).toBeRejectedWithError(/Amoxicilina/);
     expect(db.leer(`${PRODUCTOS}/a/stock_actual`)).toBe(8);
   });
+
+  it('deshacer una salida regresa la pieza a su lote y la caducidad, una sola vez', async () => {
+    await inventario.registrarEntradaVarios([{ productoId: 'b', cantidad: 1, caducidad: '2027-05-31', lote: 'L-1' }]);
+    await inventario.registrarEntradaVarios([{ productoId: 'b', cantidad: 4, caducidad: '2027-08-31', lote: 'L-2' }]);
+    const quedan = () =>
+      Object.values(db.leer('Katzen/Inventario/Lotes/b') as Record<string, any>).map((l) => [l.numero_lote, l.cantidad_actual]).sort();
+    const salida = await inventario.registrarSalida('b', 1, 'uso_consulta');
+    await inventario.deshacerSalida(salida);
+    expect(quedan()).toEqual([['L-1', 1], ['L-2', 4]]);
+    expect(db.leer(`${PRODUCTOS}/b`)).toEqual(
+      jasmine.objectContaining({ stock_actual: 13, fecha_caducidad: '2027-05-31', lote_actual: 'L-1' })
+    );
+    await expectAsync(inventario.deshacerSalida(salida)).toBeRejected();
+    expect(db.leer(`${PRODUCTOS}/b/stock_actual`)).toBe(13);
+  });
+
+  it('deshacer una salida sin lotes solo regresa la existencia', async () => {
+    const salida = await inventario.registrarSalida('a', 1, 'uso_consulta');
+    await inventario.deshacerSalida(salida);
+    expect(db.leer(`${PRODUCTOS}/a`)).toEqual(jasmine.objectContaining({ stock_actual: 3, fecha_caducidad: '2027-02-28' }));
+  });
 });

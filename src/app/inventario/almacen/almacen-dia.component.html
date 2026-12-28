@@ -59,7 +59,7 @@
 
   <div class="alm-aviso" role="status" *ngIf="aviso">
     <span>{{ aviso.texto }}</span>
-    <button mat-stroked-button color="primary" type="button" *ngIf="aviso.productoId" (click)="deshacer()">
+    <button mat-stroked-button color="primary" type="button" *ngIf="aviso.salidaId" (click)="deshacer()">
       Deshacer
     </button>
   </div>
