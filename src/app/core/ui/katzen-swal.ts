@@ -22,7 +22,7 @@ export type TipoMensaje = 'listo' | 'info' | 'alerta' | 'pregunta' | 'error';
 export const LETRERO_MENSAJE: Record<TipoMensaje, string> = {
   listo: 'Listo',
   info: 'Información',
-  alerta: 'Revisa esto',
+  alerta: 'Alerta',
   pregunta: 'Confirma',
   error: 'Falla del sistema',
 };
@@ -40,9 +40,13 @@ export function tipoDeMensaje(o: SweetAlertOptions): TipoMensaje {
 }
 
 /** Deja las opciones con la forma común: modal, tipo visible, botones en español y sin prisa por cerrarse. */
-export function prepararMensaje(opciones: SweetAlertOptions, letrero?: string): SweetAlertOptions {
+export function prepararMensaje(
+  opciones: SweetAlertOptions,
+  letrero?: string,
+  tipoFijo?: TipoMensaje
+): SweetAlertOptions {
   const o = { ...opciones } as SweetAlertOptions & Record<string, unknown>;
-  const tipo = tipoDeMensaje(o);
+  const tipo = tipoFijo ?? tipoDeMensaje(o);
   delete o['toast'];
   delete o['position'];
   delete o['timerProgressBar'];
@@ -102,9 +106,9 @@ export function reiniciarMensajes(): void {
   pendiente = null;
 }
 
-function mostrar(opciones: SweetAlertOptions, letrero?: string): Promise<SweetAlertResult> {
-  const o = prepararMensaje(opciones, letrero);
-  const tipo = tipoDeMensaje(o);
+function mostrar(opciones: SweetAlertOptions, letrero?: string, tipoFijo?: TipoMensaje): Promise<SweetAlertResult> {
+  const o = prepararMensaje(opciones, letrero, tipoFijo);
+  const tipo = tipoFijo ?? tipoDeMensaje(o);
   if (tipo === 'listo' && o.timer && !pendiente) return Swal.fire(o);
 
   // Si el internet se cae fallan varias cargas a la vez: el mismo mensaje se muestra una sola vez.
@@ -135,8 +139,8 @@ export const KatzenSwal = {
     return mostrar(o) as Promise<SweetAlertResult<T>>;
   },
   /** Con un letrero propio (por ejemplo «Sin conexión») en lugar del que toca por tipo. */
-  fireConLetrero(letrero: string, opciones: SweetAlertOptions): Promise<SweetAlertResult> {
-    return mostrar(opciones, letrero);
+  fireConLetrero(letrero: string, opciones: SweetAlertOptions, tipo?: TipoMensaje): Promise<SweetAlertResult> {
+    return mostrar(opciones, letrero, tipo);
   },
   DismissReason: Swal.DismissReason,
 };

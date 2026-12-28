@@ -11,7 +11,7 @@ de una alerta y de un error, porque hoy todo parece error y creen que el sistema
 |---|---|---|
 | Listo (verde) | Listo | Se guardó o terminó. Se cierra solo (mínimo 1.8 s). |
 | Información (azul) | Información / Sin permiso | Algo para saber. |
-| Alerta (ámbar) | Revisa esto / Sin conexión | Falta un dato, dato repetido, sin internet. |
+| Alerta (ámbar) | Alerta / Sin conexión | Falta un dato, dato repetido, sin internet. |
 | Pregunta (turquesa) | Confirma | Hay que decidir o escribir algo. |
 | Error (rojo) | Falla del sistema | Solo cuando el sistema falló. Dice qué no se pudo y que no fue culpa de la persona. |
 

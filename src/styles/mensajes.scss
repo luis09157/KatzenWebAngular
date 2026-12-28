@@ -57,3 +57,10 @@
   border-radius: 12px;
   font-weight: 600;
 }
+.kz-msg .swal2-icon [class^='swal2-x-mark-line'],
+.kz-msg .swal2-icon [class^='swal2-success-line'] {
+  background-color: var(--kz-msg-tinta) !important;
+}
+.kz-msg .swal2-success-ring {
+  border-color: var(--kz-msg-fondo) !important;
+}

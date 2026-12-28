@@ -38,6 +38,7 @@ describe('mostrarFalla (149)', () => {
         confirmButtonText: 'Reintentar',
       })
     );
+    expect((ultimo().customClass as { popup: string }).popup).toContain('kz-msg--alerta');
   });
 
   it('sin permiso es información', async () => {

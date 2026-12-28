@@ -82,7 +82,7 @@ describe('katzen-swal (084 y 149)', () => {
     const p = KatzenSwal.fire({ icon: 'warning', title: 'Falta el dueño' });
     const popup = Swal.getPopup()!;
     expect(popup.classList).toContain('kz-msg--alerta');
-    expect(popup.querySelector('.kz-msg__tipo')?.textContent).toBe('Revisa esto');
+    expect(popup.querySelector('.kz-msg__tipo')?.textContent).toBe('Alerta');
     expect(popup.getAttribute('aria-labelledby')).toContain('kz-msg-tipo');
     Swal.close();
     await p;

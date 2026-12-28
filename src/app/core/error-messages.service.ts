@@ -118,6 +118,8 @@ export class ErrorMessagesService {
     'registro portal dueño': 'No se pudo completar el registro en el portal.',
     'cambiar contraseña portal': 'No se pudo cambiar la contraseña.',
     'activar avisos clínica': 'No se pudieron activar los avisos de vacunas en este dispositivo.',
+    'borrar cliente': 'No se pudo borrar el cliente.',
+    'registrar ingreso': 'No se pudo registrar el ingreso.',
     'agregar a visita': 'No se pudo agregar al ticket.',
     'agregar venta a visita': 'No se pudo agregar la venta al ticket.',
     'visita del día': 'No se pudo abrir el ticket del día.',

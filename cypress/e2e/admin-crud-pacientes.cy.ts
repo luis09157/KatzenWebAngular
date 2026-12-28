@@ -27,7 +27,7 @@ describe('Admin CRUD — Pacientes', () => {
       nombre: dueñoNombre,
       apellidoPaterno: dueñoApellido,
       telefono,
-      correo
+      correo,
     });
     cy.get('mat-dialog-actions button').contains('Guardar').click();
     cy.dismissSwalSuccess();
@@ -36,15 +36,27 @@ describe('Admin CRUD — Pacientes', () => {
     cy.get('.loading-container', { timeout: 30000 }).should('not.exist');
     cy.contains('button', /Nuevo paciente/i).click();
     cy.get('mat-dialog-container', { timeout: 15000 }).should('be.visible');
-    cy.get('input[formControlName="nombre"]').click({ force: true }).clear({ force: true }).type(mascota, { force: true });
+    cy.get('input[formControlName="nombre"]')
+      .click({ force: true })
+      .clear({ force: true })
+      .type(mascota, { force: true });
     cy.get('mat-select[formControlName="especie"]').click({ force: true });
     cy.get('mat-option').contains('CANINO').click({ force: true });
-    cy.get('input[formControlName="raza"]').click({ force: true }).clear({ force: true }).type('Mestizo', { force: true });
-    cy.get('input[formControlName="color"]').click({ force: true }).clear({ force: true }).type('Cafe', { force: true });
+    cy.get('input[formControlName="raza"]')
+      .click({ force: true })
+      .clear({ force: true })
+      .type('Mestizo', { force: true });
+    cy.get('input[formControlName="color"]')
+      .click({ force: true })
+      .clear({ force: true })
+      .type('Cafe', { force: true });
     cy.get('mat-select[formControlName="sexo"]').click({ force: true });
     cy.get('mat-option').contains('Macho Entero').click({ force: true });
     cy.get('input[formControlName="peso"]').click({ force: true }).clear({ force: true }).type('5', { force: true });
-    cy.get('input[formControlName="nombreCliente"]').click({ force: true }).clear({ force: true }).type(dueñoNombre, { force: true });
+    cy.get('input[formControlName="nombreCliente"]')
+      .click({ force: true })
+      .clear({ force: true })
+      .type(dueñoNombre, { force: true });
     cy.contains('mat-option', dueñoNombre, { timeout: 20000 }).click({ force: true });
 
     cy.contains('mat-dialog-actions button', /Crear paciente/i)
@@ -52,14 +64,17 @@ describe('Admin CRUD — Pacientes', () => {
       .click();
 
     cy.get('.swal2-html-container, .swal2-title', { timeout: 30000 }).should(($el) => {
-      expect(($el.text() || '').toLowerCase()).to.include('paciente creado');
+      expect(($el.text() || '').toLowerCase()).to.include('paciente guardado');
     });
     cy.get('body', { timeout: 10000 }).should('not.have.class', 'swal2-shown');
     cy.get('mat-dialog-container').should('not.exist');
     cy.get('.loading-container', { timeout: 30000 }).should('not.exist');
 
     cy.get('body').then(($body) => {
-      const enListado = $body.find('strong').toArray().some((el) => (el.textContent || '').includes(mascota));
+      const enListado = $body
+        .find('strong')
+        .toArray()
+        .some((el) => (el.textContent || '').includes(mascota));
       if (!enListado) {
         cy.log(`Paciente ${mascota} creado (Swal OK) pero fuera de página RTDB — skip edit/borrar fila`);
         return;
@@ -69,8 +84,13 @@ describe('Admin CRUD — Pacientes', () => {
       cy.contains('tr', mascota).within(() => {
         cy.get('button[matTooltip="Editar"]').click();
       });
-      cy.get('input[formControlName="nombre"]').click({ force: true }).clear({ force: true }).type(mascotaEdit, { force: true });
-      cy.contains('mat-dialog-actions button', /Guardar cambios/i).should('not.be.disabled').click();
+      cy.get('input[formControlName="nombre"]')
+        .click({ force: true })
+        .clear({ force: true })
+        .type(mascotaEdit, { force: true });
+      cy.contains('mat-dialog-actions button', /Guardar cambios/i)
+        .should('not.be.disabled')
+        .click();
       cy.get('.swal2-html-container, .swal2-title', { timeout: 20000 }).should(($el) => {
         expect(($el.text() || '').toLowerCase()).to.match(/actualizado|éxito/);
       });

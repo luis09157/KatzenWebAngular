@@ -160,10 +160,12 @@ export class AlertasComponent implements OnInit, OnDestroy {
     const stock = `${this.getProductoStock(alerta.producto_id)} ${this.getProductoUnidad(alerta.producto_id)}`.trim();
     const puedeOc = alerta.tipo === 'stock_bajo' || alerta.tipo === 'punto_reorden';
 
-    const result = await Swal.fireConLetrero('Alerta de inventario', {
-      icon: 'warning',
-      title: this.prioridadCorta(alerta.prioridad),
-      html: `
+    const result = await Swal.fireConLetrero(
+      'Alerta de inventario',
+      {
+        icon: 'warning',
+        title: this.prioridadCorta(alerta.prioridad),
+        html: `
         <div style="text-align:left;font-size:0.95rem;line-height:1.45">
           <p style="margin:0 0 10px;font-weight:600;color:#0f172a">${this.escapeHtml(this.tituloAlerta(alerta))}</p>
           <p style="margin:0 0 6px;color:#475569"><strong>Tipo:</strong> ${this.escapeHtml(this.etiquetaTipo(alerta.tipo))}</p>
@@ -172,13 +174,15 @@ export class AlertasComponent implements OnInit, OnDestroy {
           <p style="margin:0;color:#475569"><strong>Fecha:</strong> ${this.escapeHtml(this.formatearFecha(alerta.fecha_alerta))}</p>
         </div>
       `,
-      showDenyButton: !!alerta.producto_id,
-      showCancelButton: puedeOc,
-      confirmButtonText: alerta.estado === 'resuelta' ? 'Cerrar' : 'Resolver alerta',
-      denyButtonText: 'Ver producto',
-      cancelButtonText: 'Orden de compra',
-      reverseButtons: true,
-    });
+        showDenyButton: !!alerta.producto_id,
+        showCancelButton: puedeOc,
+        confirmButtonText: alerta.estado === 'resuelta' ? 'Cerrar' : 'Resolver alerta',
+        denyButtonText: 'Ver producto',
+        cancelButtonText: 'Orden de compra',
+        reverseButtons: true,
+      },
+      'alerta'
+    );
 
     if (result.isConfirmed && alerta.estado !== 'resuelta') {
       await this.resolverAlerta(alerta);

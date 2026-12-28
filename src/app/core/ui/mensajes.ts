@@ -57,6 +57,6 @@ export function mostrarFalla(
     cancelButtonText: 'Cerrar',
   };
   return c.tipo === 'conexion'
-    ? KatzenSwal.fireConLetrero(c.titulo, { icon: 'warning', ...opciones })
+    ? KatzenSwal.fireConLetrero(c.titulo, { icon: 'warning', ...opciones }, 'alerta')
     : KatzenSwal.fire({ icon: 'error', ...opciones });
 }
