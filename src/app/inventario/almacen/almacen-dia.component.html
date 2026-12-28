@@ -1,0 +1,122 @@
+<div class="admin-page">
+  <header class="alm-head">
+    <div class="alm-head__titulo">
+      <h1>Inventario</h1>
+      <p>Busca un producto para ver cuánto hay o sacar lo que uses.</p>
+    </div>
+    <a class="alm-head__accion" mat-stroked-button color="primary" routerLink="/admin/inventario/conteo" data-cy="inv-contar">
+      <mat-icon>qr_code_scanner</mat-icon>
+      Contar
+    </a>
+    <a
+      mat-raised-button
+      color="primary"
+      class="btn-primary-teal alm-head__accion"
+      routerLink="/admin/inventario/recibir"
+      data-cy="inv-recibir"
+    >
+      <mat-icon>add</mat-icon>
+      Llegó mercancía
+    </a>
+  </header>
+
+  <div class="alm-buscar">
+    <div class="alm-buscar__campo">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        class="alm-campo"
+        type="search"
+        autocomplete="off"
+        placeholder="Escanea o escribe el producto"
+        aria-label="Buscar producto"
+        data-cy="inv-buscar"
+        [ngModel]="texto"
+        (ngModelChange)="buscar($event)"
+      />
+    </div>
+  </div>
+
+  <div class="alm-chips" role="group" aria-label="Qué ver">
+    <button
+      type="button"
+      *ngFor="let v of vistas; trackBy: trackVista"
+      [class.activo]="vista === v.valor && !categoria"
+      [attr.aria-pressed]="vista === v.valor && !categoria"
+      (click)="ver(v.valor)"
+    >
+      {{ v.etiqueta }}<ng-container *ngIf="v.total !== null"> {{ v.total }}</ng-container>
+    </button>
+    <button
+      type="button"
+      *ngFor="let c of categorias; trackBy: trackCategoria"
+      [class.activo]="categoria === c.valor"
+      [attr.aria-pressed]="categoria === c.valor"
+      (click)="verCategoria(c.valor)"
+    >
+      {{ c.etiqueta }}
+    </button>
+  </div>
+
+  <div class="alm-aviso" role="status" *ngIf="aviso">
+    <span>{{ aviso.texto }}</span>
+    <button mat-stroked-button color="primary" type="button" *ngIf="aviso.productoId" (click)="deshacer()">
+      Deshacer
+    </button>
+  </div>
+
+  <div class="alm-aviso alm-aviso--pedir" *ngIf="vista === 'pedir' && filtrados.length">
+    <span>La lista se arma sola con lo que ya está por acabarse.</span>
+    <a mat-stroked-button [href]="enlaceWhatsApp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+  </div>
+
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Cargando inventario…</p>
+  </div>
+
+  <p class="alm-vacio" *ngIf="!loading && !filtrados.length">{{ textoVacio }}</p>
+
+  <ul class="alm-lista" *ngIf="!loading && filtrados.length" data-cy="inv-lista">
+    <li class="alm-lista__fila" *ngFor="let p of visibles; trackBy: trackProducto">
+      <div class="alm-lista__quien">
+        <strong>{{ p.nombre }}</strong>
+        <span>{{ detalle(p) }}</span>
+      </div>
+      <span class="alm-tag alm-tag--{{ existencia(p).tono }}">{{ existencia(p).texto }}</span>
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        [disabled]="ocupado || !(p.stock_actual > 0)"
+        (click)="porCantidad(p) ? sacar(p) : useUno(p)"
+      >
+        {{ porCantidad(p) ? 'Sacar' : 'Usé uno' }}
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        [attr.aria-label]="'Más acciones de ' + p.nombre"
+        [matMenuTriggerFor]="menu"
+        (click)="elegido = p"
+      >
+        <mat-icon>more_vert</mat-icon>
+      </button>
+    </li>
+  </ul>
+
+  <button mat-stroked-button type="button" *ngIf="filtrados.length > limite" (click)="limite = limite + paso">
+    Ver más ({{ filtrados.length - limite }} restantes)
+  </button>
+
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item type="button" (click)="sacar(elegido)">
+      <mat-icon>remove_circle_outline</mat-icon> Sacar varios o merma
+    </button>
+    <button mat-menu-item type="button" data-cy="inv-corregir" (click)="corregirCuantos(elegido)">
+      <mat-icon>edit</mat-icon> Corregir cuántos hay
+    </button>
+    <button mat-menu-item type="button" (click)="cambiarCaducidad(elegido)">
+      <mat-icon>event</mat-icon> Cambiar caducidad
+    </button>
+  </mat-menu>
+</div>

@@ -12,10 +12,16 @@
       subtitle="Lo que tienes, lo que llega y lo que sale."
     >
       <div bannerActions>
-        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="registrarEntrada()">
+        <a
+          mat-raised-button
+          color="primary"
+          class="btn-primary-teal"
+          routerLink="/admin/inventario/recibir"
+          data-cy="inv-recibir-varios"
+        >
           <mat-icon>add_circle</mat-icon>
           Llegó mercancía
-        </button>
+        </a>
         <button mat-stroked-button type="button" (click)="registrarSalida()">
           <mat-icon>remove_circle</mat-icon>
           Sacar producto
@@ -43,11 +49,11 @@
 
     <!-- Spec 138 — lo urgente de un vistazo; cada tarjeta abre su lista. -->
     <div class="inv27-kpis">
-      <button type="button" class="inv27-kpi inv27-kpi--rojo" (click)="verAlertas()">
+      <button type="button" class="inv27-kpi inv27-kpi--rojo" (click)="verPorPedir()">
         <strong>{{ alertasStockBajoCount }}</strong>
         <span>Por acabarse o agotados</span>
       </button>
-      <button type="button" class="inv27-kpi inv27-kpi--morado" (click)="verAlertas()">
+      <button type="button" class="inv27-kpi inv27-kpi--morado" (click)="verSolo('caduca')">
         <strong>{{ alertasCaducarCount }}</strong>
         <span>Caducan pronto</span>
       </button>
@@ -59,6 +65,24 @@
         <strong><mat-icon>local_shipping</mat-icon></strong>
         <span>Pedidos en camino</span>
       </a>
+    </div>
+
+    <!-- Spec 146 — lo que recibieron las veterinarias y todavía no tiene precio. -->
+    <div class="alertas-resumen inv-sin-precio" role="status" *ngIf="sinPrecio > 0" data-cy="inv-sin-precio">
+      <div class="alertas-resumen__main">
+        <mat-icon class="alertas-resumen__icon" aria-hidden="true">sell</mat-icon>
+        <div class="alertas-resumen__text">
+          <p class="alertas-resumen__title">
+            {{ sinPrecio === 1 ? '1 producto sin precio' : sinPrecio + ' productos sin precio' }}
+          </p>
+          <p class="alertas-resumen__hint">No salen en Cobrar hasta que les pongas precio.</p>
+        </div>
+      </div>
+      <div class="alertas-resumen__actions">
+        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="verSolo('precio')">
+          Poner precio
+        </button>
+      </div>
     </div>
 
     <!-- Inventario primero: antes se veía solo la lista enorme de alertas -->
@@ -143,7 +167,6 @@
               <span *ngIf="alertasStockBajoCount && alertasCaducarCount"> · </span>
               <span *ngIf="alertasCaducarCount">{{ alertasCaducarCount }} por caducar</span>
               <span *ngIf="!alertasStockBajoCount && !alertasCaducarCount">Requieren revisión</span>.
-              La lista completa está en Alertas.
             </p>
           </div>
         </div>

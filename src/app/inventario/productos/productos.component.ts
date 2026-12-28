@@ -15,7 +15,7 @@ import {
   imprimirEtiquetaProducto
 } from './producto-identificacion.util';
 
-import { FiltroCatalogo, categoriasDelCatalogo, coincideCatalogo, esPorPedir } from '../inventario-catalogo-filtro.util';
+import { FiltroCatalogo, categoriasDelCatalogo, caducaPronto, coincideCatalogo, esPorPedir, faltaPrecio } from '../inventario-catalogo-filtro.util';
 import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
 import { ProductoMovimientosDialogComponent } from './producto-movimientos-dialog.component';
 import { ImportarInventarioDialogComponent } from '../importar/importar-inventario-dialog.component';
@@ -95,6 +95,19 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     this.refiltrar();
   }
 
+  get totalSinPrecio(): number {
+    return this.productos.filter(faltaPrecio).length;
+  }
+
+  get totalCaduca(): number {
+    return this.productos.filter((p) => caducaPronto(p)).length;
+  }
+
+  toggleSolo(solo: 'precio' | 'caduca'): void {
+    this.filtro = { ...this.filtro, solo: this.filtro.solo === solo ? '' : solo };
+    this.refiltrar();
+  }
+
   togglePorPedir(): void {
     this.filtro = { ...this.filtro, porPedir: !this.filtro.porPedir };
     this.refiltrar();
@@ -114,12 +127,7 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   get kpiStockBajo(): number {
-    return this.productos.filter((p) => {
-      if (p.activo === false) return false;
-      const stock = Number(p.stock_actual) || 0;
-      const min = Number(p.stock_minimo) || 0;
-      return min > 0 && stock <= min;
-    }).length;
+    return this.totalPorPedir;
   }
 
   get kpiInvertido(): number {
@@ -161,6 +169,8 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       this.filtroProveedorId = params.get('proveedorId') || '';
       // Desde el inicio de Inventario: ?q=texto · ?porPedir=1
       this.filtro = { ...this.filtro, texto: params.get('q') || this.filtro.texto, porPedir: params.get('porPedir') === '1' || this.filtro.porPedir };
+      const solo = params.get('solo');
+      if (solo === 'precio' || solo === 'caduca') this.filtro.solo = solo;
       const productoId = params.get('productoId');
       this.cargarProductos(productoId);
     });

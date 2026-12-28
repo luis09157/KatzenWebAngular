@@ -1834,7 +1834,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (rows) => {
-          const rtdb = (rows || []).filter((p) => p && p.activo !== false);
+          const rtdb = (rows || []).filter((p) => p && p.activo !== false && !p.falta_precio);
           this.productosCatalogo = mezclarCatalogoPos(rtdb, MOCK_PRODUCTOS_POS, this.muestraCatalogoDemo);
           this.recalcularPrecioBanioDefault();
           this.cargandoCatalogo = false;

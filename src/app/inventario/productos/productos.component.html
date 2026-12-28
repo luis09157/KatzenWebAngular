@@ -75,6 +75,30 @@
           Por pedir <span class="catalogo-chip__n">{{ totalPorPedir }}</span>
         </button>
         <button
+          *ngIf="totalSinPrecio > 0 || filtro.solo === 'precio'"
+          mat-stroked-button
+          type="button"
+          class="catalogo-chip"
+          [class.catalogo-chip--activo]="filtro.solo === 'precio'"
+          [attr.aria-pressed]="filtro.solo === 'precio'"
+          (click)="toggleSolo('precio')"
+        >
+          <mat-icon>sell</mat-icon>
+          Falta el precio <span class="catalogo-chip__n">{{ totalSinPrecio }}</span>
+        </button>
+        <button
+          *ngIf="totalCaduca > 0 || filtro.solo === 'caduca'"
+          mat-stroked-button
+          type="button"
+          class="catalogo-chip"
+          [class.catalogo-chip--activo]="filtro.solo === 'caduca'"
+          [attr.aria-pressed]="filtro.solo === 'caduca'"
+          (click)="toggleSolo('caduca')"
+        >
+          <mat-icon>event_busy</mat-icon>
+          Caduca pronto <span class="catalogo-chip__n">{{ totalCaduca }}</span>
+        </button>
+        <button
           mat-stroked-button
           type="button"
           class="catalogo-chip"
@@ -373,6 +397,9 @@
   </app-admin-kpi-grid>
 
   <mat-menu #productoMenu="matMenu">
+    <button mat-menu-item (click)="editarProducto(menuContext!)" [disabled]="!menuContext">
+      <mat-icon>edit</mat-icon> Precio y ficha
+    </button>
     <button mat-menu-item (click)="verHistorial(menuContext!)" [disabled]="!menuContext">
       <mat-icon>history</mat-icon> Ver historial
     </button>
@@ -381,9 +408,6 @@
     </button>
     <button mat-menu-item (click)="crearOrdenCompra(menuContext!)" [disabled]="!menuContext">
       <mat-icon>shopping_cart</mat-icon> Crear orden de compra
-    </button>
-    <button mat-menu-item (click)="editarProducto(menuContext!)" [disabled]="!menuContext">
-      <mat-icon>visibility</mat-icon> Ver detalle
     </button>
     <button mat-menu-item (click)="eliminarProducto(menuContext!)" [disabled]="!menuContext">
       <mat-icon>delete_outline</mat-icon> Borrar

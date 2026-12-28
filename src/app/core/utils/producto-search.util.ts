@@ -1,6 +1,7 @@
 import { Producto } from '../../shared/inventario.models';
+import { normalizarTextoBusqueda, textoCoincide } from './text-search.util';
 
-const LIMITE_RESULTADOS = 40;
+export const LIMITE_RESULTADOS_PRODUCTO = 40;
 
 export function getProductoDisplayLabel(producto: Producto | null | undefined): string {
   if (!producto) return '';
@@ -19,20 +20,25 @@ function textoProducto(producto: Producto): string {
     producto.categoria,
     producto.subcategoria,
   ]
-    .map((v) => String(v || '').toLowerCase())
+    .filter(Boolean)
     .join(' ');
 }
 
 function queryDesdeValor(query: unknown): string {
   if (query == null || query === '') return '';
-  if (typeof query === 'string') return query.trim().toLowerCase();
+  if (typeof query === 'string') return normalizarTextoBusqueda(query);
   if (typeof query === 'object') {
     const p = query as Producto;
-    return String(p.nombre || p.codigo_barras || '')
-      .trim()
-      .toLowerCase();
+    return normalizarTextoBusqueda(p.nombre || p.codigo_barras);
   }
   return '';
+}
+
+/** Productos activos con ese código exacto (QR/EAN). Más de uno = código repetido en inventario. */
+export function productosConCodigo(productos: Producto[] | null | undefined, codigo: unknown): Producto[] {
+  const q = normalizarTextoBusqueda(codigo);
+  if (!q) return [];
+  return (productos || []).filter((p) => p && p.activo !== false && normalizarTextoBusqueda(p.codigo_barras) === q);
 }
 
 /**
@@ -40,21 +46,21 @@ function queryDesdeValor(query: unknown): string {
  * Coincidencia exacta de código primero (pegado desde escáner).
  */
 export function filtrarProductos(productos: Producto[] | null | undefined, query: unknown): Producto[] {
+  return buscarProductos(productos, query).slice(0, LIMITE_RESULTADOS_PRODUCTO);
+}
+
+/** Igual que `filtrarProductos` pero sin tope, para saber cuántos hay en total. */
+export function buscarProductos(productos: Producto[] | null | undefined, query: unknown): Producto[] {
   const activos = (productos || []).filter((p) => p && p.activo !== false);
   const filtro = queryDesdeValor(query);
-  if (!filtro) return activos.slice(0, LIMITE_RESULTADOS);
+  if (!filtro) return activos;
 
-  const exactos = activos.filter(
-    (p) =>
-      String(p.codigo_barras || '')
-        .trim()
-        .toLowerCase() === filtro
-  );
+  const exactos = productosConCodigo(activos, filtro);
   const resto = activos.filter((p) => {
     if (exactos.includes(p)) return false;
-    return textoProducto(p).includes(filtro);
+    return textoCoincide(textoProducto(p), filtro);
   });
-  return [...exactos, ...resto].slice(0, LIMITE_RESULTADOS);
+  return [...exactos, ...resto];
 }
 
 export function productoStockBajo(producto: Producto | null | undefined): boolean {

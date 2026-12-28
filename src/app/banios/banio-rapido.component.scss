@@ -1,0 +1,295 @@
+/* Spec 146 — alta rápida de baño, arriba de «Hoy» en Peluquería. */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ban-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--k27-line, #e4eaea);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ban-nota {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--k27-muted, #5d6b6c);
+}
+
+.ban-alergia {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fde8e6;
+  color: #95231a;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.ban-precio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--k27-muted, #5d6b6c);
+}
+
+.ban-precio input,
+.ban-buscar input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #a9bcbf;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--k27-ink, #132022);
+  font: inherit;
+  font-size: 1rem;
+
+  &:focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 1px;
+  }
+}
+
+.ban-nuevo {
+  gap: 14px;
+  padding: 18px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 0.875rem;
+    color: var(--k27-muted, #5d6b6c);
+  }
+}
+
+.ban-buscar {
+  position: relative;
+
+  mat-icon {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    color: var(--k27-muted, #5d6b6c);
+    pointer-events: none;
+  }
+
+  input {
+    min-height: 48px;
+    padding-left: 46px;
+  }
+}
+
+.ban-resultados {
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--k27-line, #e4eaea);
+  border-radius: 10px;
+  overflow: hidden;
+
+  li + li {
+    border-top: 1px solid var(--k27-line, #e4eaea);
+  }
+
+  button {
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--k27-accent-soft, #e6f4f4);
+    }
+  }
+
+  span {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--k27-muted, #5d6b6c);
+  }
+}
+
+.ban-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ban-elegida {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.125rem;
+  }
+
+  span {
+    font-size: 0.875rem;
+  }
+
+  > div > span {
+    color: var(--k27-muted, #5d6b6c);
+  }
+}
+
+.ban-repetir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #0f766e;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b5750;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  mat-icon {
+    flex: none;
+  }
+
+  strong {
+    display: block;
+  }
+
+  &--on {
+    background: var(--k27-accent-soft, #e6f4f4);
+  }
+}
+
+.ban-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #a9c9c6;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f766e;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.on {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+  }
+}
+
+.ban-cuando {
+  display: grid;
+  gap: 8px;
+  /* La etiqueta del campo sobresale por arriba. */
+  padding-top: 8px;
+}
+
+.ban-guardar {
+  min-height: 52px !important;
+  font-size: 1.0625rem;
+}
+
+.ban-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--k27-accent-soft, #e6f4f4);
+  color: #0b5750;
+  font-weight: 600;
+
+  span {
+    flex: 1 1 160px;
+  }
+}
+
+.ban-tarjeta,
+.ban-acciones {
+  button {
+    min-height: 44px;
+  }
+}
+
+/* En pantallas anchas los datos del baño van en columnas para no alargar la página. */
+.ban-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 16px 24px;
+}
+
+/* Los servicios son muchos: usan todo el ancho para caber en uno o dos renglones. */
+.ban-ancho {
+  grid-column: 1 / -1;
+}
+
+.ban-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  .ban-guardar {
+    flex: 0 1 260px;
+  }
+}
+
+@media (max-width: 599px) {
+  .ban-pie > button.ban-guardar {
+    flex: 1 1 100%;
+  }
+}

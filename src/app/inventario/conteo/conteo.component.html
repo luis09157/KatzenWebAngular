@@ -7,7 +7,7 @@
       subtitle="Escanea o busca el producto, escribe cuántos hay y presiona Enter. Al final se ajusta todo junto."
     >
       <div bannerActions class="conteo-acciones-banner">
-        <a mat-stroked-button routerLink="/admin/inventario/productos"><mat-icon>inventory_2</mat-icon>Catálogo</a>
+        <a mat-stroked-button routerLink="/admin/inventario"><mat-icon>inventory_2</mat-icon>Inventario</a>
       </div>
     </app-admin-page-banner>
 
@@ -39,7 +39,7 @@
           <li *ngFor="let p of opciones">
             <button type="button" class="conteo-opcion" (click)="elegir(p)">
               <strong>{{ p.nombre }}</strong>
-              <small>{{ p.codigo_barras || p.pdvCodigo || 'Sin código' }} · en sistema {{ p.stock_actual || 0 }}</small>
+              <small>{{ p.codigo_barras || p.pdvCodigo || 'Sin código' }} · en sistema {{ existencia(p) }}</small>
               <span class="conteo-opcion__ya" *ngIf="renglonDe(p.id) as r">Ya contaste {{ r.contado }}</span>
             </button>
           </li>
@@ -63,7 +63,7 @@
             <button mat-icon-button type="button" (click)="cancelarElegido()" aria-label="Elegir otro producto"><mat-icon>close</mat-icon></button>
           </div>
           <div class="conteo-elegido__datos">
-            <div class="conteo-dato"><span>En sistema</span><strong>{{ p.stock_actual || 0 }}</strong></div>
+            <div class="conteo-dato"><span>En sistema</span><strong>{{ existencia(p) }}</strong></div>
             <div class="conteo-dato" *ngIf="renglonDe(p.id) as r"><span>Ya contaste</span><strong>{{ r.contado }}</strong></div>
           </div>
           <div class="conteo-modo" role="radiogroup" aria-label="Cómo guardar" *ngIf="renglonDe(p.id)">
@@ -71,7 +71,7 @@
             <button type="button" role="radio" [attr.aria-checked]="modo === 'reemplazar'" [class.activo]="modo === 'reemplazar'" (click)="modo = 'reemplazar'">Corregir</button>
           </div>
           <label class="conteo-cantidad">
-            <span>¿Cuántos hay?</span>
+            <span>{{ preguntaCantidad(p) }}</span>
             <input #campoCantidad name="cantidad" type="number" inputmode="decimal" min="0" step="any" [(ngModel)]="cantidad" (keydown.escape)="cancelarElegido()" />
           </label>
           <p class="conteo-aviso" role="alert" *ngIf="avisoCantidad">{{ avisoCantidad }}</p>
@@ -94,7 +94,7 @@
           <p *ngIf="!pendientesSinContar.length">Ya contaste todos los productos activos.</p>
           <ul>
             <li *ngFor="let p of pendientesSinContar">
-              <button type="button" (click)="elegir(p)">{{ p.nombre }} <small>· en sistema {{ p.stock_actual || 0 }}</small></button>
+              <button type="button" (click)="elegir(p)">{{ p.nombre }} <small>· en sistema {{ existencia(p) }}</small></button>
             </li>
           </ul>
         </div>

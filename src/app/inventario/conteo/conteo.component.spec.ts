@@ -118,4 +118,13 @@ describe('ConteoComponent (spec 136)', () => {
     await f2.componentInstance.ngOnInit();
     expect(f2.componentInstance.conteo.renglones[0].contado).toBe(5);
   });
+
+  it('Spec 146: sin ser administración, el código nuevo se registra en «Llegó mercancía» (sin costo ni precio)', () => {
+    const ir = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    c.esAdmin = false;
+    c.noEncontrado = '999';
+    c.darDeAlta();
+    expect(dialogo.open).not.toHaveBeenCalled();
+    expect(ir).toHaveBeenCalledWith(['/admin/inventario/recibir'], { queryParams: { codigo: '999' } });
+  });
 });

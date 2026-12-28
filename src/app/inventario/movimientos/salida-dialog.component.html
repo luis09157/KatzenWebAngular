@@ -37,7 +37,7 @@
             <span class="label">Stock Mínimo:</span>
             <span class="value">{{ productoSeleccionado.stock_minimo }} {{ productoSeleccionado.unidad_medida }}</span>
           </div>
-          <div class="info-row">
+          <div class="info-row" *ngIf="productoSeleccionado.ubicacion_almacen">
             <span class="label">Ubicación:</span>
             <span class="value">{{ productoSeleccionado.ubicacion_almacen }}</span>
           </div>

@@ -41,13 +41,15 @@ export class StaffRoleGuard implements CanActivate {
     }
 
     this.logger.log(`StaffRoleGuard: acceso denegado al módulo "${staffModule}"`);
-    await Swal.fire({
-      icon: 'info',
-      title: 'Esta pantalla no está en tu día a día',
-      text: mensajeAccesoDenegadoModulo(staffModule),
-      confirmButtonText: 'Ir a Hoy',
-    });
-    await this.router.navigate(['/admin/inicio']);
+    // Primero se cambia de pantalla: al entrar con un enlace directo, el aviso quedaba detrás de «Cargando…».
+    void this.router.navigate(['/admin/inicio']).then(() =>
+      Swal.fire({
+        icon: 'info',
+        title: 'Esta pantalla no está en tu día a día',
+        text: mensajeAccesoDenegadoModulo(staffModule),
+        confirmButtonText: 'Entendido',
+      })
+    );
     return false;
   }
 }

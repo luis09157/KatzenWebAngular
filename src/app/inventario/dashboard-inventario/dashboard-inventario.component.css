@@ -254,3 +254,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.inv-sin-precio {
+  margin: 0 0 20px;
+  border-color: #fcd9a0;
+  background: #fff7e6;
+}

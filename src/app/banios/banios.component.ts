@@ -96,7 +96,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   tablaInicializada = false;
   private baniosActivos: Banio[] = [];
   /** Todas las filas hidratadas (histórico); default = Hoy+Mañana; búsqueda = historial. Spec 085 B.1 */
-  private todasFilas: BanioListadoFila[] = [];
+  todasFilas: BanioListadoFila[] = [];
   /** Texto del buscador; vacío = Hoy + Mañana. */
   buscarTexto = '';
   /** Spec 025 — mes actual default; opcional semana. */
@@ -705,7 +705,8 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       const dialogRef = this.dialog.open(BanioDialogComponent, {
         ...ADMIN_DIALOG_FORM,
         panelClass: ['admin-dialog-panel', 'banio-dialog-container'],
-        data: {},
+        // Spec 146: desde el alta rápida llega la mascota ya elegida.
+        data: banio || {},
       });
 
       dialogRef

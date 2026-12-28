@@ -40,7 +40,8 @@ describe('STAFF_NAV_COMPACT + ACCESS (072)', () => {
     expect(nav).toContain('pacientes-admin');
     expect(nav).not.toContain('finanzas');
     expect(nav).not.toContain('usuarios');
-    expect(nav).not.toContain('inventario');
+    // Luis, 2026-12-23 (Spec 146): las veterinarias llevan el almacén, sin costos.
+    expect(nav).toContain('inventario');
     expect(nav).not.toEqual(modulesForStaffRole('administrador'));
   });
 
