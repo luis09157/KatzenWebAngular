@@ -57,6 +57,7 @@ interface Renglon {
 export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   @ViewChild('campo') campo?: ElementRef<HTMLInputElement>;
+  @ViewChild('campoNombre') campoNombre?: ElementRef<HTMLInputElement>;
 
   /** Peluquería y diagnóstico son servicios en el catálogo; lo que llega en cajas entra en una de estas. */
   readonly categorias = (['medicamento', 'vacuna', 'alimento', 'accesorio', 'quirurgico'] as CategoriaProducto[]).map(
@@ -71,10 +72,14 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
   proveedores: Proveedor[] = [];
   texto = '';
   sugeridos: Producto[] = [];
+  /** Spec 153: la lista completa, para quien no tiene código que escanear. */
+  viendoLista = false;
   noEsta = false;
+  /** Cómo se llegó al alta: cambia lo que se le dice a la persona. */
+  origenNuevo: 'boton' | 'texto' | 'codigo' = 'boton';
   nuevoNombre = '';
   nuevoCategoria: CategoriaProducto = 'medicamento';
-  private nuevoCodigo = '';
+  nuevoCodigo = '';
   private codigoPendiente = '';
   lineas: Renglon[] = [];
   proveedorId = '';
@@ -142,6 +147,7 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
   escribir(texto: string): void {
     this.texto = texto;
     this.noEsta = false;
+    this.viendoLista = false;
     this.sugeridos = texto.trim().length > 1 ? filtrarProductos(this.productos, texto).slice(0, 6) : [];
   }
 
@@ -153,6 +159,7 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
   agregarCodigo(codigo: string): void {
     const texto = codigo.trim();
     if (!texto) return;
+    this.viendoLista = false;
     const conCodigo = productosConCodigo(this.productos, texto);
     if (conCodigo.length === 1) return this.agregar(conCodigo[0]);
     if (conCodigo.length > 1) {
@@ -178,10 +185,33 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
   esNuevo(): void {
     const texto = this.texto.trim();
     const esCodigo = /^\d{6,}$/.test(texto);
+    this.origenNuevo = esCodigo ? 'codigo' : 'texto';
     this.nuevoCodigo = esCodigo ? texto : '';
     this.nuevoNombre = esCodigo ? '' : texto;
     this.sugeridos = [];
     this.noEsta = true;
+  }
+
+  /** Sin código que escanear: el catálogo por nombre, y escribir lo acorta. */
+  verLista(): void {
+    this.limpiarBusqueda();
+    this.viendoLista = true;
+    this.sugeridos = [...this.productos].sort((a, b) => this.nombre(a).localeCompare(this.nombre(b), 'es'));
+  }
+
+  abrirNuevo(): void {
+    this.limpiarBusqueda();
+    this.origenNuevo = 'boton';
+    this.nuevoNombre = '';
+    this.nuevoCodigo = '';
+    this.noEsta = true;
+    setTimeout(() => this.campoNombre?.nativeElement.focus());
+  }
+
+  get tituloNuevo(): string {
+    if (this.origenNuevo === 'codigo') return 'Ese código no está guardado. Si es un producto nuevo, agrégalo aquí.';
+    if (this.origenNuevo === 'texto') return 'No está en el catálogo. Agrégalo aquí mismo.';
+    return 'Producto nuevo.';
   }
 
   agregar(p: Producto): void {
@@ -212,6 +242,15 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
       this.avisos.revisa('Escribe cómo se llama el producto.');
       return;
     }
+    const codigo = this.nuevoCodigo.trim();
+    const conEseCodigo = codigo
+      ? productosConCodigo(this.productos, codigo).map((p) => this.nombre(p))[0] ||
+        this.lineas.find((l) => l.nuevo?.codigo === codigo)?.nombre
+      : '';
+    if (conEseCodigo) {
+      this.avisos.revisa(`Ese código ya es de ${conEseCodigo}.`);
+      return;
+    }
     const categoria = this.nuevoCategoria;
     this.lineas.unshift({
       clave: `nuevo-${Date.now()}`,
@@ -223,7 +262,7 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
       lote: '',
       caducidad: '',
       costo: null,
-      nuevo: { nombre, categoria, codigo: this.nuevoCodigo },
+      nuevo: { nombre, categoria, codigo },
     });
     this.guardada = null;
     this.limpiarBusqueda();
@@ -251,8 +290,9 @@ export class RecibirComponent implements OnInit, AfterViewInit, OnDestroy {
     return `Había ${textoExistencia(l.habia, l.producto)}, quedan ${textoExistencia(quedan, l.producto)}`;
   }
 
-  private limpiarBusqueda(): void {
+  limpiarBusqueda(): void {
     this.texto = '';
+    this.viendoLista = false;
     this.sugeridos = [];
     this.noEsta = false;
     if (!this.camara) this.campo?.nativeElement.focus();

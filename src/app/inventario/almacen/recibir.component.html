@@ -2,7 +2,7 @@
   <header class="alm-head">
     <div class="alm-head__titulo">
       <h1>Llegó mercancía</h1>
-      <p>Escanea todo lo que llegó y guarda una sola vez.</p>
+      <p>Agrega todo lo que llegó y guarda una sola vez.</p>
     </div>
     <a mat-stroked-button color="primary" routerLink="/admin/inventario">Volver</a>
   </header>
@@ -16,8 +16,8 @@
         type="search"
         name="texto"
         autocomplete="off"
-        placeholder="Escanea o escribe el producto"
-        aria-label="Escanea o escribe el producto"
+        placeholder="Nombre o código de barras"
+        aria-label="Nombre o código de barras"
         data-cy="recibir-buscar"
         [ngModel]="texto"
         (ngModelChange)="escribir($event)"
@@ -36,10 +36,18 @@
     (falla)="camaraFallo($event)"
   ></app-escaner-camara>
 
+  <p class="alm-pista" *ngIf="viendoLista">
+    {{
+      sugeridos.length
+        ? 'Toca el que llegó. Escribe arriba para encontrarlo más rápido.'
+        : 'Todavía no hay productos en el catálogo.'
+    }}
+  </p>
   <ul class="alm-lista" *ngIf="sugeridos.length" data-cy="recibir-sugeridos">
     <li *ngFor="let p of sugeridos; trackBy: trackProducto">
       <button type="button" class="alm-lista__opcion" (click)="agregar(p)">
-        {{ nombre(p) }}
+        <app-producto-icono [categoria]="p.categoria" [imagen]="p.imagen_url"></app-producto-icono>
+        <b>{{ nombre(p) }}</b>
         <span>{{ etiqueta(p) }}</span>
       </button>
     </li>
@@ -60,12 +68,22 @@
 
   <div class="alm-tarjeta" *ngIf="noEsta" data-cy="recibir-nuevo">
     <p>
-      <strong>No está en el catálogo.</strong> Agrégalo aquí mismo.
-      {{ esAdmin ? 'Después le pones el precio.' : 'El precio lo pone administración.' }}
+      <strong>{{ tituloNuevo }}</strong>
+      {{ esAdmin ? 'El precio se lo pones después.' : 'El precio lo pone administración.' }}
     </p>
+    <button
+      *ngIf="origenNuevo === 'codigo'"
+      mat-stroked-button
+      color="primary"
+      type="button"
+      data-cy="recibir-ya-lo-vendo"
+      (click)="verLista()"
+    >
+      Ya lo vendemos, buscarlo por nombre
+    </button>
     <label class="alm-etiqueta">
       Nombre
-      <input class="alm-campo" type="text" [(ngModel)]="nuevoNombre" data-cy="recibir-nuevo-nombre" />
+      <input #campoNombre class="alm-campo" type="text" [(ngModel)]="nuevoNombre" data-cy="recibir-nuevo-nombre" />
     </label>
     <label class="alm-etiqueta">
       Qué es
@@ -73,6 +91,18 @@
         <option *ngFor="let c of categorias" [value]="c.valor">{{ c.etiqueta }}</option>
       </select>
     </label>
+    <label class="alm-etiqueta">
+      Código del empaque (si trae)
+      <input
+        class="alm-campo"
+        type="text"
+        autocomplete="off"
+        placeholder="Déjalo vacío si no trae"
+        [(ngModel)]="nuevoCodigo"
+        data-cy="recibir-nuevo-codigo"
+      />
+    </label>
+    <button mat-stroked-button color="primary" type="button" (click)="limpiarBusqueda()">Cancelar</button>
     <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="agregarNuevo()">
       Agregar
     </button>
@@ -85,9 +115,41 @@
     </button>
   </div>
 
-  <p class="alm-vacio" *ngIf="!lineas.length && !guardada && !texto">
-    Escanea el primer producto. Cada lectura suma una pieza.
-  </p>
+  <ng-container *ngIf="!texto && !noEsta && !viendoLista && !camara">
+    <ul class="alm-lista" *ngIf="!lineas.length && !guardada; else otroMas" data-cy="recibir-formas">
+      <li>
+        <button type="button" class="alm-forma" data-cy="recibir-ver-lista" (click)="verLista()">
+          <mat-icon aria-hidden="true">list</mat-icon>
+          <span><strong>Elegir de la lista</strong>Para lo que ya vendes, aunque no traiga código.</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="alm-forma" data-cy="recibir-abrir-nuevo" (click)="abrirNuevo()">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          <span><strong>Producto nuevo</strong>Para lo que llega por primera vez. Solo pide el nombre y qué es.</span>
+        </button>
+      </li>
+      <li class="alm-forma alm-forma--nota">
+        <mat-icon aria-hidden="true">qr_code_scanner</mat-icon>
+        <span>
+          <strong>Con lector{{ hayCamara ? ' o cámara' : '' }}</strong>
+          Escanea el código de barras que ya trae el empaque. No hace falta ponerle nuestro QR.
+        </span>
+      </li>
+    </ul>
+    <ng-template #otroMas>
+      <div class="alm-otro">
+        <button mat-stroked-button color="primary" type="button" (click)="verLista()">
+          <mat-icon>list</mat-icon>
+          Elegir de la lista
+        </button>
+        <button mat-stroked-button color="primary" type="button" (click)="abrirNuevo()">
+          <mat-icon>add</mat-icon>
+          Producto nuevo
+        </button>
+      </div>
+    </ng-template>
+  </ng-container>
 
   <ng-container *ngIf="lineas.length">
     <ul class="alm-lista" data-cy="recibir-lineas">

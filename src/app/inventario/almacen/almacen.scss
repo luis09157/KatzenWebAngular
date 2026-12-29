@@ -218,7 +218,13 @@
     text-align: left;
     cursor: pointer;
 
-    span {
+    b {
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+    }
+
+    > span {
       font-size: 0.875rem;
       font-weight: 500;
       color: #51636a;
@@ -230,6 +236,65 @@
       background: #f4f7f7;
     }
   }
+}
+
+.alm-forma {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  color: #51636a;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+
+  li + li > &,
+  &--nota {
+    border-top: 1px solid #dbe5e6;
+  }
+
+  mat-icon {
+    flex: none;
+    color: #0f766e;
+  }
+
+  strong {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #13262b;
+  }
+
+  &:not(&--nota):hover,
+  &:focus-visible {
+    background: #f4f7f7;
+  }
+
+  &--nota {
+    cursor: default;
+  }
+}
+
+.alm-otro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.alm-pista {
+  margin: 0 0 8px;
+  color: #51636a;
 }
 
 .alm-tag {
@@ -320,7 +385,8 @@
 
 .alm-pie {
   position: sticky;
-  bottom: 0;
+  /* En el celular, arriba de la barra de abajo: si no, tapaba el botón de guardar. */
+  bottom: var(--admin-bottom-nav-h, 0px);
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
