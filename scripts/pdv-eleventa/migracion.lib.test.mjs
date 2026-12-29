@@ -1,0 +1,106 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { armarMigracion, destinoDe, planDeFila } from './migracion.lib.mjs';
+
+const f = (codigo, descripcion, dept, extra = {}) => ({
+  codigo,
+  descripcion,
+  dept,
+  departamento: '',
+  pcosto: 0,
+  pventa: 100,
+  existencia: -1,
+  componentes: '',
+  ...extra,
+});
+const correr = (filas, web = {}, importados = []) =>
+  armarMigracion(filas, web, importados, { ahora: 'T', nuevoId: (t, c) => `${t}-${c}` });
+const P = 'Katzen/Inventario/Productos';
+const S = 'Katzen/ServiciosClinica';
+
+test('cada renglón va a su lugar', () => {
+  assert.equal(destinoDe(f('SD01', 'Servicio A Domicilio', 2)), 'servicio');
+  assert.equal(destinoDe(f('B1', '1-Baño', 7)), 'peluqueria');
+  assert.equal(destinoDe(f('KTZ009', 'Pensión', 2)), 'pension');
+  assert.equal(destinoDe(f('V002', 'Vacuna Rabia', 2, { existencia: 4 })), 'vacuna');
+  assert.equal(destinoDe(f('VAC001', 'Paquete', 8, { componentes: 'V002=1' })), 'paquete');
+  assert.equal(destinoDe(f('X1', 'MI Gasas', 15, { existencia: 4 })), 'insumo');
+  assert.equal(destinoDe(f('X2', 'UI Mesa', 14, { existencia: 1 })), 'equipo');
+  assert.equal(destinoDe(f('A1', 'Croquetas', 3, { existencia: 1 })), 'producto');
+});
+
+test('domicilio se crea como servicio, pide el monto y sale de Inventario', () => {
+  const p = { d: { pdvCodigo: 'SD01', nombre: 'Servicio A Domicilio', activo: true } };
+  const { updates } = correr([f('SD01', 'Servicio A Domicilio', 2)], { productos: p });
+  const s = updates[`${S}/servicio-SD01`];
+  assert.equal(s.precio_venta, 0);
+  assert.equal(s.esDomicilio, true);
+  assert.equal(updates[`${P}/d/activo`], false);
+});
+
+test('servicio con costo lleva su costo; una prueba con kit también se cuenta', () => {
+  const { updates } = correr([f('EXAM008', 'SNAP 4Dx', 2, { pcosto: 368.49, pventa: 700, existencia: 2 })]);
+  assert.equal(updates[`${S}/servicio-EXAM008`].precio_costo, 368.49);
+  const kit = updates[`${P}/producto-EXAM008`];
+  assert.equal(kit.stock_actual, 2);
+  assert.equal(kit.precio_venta, 0);
+  assert.equal(kit.visiblePos, false);
+});
+
+test('precio importado se corrige y el puesto a mano se respeta', () => {
+  const productos = {
+    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 116, stock_actual: 1, activo: true },
+    b: { pdvCodigo: 'B', nombre: 'B', precio_venta: 150, stock_actual: 1, activo: true },
+  };
+  const imp = ['A', 'B'].map((c) => ({ pdvCodigo: c, nombre: c, precio_venta: 116 }));
+  const filas = ['A', 'B'].map((c) => f(c, c, 5, { existencia: 1 }));
+  const { updates, renglones } = correr(filas, { productos }, imp);
+  assert.equal(updates[`${P}/a/precio_venta`], 100);
+  assert.equal(updates[`${P}/b/precio_venta`], undefined);
+  assert.match(renglones[1].avisos[0], /a mano/);
+});
+
+test('no pisa la existencia si hubo movimientos en la web ni revive lo borrado', () => {
+  const productos = {
+    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 100, stock_actual: 3, activo: true },
+    b: { pdvCodigo: 'B', nombre: 'B', precio_venta: 100, stock_actual: 3, activo: false },
+  };
+  const movimientos = { m: { producto_id: 'a', tipo: 'salida', created_at: '2026-12-20T00:00:00Z' } };
+  const filas = ['A', 'B'].map((c) => f(c, c, 5, { existencia: 9 }));
+  const { updates } = correr(filas, { productos, movimientos });
+  assert.equal(updates[`${P}/a/stock_actual`], undefined);
+  assert.equal(
+    Object.keys(updates).some((k) => k.startsWith(`${P}/b`)),
+    false
+  );
+});
+
+test('insumo oculto por la importación vuelve sin venderse; lo repetido no se crea', () => {
+  const productos = {
+    i: { pdvCodigo: 'I', nombre: 'MI Gasas', precio_venta: 50, stock_actual: 9, activo: false, visiblePos: false },
+  };
+  const { updates } = correr([f('I', 'MI Gasas', 15, { existencia: 9 }), f('VAC012', 'Repetido', 2)], { productos });
+  assert.equal(updates[`${P}/i/activo`], true);
+  assert.equal(updates[`${P}/i/precio_venta`], 0);
+  assert.equal(updates[`${S}/servicio-VAC012`], undefined);
+});
+
+test('correr dos veces no cambia nada la segunda', () => {
+  const filas = [
+    f('A', 'A', 5, { existencia: 3 }),
+    f('KTZ001', 'Consulta', 2, { pventa: 200 }),
+    f('G001', 'Corte De Uñas', 7),
+  ];
+  const uno = correr(filas).updates;
+  const web = { productos: {}, servicios: {}, movimientos: {} };
+  for (const [r, v] of Object.entries(uno)) {
+    if (r.startsWith(P)) web.productos[v.id] = v;
+    else if (r.startsWith(S)) web.servicios[v.id] = v;
+    else web.movimientos[v.id] = v;
+  }
+  assert.deepEqual(correr(filas, web).updates, {});
+});
+
+test('furacine suelta, sin existencia, sigue siendo producto', () => {
+  assert.equal(planDeFila(f('F01', 'Furacine Jeringa', 12)).existencia, null);
+});

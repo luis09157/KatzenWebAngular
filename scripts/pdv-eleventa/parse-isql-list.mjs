@@ -53,7 +53,8 @@ const DEPTOS = {
   11: 'Ropa',
   12: 'Farmacia',
   13: 'UsoInterno',
-  14: 'Equipo'
+  14: 'Equipo',
+  15: 'Material e Insumos',
 };
 
 const rows = parseListOn(text).filter((r) => r.CODIGO);
@@ -72,7 +73,7 @@ const productos = rows.map((r) => ({
   invMaximo: r.DINVMAXIMO === '' || r.DINVMAXIMO == null ? null : Number(r.DINVMAXIMO),
   porcentajeGanancia: r.PORCENTAJE_GANANCIA === '' ? null : Number(r.PORCENTAJE_GANANCIA),
   componentes: r.COMPONENTES || '',
-  impuestos: r.IMPUESTOS || ''
+  impuestos: r.IMPUESTOS || '',
 }));
 
 const ultimaVenta =
@@ -92,12 +93,12 @@ const payload = {
     pfinal: 'no existe — se usa PVENTA',
     stock: 'DINVENTARIO',
     ivaCatalogo: { nombre: 'IVA', porcentaje: 16, activo: false, defecto: false },
-    configImpuestosUsa: 0
+    configImpuestosUsa: 0,
   },
   conteos: {
-    productos: productos.length
+    productos: productos.length,
   },
-  productos
+  productos,
 };
 writeFileSync(dest, JSON.stringify(payload, null, 2), 'utf8');
 console.log('OK', productos.length, 'productos →', dest);

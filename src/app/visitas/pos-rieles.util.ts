@@ -67,6 +67,7 @@ export function rielDeProducto(producto: Producto | null | undefined): PosRiel |
 export function filtrarProductosPorRiel(productos: Producto[] | null | undefined, riel: PosRiel): Producto[] {
   // Pensión no es anaquel: solo estancias (spec 091).
   if (riel === 'pension') return [];
-  const rows = (productos || []).filter((p) => p && p.activo !== false);
+  // Los insumos (visiblePos: false) se cuentan en Inventario, pero no se cobran.
+  const rows = (productos || []).filter((p) => p && p.activo !== false && p.visiblePos !== false);
   return rows.filter((p) => rielDeProducto(p) === riel);
 }

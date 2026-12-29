@@ -86,4 +86,10 @@ describe('pos-rieles.util', () => {
       'demo-pos-peluqueria-1',
     ]);
   });
+
+  it('un insumo (visiblePos false) no se ofrece en caja', () => {
+    const gasas = prod({ id: 'g', categoria: 'quirurgico', nombre: 'MI Gasas', visiblePos: false });
+    expect(filtrarProductosPorRiel([gasas], 'consulta')).toEqual([]);
+    expect(filtrarProductosPorRiel([gasas], 'petshop')).toEqual([]);
+  });
 });

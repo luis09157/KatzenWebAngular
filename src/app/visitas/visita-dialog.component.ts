@@ -1320,7 +1320,10 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     if (!q) return;
     this.catalogSearch.setValue(q);
     this.posTab = 'petshop';
-    const exact = resolverProductoEscaneado(this.productosCatalogo, q);
+    const exact = resolverProductoEscaneado(
+      this.productosCatalogo.filter((p) => p.visiblePos !== false),
+      q
+    );
     if (!exact) {
       this.cerrarSheet();
       return;
@@ -1896,7 +1899,7 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
     if (!pid || this.soloLectura) return;
     if (this.lineas.some((l) => l.productoId === pid && l.categoria === 'venta_producto')) return;
     const p = this.productosCatalogo.find((row) => row.id === pid);
-    if (!p) return;
+    if (!p || p.visiblePos === false) return;
     this.pushProducto(p, Math.max(1, Number(this.data?.productoCantidad) || 1));
   }
 
