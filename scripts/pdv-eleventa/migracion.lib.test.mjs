@@ -182,3 +182,18 @@ test('migración final: reemplaza la existencia aunque se haya vendido en la pru
   const { updates } = armarMigracion([f('A', 'A', 5, { existencia: 9 })], { productos, movimientos }, [], opciones);
   assert.equal(updates[`${P}/a/stock_actual`], 9);
 });
+
+test('corrige la categoría importada y respeta la que se cambió en la web', () => {
+  const base = { precio_venta: 100, stock_actual: 1, activo: true };
+  const productos = {
+    a: { ...base, pdvCodigo: 'A', nombre: 'Bravecto', categoria: 'accesorio' },
+    b: { ...base, pdvCodigo: 'B', nombre: 'Yummy Queso', categoria: 'accesorio' },
+    c: { ...base, pdvCodigo: 'C', nombre: 'Shampoo Coco', categoria: 'medicamento' },
+  };
+  const imp = ['A', 'B', 'C'].map((c) => ({ pdvCodigo: c, nombre: c, precio_venta: 116, categoria: 'accesorio' }));
+  const filas = [f('A', 'Bravecto', 12), f('B', 'Yummy Queso', 5), f('C', 'Shampoo Coco', 5)];
+  const { updates } = correr(filas, { productos }, imp);
+  assert.equal(updates[`${P}/a/categoria`], 'medicamento');
+  assert.equal(updates[`${P}/b/categoria`], 'alimento');
+  assert.equal(updates[`${P}/c/categoria`], undefined);
+});

@@ -118,8 +118,11 @@ export function categoriaDe(destino, f) {
     if (/tiras/.test(n)) return 'diagnostico';
     return dept === 13 ? 'medicamento' : 'quirurgico';
   }
-  if (dept === 3) return 'alimento';
+  // Premios, botanas y leches son alimento aunque en Eleventa estén en Petshop o Farmacia.
+  if (dept === 3 || /^(yummy|snack|carnaza|carry outs|crema de cacahuate|aceite de salmon|leche para|growlac)/.test(n))
+    return 'alimento';
   if (dept === 12) return 'medicamento';
+  if (/^(shampoo|fragancia|espuma|limpiador de patitas|toallitas)/.test(n)) return 'peluqueria';
   return 'accesorio';
 }
 
@@ -191,6 +194,8 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId, reempla
   const nombreImportado = new Map(
     (importados || []).map((p) => [codigoNorm(p.pdvCodigo), String(p.nombre || '').trim()])
   );
+
+  const categoriaImportada = new Map((importados || []).map((p) => [codigoNorm(p.pdvCodigo), p.categoria]));
 
   const prodPorCodigo = new Map();
   for (const [id, p] of Object.entries(productos)) {
@@ -438,6 +443,8 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId, reempla
     }
     // Nombre nuevo solo si nadie lo cambió en la web.
     if (String(p.nombre || '').trim() === nombreImportado.get(codigo) && nombre !== p.nombre) campos.nombre = nombre;
+    // La categoría se corrige igual: solo si sigue como la dejó la importación.
+    if (seVende && p.categoria === categoriaImportada.get(codigo)) campos.categoria = categoriaDe(destino, f);
     if (plan.kit.length) Object.assign(campos, { esKit: true, kitComponentes: plan.kit });
     const antes = Number(p.stock_actual) || 0;
     r.existenciaWeb = antes;
