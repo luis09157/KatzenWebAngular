@@ -1,68 +1,86 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { Router } from '@angular/router';
-import { MatDialog } from '@angular/material/dialog';
-import { InventarioService } from '../inventario.service';
-import { Alerta, Producto } from '../../shared/inventario.models';
-import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
-import Swal from '../../core/ui/katzen-swal';
-import { LoggerService } from '../../core/logger.service';
-import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { AvisosService } from '../../core/avisos/avisos.service';
+import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
+import { LoggerService } from '../../core/logger.service';
+import { Producto } from '../../shared/inventario.models';
+import { EtiquetaExistencia, caducidadCorta, etiquetaExistencia, textoListaPorPedir } from '../almacen/almacen.util';
+import { VistaPorAtender, productosPorAtender, textoCaducidad, yaCaduco } from '../inventario-resumen.util';
+import { textoExistencia } from '../inventario-unidades.util';
+import { InventarioService } from '../inventario.service';
+import { SalidaDialogComponent } from '../movimientos/salida-dialog.component';
+import { OrdenDialogComponent } from '../ordenes/orden-dialog.component';
+import { ProductoDialogComponent } from '../productos/producto-dialog.component';
+import { ServiciosEnInventarioDialogComponent } from '../servicios-en-inventario/servicios-en-inventario-dialog.component';
+import { ServiciosEnInventarioService } from '../servicios-en-inventario.service';
 
+/** Spec 151 — «Por atender»: sale de los productos de hoy, no de avisos guardados que había que «resolver». */
 @Component({
   selector: 'app-alertas',
   templateUrl: './alertas.component.html',
-  styleUrls: ['./alertas.component.scss'],
+  styleUrls: ['../almacen/almacen.scss', '../dashboard-inventario/inventario-panel.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class AlertasComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
-  alertas: Alerta[] = [];
-  alertasFiltradas: Alerta[] = [];
-  productos: Map<string, Producto> = new Map();
   loading = true;
-
-  filtroTipo = 'todas';
-  filtroPrioridad = 'todas';
-
-  tiposAlerta = [
-    { valor: 'todas', etiqueta: 'Todas', icono: 'notifications', color: '#757575' },
-    { valor: 'stock_bajo', etiqueta: 'Stock Bajo', icono: 'inventory', color: '#f44336' },
-    { valor: 'por_caducar', etiqueta: 'Por Caducar', icono: 'event_busy', color: '#ff9800' },
-    { valor: 'caducado', etiqueta: 'Caducado', icono: 'cancel', color: '#d32f2f' },
-    { valor: 'punto_reorden', etiqueta: 'Punto de Reorden', icono: 'shopping_cart', color: '#ffc107' },
-  ];
-
-  prioridades = [
-    { valor: 'todas', etiqueta: 'Todas' },
-    { valor: 'critica', etiqueta: 'Crítica', color: '#d32f2f' },
-    { valor: 'alta', etiqueta: 'Alta', color: '#f44336' },
-    { valor: 'media', etiqueta: 'Media', color: '#ff9800' },
-    { valor: 'baja', etiqueta: 'Baja', color: '#2196f3' },
+  ver: VistaPorAtender = 'pedir';
+  /** Servicios guardados como producto, marcados para mover (spec 100). */
+  servicios = 0;
+  listas: Record<VistaPorAtender, Producto[]> = { pedir: [], caduca: [], precio: [] };
+  readonly vistas: ReadonlyArray<{ valor: VistaPorAtender; etiqueta: string; vacio: string }> = [
+    { valor: 'pedir', etiqueta: 'Por pedir', vacio: 'Nada por pedir: todo está arriba de su mínimo.' },
+    { valor: 'caduca', etiqueta: 'Caduca pronto', vacio: 'Nada por caducar.' },
+    { valor: 'precio', etiqueta: 'Sin precio', vacio: 'Todos los productos tienen precio.' },
   ];
 
   constructor(
     private avisos: AvisosService,
-    private inventarioService: InventarioService,
-    private router: Router,
+    private inventario: InventarioService,
     private dialog: MatDialog,
+    private route: ActivatedRoute,
+    private router: Router,
+    private serviciosEnInventario: ServiciosEnInventarioService,
     private logger: LoggerService
   ) {}
 
-  ngOnInit(): void {
-    void this.refrescarAlertasAlAbrir();
+  get visibles(): Producto[] {
+    return this.listas[this.ver];
   }
 
-  /** Spec 069 — genera sin pedir confirmación y luego lista. */
-  private async refrescarAlertasAlAbrir(): Promise<void> {
-    this.loading = true;
-    try {
-      await this.inventarioService.generarAlertasAutomaticas();
-    } catch (error) {
-      this.logger.error('Error al generar alertas al abrir:', error);
-    }
-    this.cargarDatos();
+  get textoVacio(): string {
+    return this.vistas.find((v) => v.valor === this.ver)?.vacio || '';
+  }
+
+  get enlaceWhatsApp(): string {
+    return `https://wa.me/?text=${encodeURIComponent(textoListaPorPedir(this.listas.pedir))}`;
+  }
+
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.ver = this.vistas.find((v) => v.valor === params.get('ver'))?.valor || 'pedir';
+    });
+    this.inventario
+      .getProductos()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (productos) => {
+          this.listas = {
+            pedir: productosPorAtender(productos, 'pedir'),
+            caduca: productosPorAtender(productos, 'caduca'),
+            precio: productosPorAtender(productos, 'precio'),
+          };
+          this.loading = false;
+        },
+        error: (error) => {
+          this.loading = false;
+          void this.avisos.error(error, 'cargar el inventario');
+        },
+      });
+    void this.contarServicios();
   }
 
   ngOnDestroy(): void {
@@ -70,313 +88,83 @@ export class AlertasComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  cargarDatos(): void {
-    this.loading = true;
-    this.inventarioService
-      .getProductos()
+  cambiar(ver: VistaPorAtender): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { ver }, replaceUrl: true });
+  }
+
+  existencia(p: Producto): EtiquetaExistencia {
+    if (this.ver === 'caduca') return { texto: textoCaducidad(p), tono: yaCaduco(p) ? 'cero' : 'pedir' };
+    return etiquetaExistencia(p);
+  }
+
+  detalle(p: Producto): string {
+    if (this.ver === 'pedir') return `Mínimo ${textoExistencia(p.stock_minimo, p)}`;
+    const hay = `Hay ${textoExistencia(p.stock_actual, p)}`;
+    return this.ver === 'caduca' ? `${hay} · ${caducidadCorta(p.fecha_caducidad)}` : hay;
+  }
+
+  accion(p: Producto): string {
+    if (this.ver === 'pedir') return 'Pedir';
+    if (this.ver === 'precio') return 'Poner precio';
+    return yaCaduco(p) ? 'Dar de baja' : 'Ver ficha';
+  }
+
+  atender(p: Producto): void {
+    if (this.ver === 'pedir') {
+      this.pedir(p);
+    } else if (this.ver === 'caduca' && yaCaduco(p)) {
+      this.dialog.open(SalidaDialogComponent, {
+        ...ADMIN_DIALOG_FORM,
+        data: {
+          productoId: p.id,
+          motivoDefault: 'merma',
+          hideRegistrarEnCaja: true,
+          titulo: 'Dar de baja lo caducado',
+          subtitulo: 'Anota cuántos tiras. Se descuentan de la existencia.',
+        },
+      });
+    } else {
+      this.abrirFicha(p);
+    }
+  }
+
+  abrirFicha(p: Producto): void {
+    this.dialog.open(ProductoDialogComponent, { ...ADMIN_DIALOG_CONFIG, data: { producto: p, modoEdicion: true } });
+  }
+
+  trackProducto(_: number, p: Producto): string {
+    return p.id || p.nombre;
+  }
+
+  revisarServicios(): void {
+    this.dialog
+      .open(ServiciosEnInventarioDialogComponent, { ...ADMIN_DIALOG_CONFIG, width: '720px' })
+      .afterClosed()
       .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (productos) => {
-          productos.forEach((p) => {
-            if (p.id) this.productos.set(p.id, p);
-          });
-          this.inventarioService
-            .getAlertasVigentes()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe({
-              next: (alertas) => {
-                this.alertas = alertas;
-                this.aplicarFiltros();
-                this.loading = false;
-              },
-              error: (error) => {
-                this.logger.error('Error al cargar alertas:', error);
-                this.loading = false;
-              },
-            });
-        },
-        error: (error) => {
-          this.logger.error('Error al cargar productos:', error);
-          this.loading = false;
-        },
+      .subscribe((movio) => {
+        if (movio) void this.contarServicios();
       });
   }
 
-  aplicarFiltros(): void {
-    let filtradas = [...this.alertas];
-
-    // Filtrar por tipo
-    if (this.filtroTipo !== 'todas') {
-      filtradas = filtradas.filter((a) => a.tipo === this.filtroTipo);
-    }
-
-    // Filtrar por prioridad
-    if (this.filtroPrioridad !== 'todas') {
-      filtradas = filtradas.filter((a) => a.prioridad === this.filtroPrioridad);
-    }
-
-    // Ordenar por prioridad y fecha
-    filtradas.sort((a, b) => {
-      const prioridadOrden = { critica: 1, alta: 2, media: 3, baja: 4 };
-      const ordenA = prioridadOrden[a.prioridad as keyof typeof prioridadOrden] || 5;
-      const ordenB = prioridadOrden[b.prioridad as keyof typeof prioridadOrden] || 5;
-
-      if (ordenA !== ordenB) return ordenA - ordenB;
-      return new Date(b.fecha_alerta).getTime() - new Date(a.fecha_alerta).getTime();
-    });
-
-    this.alertasFiltradas = filtradas;
-  }
-
-  getProductoNombre(productoId: string): string {
-    return this.productos.get(productoId)?.nombre || 'Desconocido';
-  }
-
-  getProductoStock(productoId: string): number {
-    return this.productos.get(productoId)?.stock_actual || 0;
-  }
-
-  getProductoUnidad(productoId: string): string {
-    return this.productos.get(productoId)?.unidad_medida || '';
-  }
-
-  irAProductos(): void {
-    this.router.navigate(['/admin/inventario/productos']);
-  }
-
-  tituloAlerta(alerta: Alerta): string {
-    const msg = String(alerta?.mensaje || '').trim();
-    if (msg) {
-      return msg;
-    }
-    const nombre =
-      String(alerta?.producto_nombre || '').trim() || this.getProductoNombre(alerta?.producto_id) || 'Producto';
-    return `${this.etiquetaTipo(alerta?.tipo)}: ${nombre}`;
-  }
-
-  /** Detalle de la alerta (no solo saltar al catálogo). */
-  async verDetalleAlerta(alerta: Alerta): Promise<void> {
-    const nombre = String(alerta.producto_nombre || '').trim() || this.getProductoNombre(alerta.producto_id) || '—';
-    const stock = `${this.getProductoStock(alerta.producto_id)} ${this.getProductoUnidad(alerta.producto_id)}`.trim();
-    const puedeOc = alerta.tipo === 'stock_bajo' || alerta.tipo === 'punto_reorden';
-
-    const result = await Swal.fireConLetrero(
-      'Alerta de inventario',
-      {
-        icon: 'warning',
-        title: this.prioridadCorta(alerta.prioridad),
-        html: `
-        <div style="text-align:left;font-size:0.95rem;line-height:1.45">
-          <p style="margin:0 0 10px;font-weight:600;color:#0f172a">${this.escapeHtml(this.tituloAlerta(alerta))}</p>
-          <p style="margin:0 0 6px;color:#475569"><strong>Tipo:</strong> ${this.escapeHtml(this.etiquetaTipo(alerta.tipo))}</p>
-          <p style="margin:0 0 6px;color:#475569"><strong>Producto:</strong> ${this.escapeHtml(nombre)}</p>
-          <p style="margin:0 0 6px;color:#475569"><strong>Stock actual:</strong> ${this.escapeHtml(stock || '—')}</p>
-          <p style="margin:0;color:#475569"><strong>Fecha:</strong> ${this.escapeHtml(this.formatearFecha(alerta.fecha_alerta))}</p>
-        </div>
-      `,
-        showDenyButton: !!alerta.producto_id,
-        showCancelButton: puedeOc,
-        confirmButtonText: alerta.estado === 'resuelta' ? 'Cerrar' : 'Resolver alerta',
-        denyButtonText: 'Ver producto',
-        cancelButtonText: 'Orden de compra',
-        reverseButtons: true,
-      },
-      'alerta'
-    );
-
-    if (result.isConfirmed && alerta.estado !== 'resuelta') {
-      await this.resolverAlerta(alerta);
-      return;
-    }
-    if (result.isDenied && alerta.producto_id) {
-      this.verProducto(alerta.producto_id);
-      return;
-    }
-    if (result.dismiss === Swal.DismissReason.cancel && puedeOc) {
-      this.crearOrdenDesdeAlerta(alerta);
+  private async contarServicios(): Promise<void> {
+    try {
+      this.servicios = (await this.serviciosEnInventario.detectar()).filter((x) => x.sugeridoMover).length;
+    } catch (error) {
+      this.logger.error('Inventario: no se pudieron revisar los servicios', error);
+      this.servicios = 0;
     }
   }
 
-  private escapeHtml(value: string): string {
-    return String(value || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  verProducto(productoId: string): void {
-    this.router.navigate(['/admin/inventario/productos'], {
-      queryParams: { highlight: productoId },
-    });
-  }
-
-  /** Spec 031: stock bajo → OC con producto (y proveedor principal si existe). */
-  crearOrdenDesdeAlerta(alerta: Alerta): void {
-    if (!alerta?.producto_id) return;
-    const producto = this.productos.get(alerta.producto_id);
-    const ref = this.dialog.open(OrdenDialogComponent, {
+  /** Spec 031: el pedido se abre con el producto y su proveedor, si lo tiene. */
+  private pedir(p: Producto): void {
+    this.dialog.open(OrdenDialogComponent, {
       ...ADMIN_DIALOG_FORM,
       disableClose: true,
       data: {
-        productoId: alerta.producto_id,
-        proveedorId: producto?.proveedor_principal_id || undefined,
-        cantidad: Math.max(1, Number(producto?.stock_minimo) || 1),
+        productoId: p.id,
+        proveedorId: p.proveedor_principal_id || undefined,
+        cantidad: Math.max(1, Number(p.stock_minimo) || 1),
       },
     });
-    ref
-      .afterClosed()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((ok) => {
-        if (ok) {
-          this.avisos.listo('Orden creada', 'Puedes verla en Órdenes de compra.');
-        }
-      });
-  }
-
-  getColorAlerta(prioridad: string): string {
-    const colores: { [key: string]: string } = {
-      critica: '#d32f2f',
-      alta: '#f44336',
-      media: '#ff9800',
-      baja: '#2196f3',
-    };
-    return colores[prioridad] || '#757575';
-  }
-
-  getIconoAlerta(tipo: string): string {
-    const alerta = this.tiposAlerta.find((t) => t.valor === tipo);
-    return alerta?.icono || 'notifications';
-  }
-
-  /** Badge corto para fila densa (no “CRITICA” a ancho completo). */
-  prioridadCorta(prioridad: string): string {
-    const map: Record<string, string> = {
-      critica: 'Crítica',
-      alta: 'Alta',
-      media: 'Media',
-      baja: 'Baja',
-    };
-    return map[prioridad] || prioridad;
-  }
-
-  etiquetaTipo(tipo: string): string {
-    return this.tiposAlerta.find((t) => t.valor === tipo)?.etiqueta || tipo;
-  }
-
-  async resolverAlerta(alerta: Alerta): Promise<void> {
-    if (!alerta.id) return;
-
-    const result = await Swal.fire({
-      title: '¿Resolver alerta?',
-      text: '¿Deseas marcar esta alerta como resuelta?',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, resolver',
-      cancelButtonText: 'Cancelar',
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await this.inventarioService.resolverAlerta(alerta.id);
-        this.avisos.listo('Alerta resuelta');
-        this.cargarDatos();
-      } catch (error) {
-        console.error('❌ Error al resolver alerta:', error);
-        void this.avisos.error(error, 'resolver alerta');
-      }
-    }
-  }
-
-  async resolverTodas(): Promise<void> {
-    const alertasActivas = this.alertasFiltradas.filter((a) => a.estado === 'pendiente' || a.estado === 'en_proceso');
-
-    if (alertasActivas.length === 0) {
-      this.avisos.aviso('Sin alertas', 'No hay alertas pendientes para resolver');
-      return;
-    }
-
-    const result = await Swal.fire({
-      title: `¿Resolver ${alertasActivas.length} alertas?`,
-      text: 'Se marcarán todas las alertas visibles como resueltas',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, resolver todas',
-      cancelButtonText: 'Cancelar',
-    });
-
-    if (result.isConfirmed) {
-      try {
-        for (const alerta of alertasActivas) {
-          if (alerta.id) {
-            await this.inventarioService.resolverAlerta(alerta.id);
-          }
-        }
-        Swal.fire({
-          icon: 'success',
-          title: 'Alertas resueltas',
-          text: `${alertasActivas.length} alertas marcadas como resueltas`,
-          timer: 2000,
-          showConfirmButton: false,
-        });
-        this.cargarDatos();
-      } catch (error) {
-        console.error('❌ Error al resolver alertas:', error);
-        void this.avisos.error(error, 'resolver alerta');
-      }
-    }
-  }
-
-  getEstadisticas() {
-    const activas = this.alertas.filter((a) => a.estado !== 'resuelta');
-    const criticas = activas.filter((a) => a.prioridad === 'critica').length;
-    const altas = activas.filter((a) => a.prioridad === 'alta').length;
-    const medias = activas.filter((a) => a.prioridad === 'media').length;
-    const bajas = activas.filter((a) => a.prioridad === 'baja').length;
-    const porCaducar = activas.filter((a) => a.tipo === 'por_caducar').length;
-    const caducados = activas.filter((a) => a.tipo === 'caducado').length;
-    const stockBajo = activas.filter((a) => a.tipo === 'stock_bajo').length;
-    const puntoReorden = activas.filter((a) => a.tipo === 'punto_reorden').length;
-
-    return {
-      criticas,
-      altas,
-      medias,
-      bajas,
-      activas: activas.length,
-      total: this.alertas.length,
-      porCaducar,
-      caducados,
-      stockBajo,
-      puntoReorden,
-    };
-  }
-
-  formatearFecha(fecha: string): string {
-    const date = new Date(fecha);
-    return date.toLocaleString('es-MX', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-
-  limpiarFiltros(): void {
-    this.filtroTipo = 'todas';
-    this.filtroPrioridad = 'todas';
-    this.aplicarFiltros();
-  }
-
-  async generarAlertasAutomaticas(): Promise<void> {
-    this.loading = true;
-    try {
-      await this.inventarioService.generarAlertasAutomaticas();
-      this.cargarDatos();
-    } catch (error) {
-      this.loading = false;
-      void this.avisos.error(error, 'generar alertas');
-    }
   }
 }

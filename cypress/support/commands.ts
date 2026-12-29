@@ -144,12 +144,12 @@ Cypress.Commands.add('visitAdminModule', (path: string) => {
       productos: 'Productos',
       movimientos: 'Movimientos',
       proveedores: 'Proveedores',
-      ordenes: 'Órdenes de compra',
-      alertas: 'Alertas',
-      reportes: 'Reportes'
+      ordenes: 'Pedidos',
+      reportes: 'Informes'
     };
-    const cardTitle = cardTitles[inventarioSubRoute[1]] || inventarioSubRoute[1];
-    cy.contains('.feature-card__title', cardTitle, { timeout: 15000 }).click({ force: true });
+    const cardTitle = cardTitles[inventarioSubRoute[1]];
+    if (cardTitle) cy.contains('.invp-nav a', cardTitle, { timeout: 15000 }).click({ force: true });
+    else cy.navigateAdmin(path); // «Por atender» solo sale en el inicio si hay algo pendiente.
     cy.url({ timeout: 15000 }).should('include', path);
     return;
   }

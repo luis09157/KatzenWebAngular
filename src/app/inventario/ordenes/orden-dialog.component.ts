@@ -199,7 +199,7 @@ export class OrdenDialogComponent implements OnInit {
 
       await this.inventarioService.crearOrdenCompra(ordenData);
 
-      this.avisos.listo('Orden creada', 'La orden de compra ha sido registrada');
+      this.avisos.listo('Pedido creado', 'Lo ves en Inventario, en Pedidos.');
 
       this.dialogRef.close(true);
     } catch (error) {

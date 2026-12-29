@@ -124,30 +124,6 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     this.dataSource.paginator?.firstPage();
   }
 
-  get kpiTotal(): number {
-    return this.productos.filter((p) => p.activo !== false).length;
-  }
-
-  get kpiStockBajo(): number {
-    return this.totalPorPedir;
-  }
-
-  get kpiInvertido(): number {
-    return this.productos
-      .filter((p) => p.activo !== false && (Number(p.stock_actual) || 0) > 0)
-      .reduce((a, p) => a + (Number(p.stock_actual) || 0) * (Number(p.precio_compra) || 0), 0);
-  }
-
-  get kpiValorVenta(): number {
-    return this.productos
-      .filter((p) => p.activo !== false && (Number(p.stock_actual) || 0) > 0)
-      .reduce((a, p) => a + (Number(p.stock_actual) || 0) * (Number(p.precio_venta) || 0), 0);
-  }
-
-  formatMoney(n: number): string {
-    return `$${(Number(n) || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 })}`;
-  }
-
   gananciaNeta(producto: Producto): number {
     return desglosarPrecioIvaIncluido({
       precioVenta: producto.precio_venta,
@@ -168,11 +144,12 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.filtroProveedorId = params.get('proveedorId') || '';
-      // Desde el inicio de Inventario: ?q=texto · ?porPedir=1
+      // Desde el inicio de Inventario: ?q=texto · ?porPedir=1 · ?categoria=vacuna
       this.filtro = {
         ...this.filtro,
         texto: params.get('q') || this.filtro.texto,
         porPedir: params.get('porPedir') === '1' || this.filtro.porPedir,
+        categoria: params.get('categoria') || this.filtro.categoria,
       };
       const solo = params.get('solo');
       if (solo === 'precio' || solo === 'caduca') this.filtro.solo = solo;

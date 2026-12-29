@@ -261,34 +261,6 @@
     </app-admin-data-panel>
   </div>
 
-  <p class="section-eyebrow">Resumen del módulo</p>
-  <app-admin-kpi-grid>
-    <app-admin-stat-card
-      accent="blue"
-      [value]="kpiTotal"
-      label="Total movimientos"
-      hint="Histórico visible"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="green"
-      [value]="kpiEntradas"
-      label="Entradas"
-      hint="Ingresos a stock"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="orange"
-      [value]="kpiSalidas"
-      label="Salidas"
-      hint="Consumo / venta"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="pink"
-      [value]="kpiMermas"
-      label="Mermas"
-      hint="Pérdidas registradas"
-    ></app-admin-stat-card>
-  </app-admin-kpi-grid>
-
   <app-flow-hint
     icon="inventory_2"
     message="Las salidas por venta directa van al ticket del día (recepción). Usa «Ver ticket» si el movimiento está vinculado a una cuenta."

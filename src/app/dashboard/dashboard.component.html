@@ -244,12 +244,12 @@
       <app-admin-data-panel
         *ngIf="verStockBajo && stockBajoCount > 0"
         accent="orange"
-        title="Stock bajo"
-        [description]="stockBajoCount + ' alertas de reposición'"
+        title="Inventario por atender"
+        [description]="stockBajoCount + (stockBajoCount === 1 ? ' producto por pedir o por caducar' : ' productos por pedir o por caducar')"
         [showLegend]="false"
       >
         <p class="operacion-hub__link">
-          <a routerLink="/admin/inventario/alertas">Ver alertas de inventario →</a>
+          <a routerLink="/admin/inventario/alertas">Ver cuáles →</a>
         </p>
       </app-admin-data-panel>
 

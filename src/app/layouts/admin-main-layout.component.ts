@@ -1,3 +1,4 @@
+import { contarPorAtender } from '../inventario/inventario-resumen.util';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, HostListener, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { Subject } from 'rxjs';
@@ -400,11 +401,12 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
 
   private suscribirAlertasStock(): void {
     this.inventarioService
-      .getAlertasVigentes()
+      .getProductos()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (alertas) => {
-          this.alertasStockCount = (alertas || []).filter((a) => a.estado !== 'resuelta').length;
+        next: (productos) => {
+          // Spec 151 — productos, no avisos guardados: el mismo número que se ve al abrirlo.
+          this.alertasStockCount = contarPorAtender(productos || []);
         },
         error: () => {
           this.alertasStockCount = 0;

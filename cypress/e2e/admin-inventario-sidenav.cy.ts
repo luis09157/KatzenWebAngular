@@ -1,6 +1,6 @@
 /**
  * Inventario: una sola entrada en el menú lateral (spec 096 F4, reemplaza 027).
- * Las secciones se abren desde las tarjetas de la pantalla de Inventario.
+ * Las secciones se abren desde la pantalla de Inventario.
  */
 describe('Admin sidenav — Inventario una sola entrada', () => {
   before(function () {
@@ -10,12 +10,12 @@ describe('Admin sidenav — Inventario una sola entrada', () => {
   });
 
   const secciones: Array<{ card: string; path: string; title: string; container: string }> = [
-    { card: 'Productos', path: '/admin/inventario/productos', title: 'Catálogo de Productos', container: '.admin-page' },
+    { card: 'Productos', path: '/admin/inventario/productos', title: 'Productos', container: '.admin-page' },
     { card: 'Movimientos', path: '/admin/inventario/movimientos', title: 'Historial de movimientos', container: '.admin-page' },
     { card: 'Proveedores', path: '/admin/inventario/proveedores', title: 'Proveedores', container: '.admin-page' },
-    { card: 'Órdenes de compra', path: '/admin/inventario/ordenes', title: 'Órdenes de compra', container: '.admin-page' },
-    { card: 'Alertas', path: '/admin/inventario/alertas', title: 'Alertas de inventario', container: '.alertas-contenedor' },
-    { card: 'Reportes', path: '/admin/inventario/reportes', title: 'Reportes e informes', container: '.reportes-contenedor' },
+    { card: 'Pedidos', path: '/admin/inventario/ordenes', title: 'Pedidos a proveedores', container: '.admin-page' },
+    { card: 'Por atender', path: '/admin/inventario/alertas', title: 'Por atender', container: '.alertas-contenedor' },
+    { card: 'Informes', path: '/admin/inventario/reportes', title: 'Informes', container: '.reportes-contenedor' },
   ];
 
   beforeEach(() => {

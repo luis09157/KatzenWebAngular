@@ -295,8 +295,8 @@
         >
           <mat-icon>inventory_2</mat-icon>
           <span class="admin-campanita-menu__texto">
-            <span class="admin-campanita-menu__titulo">Inventario · {{ alertasStockCount }} {{ alertasStockCount === 1 ? 'alerta' : 'alertas' }}</span>
-            <span class="admin-campanita-menu__detalle">Productos por agotarse o caducar</span>
+            <span class="admin-campanita-menu__titulo">Inventario · {{ alertasStockCount }} por atender</span>
+            <span class="admin-campanita-menu__detalle">Productos por pedir o por caducar</span>
           </span>
         </button>
         <div class="admin-campanita-menu__vacio" *ngIf="!totalCampanita && !cargandoCampanita" (click)="$event.stopPropagation()">

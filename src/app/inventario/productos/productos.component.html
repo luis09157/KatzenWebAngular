@@ -3,8 +3,8 @@
     <app-admin-page-banner
       accent="orange"
       icon="inventory_2"
-      title="Catálogo de Productos"
-      subtitle="Administra stock, precios, foto opcional y código QR de cada producto."
+      title="Productos"
+      subtitle="Cuánto hay y a qué precio."
     >
       <div bannerActions>
         <a mat-stroked-button routerLink="/admin/inventario/conteo">
@@ -35,7 +35,7 @@
     <app-admin-data-panel
       accent="orange"
       title="Catálogo"
-      description="Vista lista o cuadrícula. Busca por código, nombre, marca o categoría. Clic en la tarjeta o el ojo para ver stock y precios."
+      description="Toca un producto para ver o cambiar su ficha."
       [showLegend]="!loading && vistaCatalogo === 'lista' && !!dataSource?.data?.length"
     >
       <div class="catalogo-toolbar panel-search">
@@ -368,34 +368,6 @@
     </app-admin-data-panel>
   </div>
 
-  <p class="section-eyebrow">Resumen del catálogo</p>
-  <app-admin-kpi-grid>
-    <app-admin-stat-card
-      accent="orange"
-      [value]="kpiTotal"
-      label="Productos activos"
-      hint="En catálogo"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="pink"
-      [value]="kpiStockBajo"
-      label="Stock bajo"
-      hint="Requieren reposición"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="blue"
-      [value]="formatMoney(kpiInvertido)"
-      label="Invertido (costo)"
-      hint="Stock × compra"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="green"
-      [value]="formatMoney(kpiValorVenta)"
-      label="Valor a venta"
-      hint="Stock × precio venta"
-    ></app-admin-stat-card>
-  </app-admin-kpi-grid>
-
   <mat-menu #productoMenu="matMenu">
     <button mat-menu-item (click)="editarProducto(menuContext!)" [disabled]="!menuContext">
       <mat-icon>edit</mat-icon> Precio y ficha
@@ -407,7 +379,7 @@
       <mat-icon>qr_code_2</mat-icon> Imprimir QR
     </button>
     <button mat-menu-item (click)="crearOrdenCompra(menuContext!)" [disabled]="!menuContext">
-      <mat-icon>shopping_cart</mat-icon> Crear orden de compra
+      <mat-icon>shopping_cart</mat-icon> Pedir a proveedor
     </button>
     <button mat-menu-item (click)="eliminarProducto(menuContext!)" [disabled]="!menuContext">
       <mat-icon>delete_outline</mat-icon> Borrar

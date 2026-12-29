@@ -1,265 +1,112 @@
 <div class="admin-page dashboard-inventario">
+  <header class="alm-head">
+    <div class="alm-head__titulo">
+      <h1>Inventario</h1>
+      <p>Lo que hay que atender y cuánto dinero tienes en productos.</p>
+    </div>
+    <button mat-stroked-button color="primary" type="button" class="alm-head__accion" (click)="sacarProducto()">
+      <mat-icon>remove</mat-icon>
+      Sacar
+    </button>
+    <a mat-stroked-button color="primary" class="alm-head__accion" routerLink="/admin/inventario/conteo">
+      <mat-icon>qr_code_scanner</mat-icon>
+      Contar
+    </a>
+    <button mat-stroked-button color="primary" type="button" class="alm-head__accion" (click)="nuevoProducto()">
+      <mat-icon>add</mat-icon>
+      Producto nuevo
+    </button>
+    <a
+      mat-raised-button
+      color="primary"
+      class="btn-primary-teal alm-head__accion"
+      routerLink="/admin/inventario/recibir"
+      data-cy="inv-recibir-varios"
+    >
+      <mat-icon>add</mat-icon>
+      Llegó mercancía
+    </a>
+  </header>
+
+  <form class="alm-buscar" role="search" (ngSubmit)="buscarProducto()">
+    <div class="alm-buscar__campo">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input
+        class="alm-campo"
+        type="search"
+        name="q"
+        autocomplete="off"
+        placeholder="Nombre, código o marca"
+        aria-label="Buscar producto"
+        [(ngModel)]="textoBusqueda"
+      />
+    </div>
+    <button mat-stroked-button color="primary" type="submit">Buscar</button>
+  </form>
+
   <div *ngIf="loading" class="loading-container">
     <mat-spinner diameter="48"></mat-spinner>
     <p>Cargando inventario…</p>
   </div>
 
-  <ng-container *ngIf="!loading">
-    <app-admin-page-banner
-      accent="orange"
-      icon="inventory"
-      title="Inventario"
-      subtitle="Lo que tienes, lo que llega y lo que sale."
-    >
-      <div bannerActions>
-        <a
-          mat-raised-button
-          color="primary"
-          class="btn-primary-teal"
-          routerLink="/admin/inventario/recibir"
-          data-cy="inv-recibir-varios"
+  <div class="invp-cols" *ngIf="!loading">
+    <section class="invp-caja" aria-labelledby="invp-atender">
+      <h2 id="invp-atender">Por atender</h2>
+      <p class="invp-nada" *ngIf="!pendientes.length">Todo en orden: nada por pedir, por caducar ni sin precio.</p>
+      <button
+        *ngFor="let p of pendientes; trackBy: trackPendiente"
+        type="button"
+        class="invp-fila"
+        [attr.data-cy]="'inv-' + p.id"
+        (click)="p.abrir()"
+      >
+        <span class="invp-fila__n invp-fila__n--{{ p.tono }}">{{ p.total }}</span>
+        <span class="invp-fila__texto">
+          <strong>{{ p.titulo }}</strong>
+          <small>{{ p.detalle }}</small>
+        </span>
+        <span class="invp-fila__accion">{{ p.accion }}<mat-icon aria-hidden="true">chevron_right</mat-icon></span>
+      </button>
+    </section>
+
+    <section class="invp-caja" aria-labelledby="invp-dinero">
+      <h2 id="invp-dinero">Tu dinero en productos</h2>
+      <a
+        class="invp-dinero"
+        routerLink="/admin/inventario/reportes"
+        [queryParams]="{ ver: 'dinero' }"
+        data-cy="inv-dinero"
+      >
+        <span
+          ><small>Te costó</small><strong>{{ dineroTexto(dinero.costo) }}</strong></span
         >
-          <mat-icon>add_circle</mat-icon>
-          Llegó mercancía
-        </a>
-        <button mat-stroked-button type="button" (click)="registrarSalida()">
-          <mat-icon>remove_circle</mat-icon>
-          Sacar producto
-        </button>
-        <button mat-stroked-button type="button" (click)="nuevoProducto()">
-          <mat-icon>add</mat-icon>
-          Producto nuevo
-        </button>
-        <a mat-stroked-button routerLink="/admin/inventario/conteo">
-          <mat-icon>qr_code_scanner</mat-icon>
-          Contar inventario
-        </a>
-      </div>
-    </app-admin-page-banner>
-
-    <!-- Fase 2: buscar un producto desde el inicio -->
-    <form class="inv-buscar" role="search" (ngSubmit)="buscarProducto()">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="inv-buscar__campo">
-        <mat-label>Buscar producto</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput name="q" [(ngModel)]="textoBusqueda" placeholder="Nombre, código o marca" autocomplete="off" />
-      </mat-form-field>
-      <button mat-raised-button color="primary" class="btn-primary-teal inv-buscar__btn" type="submit">Buscar</button>
-    </form>
-
-    <!-- Spec 138 — lo urgente de un vistazo; cada tarjeta abre su lista. -->
-    <div class="inv27-kpis">
-      <button type="button" class="inv27-kpi inv27-kpi--rojo" (click)="verPorPedir()">
-        <strong>{{ alertasStockBajoCount }}</strong>
-        <span>Por acabarse o agotados</span>
-      </button>
-      <button type="button" class="inv27-kpi inv27-kpi--morado" (click)="verSolo('caduca')">
-        <strong>{{ alertasCaducarCount }}</strong>
-        <span>Caducan pronto</span>
-      </button>
-      <a class="inv27-kpi" routerLink="/admin/inventario/conteo">
-        <strong><mat-icon>qr_code_scanner</mat-icon></strong>
-        <span>Contar con el lector</span>
+        <span
+          ><small>Si vendes todo</small><strong>{{ dineroTexto(dinero.venta) }}</strong></span
+        >
+        <span class="invp-dinero__ver">Ver en qué está<mat-icon aria-hidden="true">chevron_right</mat-icon></span>
       </a>
-      <a class="inv27-kpi" routerLink="/admin/inventario/ordenes">
-        <strong><mat-icon>local_shipping</mat-icon></strong>
-        <span>Pedidos en camino</span>
-      </a>
-    </div>
-
-    <!-- Spec 146 — lo que recibieron las veterinarias y todavía no tiene precio. -->
-    <div class="alertas-resumen inv-sin-precio" role="status" *ngIf="sinPrecio > 0" data-cy="inv-sin-precio">
-      <div class="alertas-resumen__main">
-        <mat-icon class="alertas-resumen__icon" aria-hidden="true">sell</mat-icon>
-        <div class="alertas-resumen__text">
-          <p class="alertas-resumen__title">
-            {{ sinPrecio === 1 ? '1 producto sin precio' : sinPrecio + ' productos sin precio' }}
-          </p>
-          <p class="alertas-resumen__hint">No salen en Cobrar hasta que les pongas precio.</p>
-        </div>
-      </div>
-      <div class="alertas-resumen__actions">
-        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="verSolo('precio')">
-          Poner precio
-        </button>
-      </div>
-    </div>
-
-    <!-- Inventario primero: antes se veía solo la lista enorme de alertas -->
-    <section class="dashboard-modules">
-      <h2 class="dashboard-modules__heading">Qué quieres hacer</h2>
-      <div class="admin-feature-grid">
-        <app-admin-module-card
-          title="Productos"
-          description="Lo que vendes o usas: cuánto hay y a qué precio."
-          route="inventario/productos"
-          accent="orange"
-          ctaLabel="Abrir"
-        ></app-admin-module-card>
-        <app-admin-module-card
-          title="Movimientos"
-          description="Qué entró, qué salió y quién lo hizo."
-          route="inventario/movimientos"
-          accent="teal"
-          ctaLabel="Abrir"
-        ></app-admin-module-card>
-        <app-admin-module-card
-          title="Proveedores"
-          description="A quién le compras."
-          route="inventario/proveedores"
-          accent="blue"
-          ctaLabel="Abrir"
-        ></app-admin-module-card>
-        <app-admin-module-card
-          title="Órdenes de compra"
-          description="Lo que pediste y falta que llegue."
-          route="inventario/ordenes"
-          accent="purple"
-          ctaLabel="Abrir"
-        ></app-admin-module-card>
-        <app-admin-module-card
-          title="Alertas"
-          description="Lo que se está acabando o va a caducar."
-          route="inventario/alertas"
-          accent="pink"
-          ctaLabel="Revisar"
-        ></app-admin-module-card>
-        <app-admin-module-card
-          title="Reportes"
-          description="Informes y exportación de datos."
-          route="inventario/reportes"
-          accent="green"
-          ctaLabel="Abrir"
-        ></app-admin-module-card>
-      </div>
+      <p class="invp-nota" *ngIf="dinero.sinCosto">
+        {{ dinero.sinCosto === 1 ? 'A 1 producto le falta' : 'A ' + dinero.sinCosto + ' productos les falta' }} el
+        costo, así que en realidad te costó más.
+      </p>
     </section>
+  </div>
 
-    <!-- Spec 100: servicios guardados como producto -->
-    <section class="dashboard-modules" *ngIf="serviciosEnInventario > 0">
-      <div class="alertas-resumen sei-aviso" role="status">
-        <div class="alertas-resumen__main">
-          <mat-icon class="alertas-resumen__icon" aria-hidden="true">move_down</mat-icon>
-          <div class="alertas-resumen__text">
-            <p class="alertas-resumen__title">{{ serviciosEnInventario }} servicios guardados como producto</p>
-            <p class="alertas-resumen__hint">Consultas, cirugías, baños y estudios no llevan stock. Revisa la lista y pásalos al Catálogo de servicios.</p>
-          </div>
-        </div>
-        <div class="alertas-resumen__actions">
-          <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="abrirServiciosEnInventario()">
-            Revisar y mover
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Resumen compacto: no listar cientos de alertas aquí -->
-    <section class="dashboard-modules" *ngIf="alertasActivasCount > 0">
-      <h2 class="dashboard-modules__heading">Atención de stock</h2>
-      <div class="alertas-resumen" role="status">
-        <div class="alertas-resumen__main">
-          <mat-icon class="alertas-resumen__icon" aria-hidden="true">notification_important</mat-icon>
-          <div class="alertas-resumen__text">
-            <p class="alertas-resumen__title">
-              {{ alertasActivasCount }} aviso{{ alertasActivasCount === 1 ? '' : 's' }} de inventario
-            </p>
-            <p class="alertas-resumen__hint">
-              <span *ngIf="alertasStockBajoCount">{{ alertasStockBajoCount }} se están acabando</span>
-              <span *ngIf="alertasStockBajoCount && alertasCaducarCount"> · </span>
-              <span *ngIf="alertasCaducarCount">{{ alertasCaducarCount }} por caducar</span>
-              <span *ngIf="!alertasStockBajoCount && !alertasCaducarCount">Requieren revisión</span>.
-            </p>
-          </div>
-        </div>
-        <div class="alertas-resumen__actions">
-          <button mat-stroked-button type="button" (click)="verAlertas()">
-            <mat-icon>open_in_new</mat-icon>
-            Ver alertas
-          </button>
-        </div>
-      </div>
-
-      <!-- Fase 2: en vez de mensajes de alerta, lo que hay que pedir (nombre, cuánto queda, mínimo). -->
-      <div class="por-pedir" *ngIf="porPedirPreview.length > 0">
-        <h3 class="por-pedir__titulo">
-          <mat-icon aria-hidden="true">shopping_cart</mat-icon>
-          Por pedir
-        </h3>
-        <ul class="admin-dense-list" aria-label="Productos por pedir">
-          <li class="admin-dense-row" *ngFor="let p of porPedirPreview" [class.admin-dense-row--critica]="!p.stock_actual">
-            <div class="admin-dense-row__body">
-              <p class="admin-dense-row__title">{{ p.nombre }}</p>
-              <p class="admin-dense-row__meta">Quedan {{ stockTexto(p) }} · mínimo {{ p.stock_minimo }}</p>
-            </div>
-          </li>
-        </ul>
-        <button mat-stroked-button type="button" class="por-pedir__todos" (click)="verPorPedir()">
-          Ver los {{ productosBajoStock.length }} por pedir
-        </button>
-      </div>
-    </section>
-
-
-    <app-admin-data-panel
-      *ngIf="estadisticas?.categorias_resumen?.length"
-      accent="green"
-      title="Resumen por categorías"
-      description="Distribución del valor del inventario."
-      [showLegend]="false"
-    >
-      <div class="categorias-grid">
-        <div class="categoria-item" *ngFor="let cat of estadisticas.categorias_resumen">
-          <h3>{{ etiquetaCategoria(cat.categoria) }}</h3>
-          <p>Productos: {{ cat.cantidad_productos }}</p>
-          <p>Valor: ${{ cat.valor_total | number: '1.2-2' }}</p>
-        </div>
-      </div>
-    </app-admin-data-panel>
-
-    <p class="section-eyebrow">Inventario</p>
-    <app-admin-kpi-grid>
-      <app-admin-stat-card
-        accent="orange"
-        [value]="estadisticas?.total_productos || 0"
-        label="Total productos"
-        hint="En el catálogo"
-      >
-      </app-admin-stat-card>
-      <app-admin-stat-card
-        accent="blue"
-        [value]="formatMoney(estadisticas?.invertido_costo ?? estadisticas?.valor_total_inventario)"
-        label="Lo que te costó"
-        hint="Lo que hay × precio de compra"
-      >
-      </app-admin-stat-card>
-      <app-admin-stat-card
-        accent="green"
-        [value]="formatMoney(estadisticas?.valor_precio_venta)"
-        label="Si vendes todo"
-        hint="Lo que hay × precio de venta"
-      >
-      </app-admin-stat-card>
-      <app-admin-stat-card
-        accent="teal"
-        [value]="formatMoney(estadisticas?.margen_potencial)"
-        label="Ganancia posible"
-        hint="Si vendes todo (no es dinero en caja)"
-      >
-      </app-admin-stat-card>
-    </app-admin-kpi-grid>
-
-    <app-admin-kpi-grid class="kpi-secondary">
-      <app-admin-stat-card
-        accent="pink"
-        [value]="estadisticas?.productos_bajo_stock || alertasStockBajoCount"
-        label="Stock bajo"
-        hint="Ver detalle en Alertas"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="blue"
-        [value]="productosPorCaducar.length || alertasCaducarCount"
-        label="Por caducar"
-        hint="Próximos 30 días"
-      ></app-admin-stat-card>
-    </app-admin-kpi-grid>
-  </ng-container>
+  <nav class="invp-nav" aria-label="Secciones de Inventario" *ngIf="!loading">
+    <a routerLink="/admin/inventario/productos">
+      <mat-icon>inventory_2</mat-icon><strong>Productos</strong><small>{{ totalProductos }} en la lista</small>
+    </a>
+    <a routerLink="/admin/inventario/movimientos">
+      <mat-icon>swap_vert</mat-icon><strong>Movimientos</strong><small>Qué entró, qué salió y quién</small>
+    </a>
+    <a routerLink="/admin/inventario/ordenes">
+      <mat-icon>local_shipping</mat-icon><strong>Pedidos</strong><small>Lo que pides a proveedores</small>
+    </a>
+    <a routerLink="/admin/inventario/proveedores">
+      <mat-icon>storefront</mat-icon><strong>Proveedores</strong><small>A quién le compras</small>
+    </a>
+    <a routerLink="/admin/inventario/reportes">
+      <mat-icon>bar_chart</mat-icon><strong>Informes</strong><small>Qué se usa y qué no se mueve</small>
+    </a>
+  </nav>
 </div>

@@ -1,329 +1,141 @@
 <div class="admin-page reportes-contenedor">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Generando reporte…</p>
+  <header class="alm-head">
+    <div class="alm-head__titulo">
+      <h1>Informes</h1>
+      <p>Toca un renglón para ver de dónde sale el número.</p>
+    </div>
+    <button mat-stroked-button color="primary" type="button" class="alm-head__accion" (click)="exportar()">
+      Descargar para Excel
+    </button>
+    <button mat-stroked-button color="primary" type="button" class="alm-head__accion" (click)="imprimir()">
+      Imprimir
+    </button>
+    <a mat-stroked-button color="primary" class="alm-head__accion" routerLink="/admin/inventario">Volver</a>
+  </header>
+
+  <div class="alm-chips" role="group" aria-label="Qué informe ver">
+    <button
+      type="button"
+      *ngFor="let i of informes"
+      [class.activo]="ver === i.valor"
+      [attr.aria-pressed]="ver === i.valor"
+      (click)="cambiar({ ver: i.valor })"
+    >
+      {{ i.etiqueta }}
+    </button>
   </div>
 
-  <ng-container *ngIf="!loading">
-    <app-admin-page-banner
-      accent="teal"
-      icon="assessment"
-      title="Reportes e informes"
-      subtitle="Resumen de stock, movimientos y ventas. Si está vacío, registra productos y salidas primero."
+  <div class="alm-chips" role="group" aria-label="Periodo" *ngIf="ver !== 'dinero'">
+    <button
+      type="button"
+      *ngFor="let p of periodos"
+      [class.activo]="dias === p.dias"
+      [attr.aria-pressed]="dias === p.dias"
+      (click)="cambiar({ dias: p.dias })"
     >
-      <div bannerActions>
-        <button mat-stroked-button type="button" (click)="exportarExcel()">
-          <mat-icon>file_download</mat-icon>
-          Exportar CSV
-        </button>
-        <button mat-stroked-button type="button" (click)="exportarPDF()">
-          <mat-icon>picture_as_pdf</mat-icon>
-          Exportar PDF
-        </button>
-        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="imprimir()">
-          <mat-icon>print</mat-icon>
-          Imprimir
-        </button>
-      </div>
-    </app-admin-page-banner>
+      {{ p.etiqueta }}
+    </button>
+  </div>
 
-    <app-admin-data-panel
-      accent="teal"
-      title="Tipo de reporte"
-      description="Selecciona el análisis a visualizar."
-      [showLegend]="false"
-    >
-      <div class="reportes-selector panel-search">
-        <button
-          mat-stroked-button
-          type="button"
-          *ngFor="let tipo of tiposReporte"
-          [class.reporte-activo]="reporteActual === tipo.valor"
-          (click)="cambiarReporte(tipo.valor)"
+  <div *ngIf="loading" class="loading-container">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Preparando el informe…</p>
+  </div>
+
+  <ng-container *ngIf="!loading" [ngSwitch]="ver">
+    <section class="invp-caja" *ngSwitchCase="'dinero'">
+      <h2>Lo que hay hoy, por categoría</h2>
+      <div class="invp-tiles">
+        <div>
+          <small>Te costó</small><strong>{{ dineroTexto(dinero.costo) }}</strong>
+        </div>
+        <div>
+          <small>Si vendes todo</small><strong>{{ dineroTexto(dinero.venta) }}</strong>
+        </div>
+        <div>
+          <small>Te quedaría</small><strong>{{ dineroTexto(dinero.venta - dinero.costo) }}</strong>
+        </div>
+      </div>
+      <p class="invp-nota" *ngIf="dinero.sinCosto">
+        {{ dinero.sinCosto === 1 ? 'A 1 producto le falta' : 'A ' + dinero.sinCosto + ' productos les falta' }} el
+        costo: lo que te quedaría sale de más.
+      </p>
+      <p class="invp-nada" *ngIf="!dinero.categorias.length">Todavía no hay productos con existencias.</p>
+      <a
+        class="invp-fila"
+        *ngFor="let c of dinero.categorias"
+        routerLink="/admin/inventario/productos"
+        [queryParams]="c.valor ? { categoria: c.valor } : {}"
+      >
+        <span class="invp-fila__texto">
+          <strong>{{ c.etiqueta }}</strong>
+          <small>{{ c.productos }} {{ c.productos === 1 ? 'producto' : 'productos' }} con existencias</small>
+        </span>
+        <span class="invp-fila__cifra"
+          >{{ dineroTexto(c.costo) }}<small>si se vende: {{ dineroTexto(c.venta) }}</small></span
         >
-          <mat-icon>{{ tipo.icono }}</mat-icon>
-          {{ tipo.nombre }}
-        </button>
-      </div>
-    </app-admin-data-panel>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </section>
 
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'movimientos'"
-      accent="orange"
-      title="Período de análisis"
-      description="Filtra movimientos por rango de fechas."
-      [showLegend]="false"
-    >
-      <div class="reportes-filtros panel-search">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Fecha inicio</mat-label>
-          <input
-            matInput
-            [matDatepicker]="pickerInicio"
-            [(ngModel)]="fechaInicio"
-            readonly
-            (click)="pickerInicio.open()"
-          />
-          <mat-datepicker-toggle matIconSuffix [for]="pickerInicio"></mat-datepicker-toggle>
-          <mat-datepicker #pickerInicio></mat-datepicker>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Fecha fin</mat-label>
-          <input matInput [matDatepicker]="pickerFin" [(ngModel)]="fechaFin" readonly (click)="pickerFin.open()" />
-          <mat-datepicker-toggle matIconSuffix [for]="pickerFin"></mat-datepicker-toggle>
-          <mat-datepicker #pickerFin></mat-datepicker>
-        </mat-form-field>
-        <button
-          mat-raised-button
-          color="primary"
-          class="btn-primary-teal"
-          type="button"
-          (click)="aplicarFiltroFechas()"
+    <section class="invp-caja" *ngSwitchCase="'usados'">
+      <h2>Lo que más salió en {{ dias }} días</h2>
+      <p class="invp-nada" *ngIf="!usados.length">No salió ningún producto en estos días.</p>
+      <button
+        type="button"
+        class="invp-fila"
+        *ngFor="let u of usados | slice: 0 : limite"
+        (click)="verHistorial(u.producto)"
+      >
+        <span class="invp-fila__texto">
+          <strong>{{ u.producto.nombre }}</strong>
+          <small
+            >Hay {{ existencia(u.producto) }},
+            {{
+              u.alcanza < 1
+                ? 'no alcanza ni para un día'
+                : 'alcanza para unos ' + u.alcanza + (u.alcanza === 1 ? ' día' : ' días')
+            }}</small
+          >
+        </span>
+        <span class="invp-fila__cifra">{{ salieron(u) }}</span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </button>
+      <button type="button" class="invp-fila" *ngIf="usados.length > limite" (click)="limite = limite + 20">
+        <span class="invp-fila__accion">Ver más ({{ usados.length - limite }} restantes)</span>
+      </button>
+    </section>
+
+    <section class="invp-caja" *ngSwitchCase="'quietos'">
+      <h2>Hay existencias y no salió nada en {{ dias }} días</h2>
+      <p class="invp-nada" *ngIf="!quietos.length">Todo lo que tienes se está moviendo.</p>
+      <button type="button" class="invp-fila" *ngFor="let p of quietos | slice: 0 : limite" (click)="verHistorial(p)">
+        <span class="invp-fila__texto">
+          <strong>{{ p.nombre }}</strong>
+          <small>Hay {{ existencia(p) }}</small>
+        </span>
+        <span class="invp-fila__cifra">{{ dineroTexto(costoDe(p)) }}<small>te costó</small></span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </button>
+      <button type="button" class="invp-fila" *ngIf="quietos.length > limite" (click)="limite = limite + 20">
+        <span class="invp-fila__accion">Ver más ({{ quietos.length - limite }} restantes)</span>
+      </button>
+    </section>
+
+    <section class="invp-caja" *ngSwitchCase="'movimientos'">
+      <h2>Movimientos de los últimos {{ dias }} días</h2>
+      <a
+        class="invp-fila"
+        *ngFor="let t of tipos"
+        routerLink="/admin/inventario/movimientos"
+        [queryParams]="{ tipo: t.tipo, desde: desde }"
+      >
+        <span class="invp-fila__n">{{ t.total }}</span>
+        <span class="invp-fila__texto"
+          ><strong>{{ t.etiqueta }}</strong></span
         >
-          <mat-icon>filter_list</mat-icon>
-          Aplicar
-        </button>
-      </div>
-    </app-admin-data-panel>
-
-    <!-- Valoración -->
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'valoracion'"
-      accent="teal"
-      title="Valoración de inventario"
-      description="Totales y desglose por categoría."
-      [showLegend]="false"
-    >
-      <app-admin-empty-state
-        *ngIf="!categorias.length"
-        icon="inventory_2"
-        title="Sin categorías"
-        message="Agrega productos con categoría para ver la valoración."
-      >
-      </app-admin-empty-state>
-      <div class="table-scroll" *ngIf="categorias.length">
-        <table mat-table [dataSource]="categorias" class="tabla-reporte">
-          <ng-container matColumnDef="nombre">
-            <th mat-header-cell *matHeaderCellDef>Categoría</th>
-            <td mat-cell *matCellDef="let cat">{{ cat.nombre }}</td>
-          </ng-container>
-          <ng-container matColumnDef="cantidad">
-            <th mat-header-cell *matHeaderCellDef>Productos</th>
-            <td mat-cell *matCellDef="let cat">{{ cat.cantidad }}</td>
-          </ng-container>
-          <ng-container matColumnDef="stock">
-            <th mat-header-cell *matHeaderCellDef>Stock total</th>
-            <td mat-cell *matCellDef="let cat">{{ cat.stock }}</td>
-          </ng-container>
-          <ng-container matColumnDef="valor">
-            <th mat-header-cell *matHeaderCellDef>Valor</th>
-            <td mat-cell *matCellDef="let cat">
-              <strong>${{ cat.valor | number: '1.2-2' }}</strong>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['nombre', 'cantidad', 'stock', 'valor']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['nombre', 'cantidad', 'stock', 'valor']"></tr>
-        </table>
-      </div>
-    </app-admin-data-panel>
-
-    <!-- Movimientos -->
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'movimientos'"
-      accent="orange"
-      title="Movimientos por período"
-      description="Entradas, salidas y ajustes."
-      [showLegend]="false"
-    >
-      <app-admin-kpi-grid class="reportes-kpi-inline">
-        <app-admin-stat-card
-          accent="green"
-          [value]="getMovimientosPorTipo().entradas"
-          label="Entradas"
-          hint="Período"
-        ></app-admin-stat-card>
-        <app-admin-stat-card
-          accent="pink"
-          [value]="getMovimientosPorTipo().salidas"
-          label="Salidas"
-          hint="Período"
-        ></app-admin-stat-card>
-        <app-admin-stat-card
-          accent="orange"
-          [value]="getMovimientosPorTipo().ajustes"
-          label="Ajustes"
-          hint="Período"
-        ></app-admin-stat-card>
-        <app-admin-stat-card
-          accent="blue"
-          [value]="getMovimientosPorTipo().total"
-          label="Total"
-          hint="Movimientos"
-        ></app-admin-stat-card>
-      </app-admin-kpi-grid>
-    </app-admin-data-panel>
-
-    <!-- Top productos -->
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'topProductos'"
-      accent="teal"
-      title="Productos más vendidos"
-      description="Ranking por unidades salidas."
-      [showLegend]="false"
-    >
-      <app-admin-empty-state
-        *ngIf="!topVendidos.length"
-        icon="trending_up"
-        title="Sin ventas registradas"
-        message="Cuando haya salidas por venta aparecerán aquí."
-      >
-      </app-admin-empty-state>
-      <div class="table-scroll" *ngIf="topVendidos.length">
-        <table mat-table [dataSource]="topVendidos" class="tabla-reporte">
-          <ng-container matColumnDef="posicion">
-            <th mat-header-cell *matHeaderCellDef>#</th>
-            <td mat-cell *matCellDef="let item; let i = index">{{ i + 1 }}</td>
-          </ng-container>
-          <ng-container matColumnDef="producto">
-            <th mat-header-cell *matHeaderCellDef>Producto</th>
-            <td mat-cell *matCellDef="let item">{{ item.producto?.nombre }}</td>
-          </ng-container>
-          <ng-container matColumnDef="cantidad">
-            <th mat-header-cell *matHeaderCellDef>Unidades</th>
-            <td mat-cell *matCellDef="let item">
-              <strong>{{ item.cantidad }}</strong>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['posicion', 'producto', 'cantidad']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['posicion', 'producto', 'cantidad']"></tr>
-        </table>
-      </div>
-    </app-admin-data-panel>
-
-    <!-- Rotación -->
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'rotacion'"
-      accent="purple"
-      title="Análisis de rotación"
-      description="Índice de rotación y días de cobertura."
-      [showLegend]="false"
-    >
-      <p class="reportes-descripcion">Mayor rotación indica mejor gestión del inventario en el período analizado.</p>
-      <app-admin-empty-state
-        *ngIf="!getAnalisisRotacion().length"
-        icon="loop"
-        title="Datos insuficientes"
-        message="Se necesitan salidas y stock para calcular rotación."
-      >
-      </app-admin-empty-state>
-      <div class="table-scroll" *ngIf="getAnalisisRotacion().length">
-        <table mat-table [dataSource]="getAnalisisRotacion().slice(0, 10)" class="tabla-reporte">
-          <ng-container matColumnDef="producto">
-            <th mat-header-cell *matHeaderCellDef>Producto</th>
-            <td mat-cell *matCellDef="let item">{{ item.producto.nombre }}</td>
-          </ng-container>
-          <ng-container matColumnDef="salidas">
-            <th mat-header-cell *matHeaderCellDef>Vendidas</th>
-            <td mat-cell *matCellDef="let item">{{ item.salidas }}</td>
-          </ng-container>
-          <ng-container matColumnDef="stock">
-            <th mat-header-cell *matHeaderCellDef>Stock</th>
-            <td mat-cell *matCellDef="let item">{{ item.stockPromedio }}</td>
-          </ng-container>
-          <ng-container matColumnDef="rotacion">
-            <th mat-header-cell *matHeaderCellDef>Rotación</th>
-            <td mat-cell *matCellDef="let item">
-              <strong>{{ item.indiceRotacion | number: '1.2-2' }}</strong>
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="cobertura">
-            <th mat-header-cell *matHeaderCellDef>Cobertura</th>
-            <td mat-cell *matCellDef="let item">{{ item.diasCobertura | number: '1.0-0' }} días</td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['producto', 'salidas', 'stock', 'rotacion', 'cobertura']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['producto', 'salidas', 'stock', 'rotacion', 'cobertura']"></tr>
-        </table>
-      </div>
-    </app-admin-data-panel>
-
-    <!-- Stock -->
-    <app-admin-data-panel
-      *ngIf="reporteActual === 'stock'"
-      accent="orange"
-      title="Reporte de stock"
-      description="Productos con stock alto y bajo."
-      [showLegend]="false"
-    >
-      <h3 class="reportes-subtitle">Stock alto (top 5)</h3>
-      <app-admin-empty-state
-        *ngIf="!topStockAlto.length"
-        icon="inventory"
-        title="Sin productos"
-        message="No hay productos con stock registrado."
-      >
-      </app-admin-empty-state>
-      <div class="table-scroll" *ngIf="topStockAlto.length">
-        <table mat-table [dataSource]="topStockAlto.slice(0, 5)" class="tabla-reporte mini">
-          <ng-container matColumnDef="nombre">
-            <th mat-header-cell *matHeaderCellDef>Producto</th>
-            <td mat-cell *matCellDef="let p">{{ p.nombre }}</td>
-          </ng-container>
-          <ng-container matColumnDef="stock">
-            <th mat-header-cell *matHeaderCellDef>Stock</th>
-            <td mat-cell *matCellDef="let p">
-              <strong>{{ p.stock_actual }} {{ p.unidad_medida }}</strong>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['nombre', 'stock']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['nombre', 'stock']"></tr>
-        </table>
-      </div>
-
-      <h3 class="reportes-subtitle">Stock bajo (top 5)</h3>
-      <div class="table-scroll" *ngIf="topStockBajo.length">
-        <table mat-table [dataSource]="topStockBajo.slice(0, 5)" class="tabla-reporte mini">
-          <ng-container matColumnDef="nombre">
-            <th mat-header-cell *matHeaderCellDef>Producto</th>
-            <td mat-cell *matCellDef="let p">{{ p.nombre }}</td>
-          </ng-container>
-          <ng-container matColumnDef="stock">
-            <th mat-header-cell *matHeaderCellDef>Stock</th>
-            <td mat-cell *matCellDef="let p">
-              <strong class="stock-bajo">{{ p.stock_actual }} {{ p.unidad_medida }}</strong>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['nombre', 'stock']"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['nombre', 'stock']"></tr>
-        </table>
-      </div>
-    </app-admin-data-panel>
-
-    <p class="section-eyebrow">Inventario · análisis</p>
-    <app-admin-kpi-grid>
-      <app-admin-stat-card
-        accent="blue"
-        [value]="totalProductos"
-        label="Productos"
-        hint="En catálogo"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="green"
-        [value]="productosActivos"
-        label="Activos"
-        hint="Disponibles"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="teal"
-        [value]="'$' + (valorInventario | number: '1.0-0')"
-        label="Valor inventario"
-        hint="Stock × costo"
-      ></app-admin-stat-card>
-      <app-admin-stat-card
-        accent="orange"
-        [value]="getMovimientosPorTipo().total"
-        label="Movimientos"
-        hint="Histórico registrado"
-      ></app-admin-stat-card>
-    </app-admin-kpi-grid>
+        <span class="invp-fila__accion">Ver cuáles<mat-icon aria-hidden="true">chevron_right</mat-icon></span>
+      </a>
+    </section>
   </ng-container>
 </div>

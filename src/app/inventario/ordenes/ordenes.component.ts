@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
@@ -15,6 +15,7 @@ import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { columnasCsvOrdenes, mapOrdenACsvRow, nombreArchivoCsvOrdenes } from './orden-compra-csv.util';
+import { pedidosEnCamino } from '../inventario-resumen.util';
 import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
@@ -22,10 +23,15 @@ import { AvisosService } from '../../core/avisos/avisos.service';
   templateUrl: './ordenes.component.html',
   styleUrls: ['./ordenes.component.css'],
 })
-export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
+export class OrdenesComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  /** Aparecen cuando termina de cargar: se conectan en ese momento. */
+  @ViewChild(MatPaginator) set paginator(p: MatPaginator | undefined) {
+    if (p) this.dataSource.paginator = p;
+  }
+  @ViewChild(MatSort) set sort(s: MatSort | undefined) {
+    if (s) this.dataSource.sort = s;
+  }
   readonly pageSize = 50;
 
   displayedColumns: string[] = [
@@ -44,36 +50,15 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
   loading = true;
   menuContext: OrdenCompra | null = null;
 
-  get kpiTotal(): number {
-    return this.ordenes.length;
-  }
-
-  get kpiPendientes(): number {
-    return this.ordenes.filter((o) => o.estado === 'borrador' || o.estado === 'enviada').length;
-  }
-
-  get kpiRecibidas(): number {
-    return this.ordenes.filter((o) => o.estado === 'recibida' || o.estado === 'parcial').length;
-  }
-
-  get kpiMontoAbierto(): number {
-    return this.ordenes
-      .filter((o) => o.estado === 'borrador' || o.estado === 'enviada')
-      .reduce((a, o) => a + (Number(o.total) || 0), 0);
-  }
-
-  formatMoney(n: number): string {
-    return `$${(Number(n) || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 })}`;
-  }
-
   // Filtros
   filtroEstado = 'todos';
 
   estadosOrden = [
     { valor: 'todos', etiqueta: 'Todos' },
-    { valor: 'pendiente', etiqueta: 'Pendientes' },
+    { valor: 'camino', etiqueta: 'Por recibir' },
+    { valor: 'borrador', etiqueta: 'Borradores' },
     { valor: 'enviada', etiqueta: 'Enviadas' },
-    { valor: 'parcialmente_recibida', etiqueta: 'Parcialmente Recibidas' },
+    { valor: 'parcial', etiqueta: 'Llegó una parte' },
     { valor: 'recibida', etiqueta: 'Recibidas' },
     { valor: 'cancelada', etiqueta: 'Canceladas' },
   ];
@@ -91,15 +76,15 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.cargarDatos();
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      if (params.get('ver') === 'camino') {
+        this.filtroEstado = 'camino';
+        this.aplicarFiltros();
+      }
       const productoId = params.get('productoId') || params.get('producto');
       if (productoId) {
         this.abrirOrdenConProducto(productoId, params.get('proveedorId') || undefined);
       }
     });
-  }
-
-  ngAfterViewInit(): void {
-    if (this.paginator) this.dataSource.paginator = this.paginator;
   }
 
   ngOnDestroy(): void {
@@ -144,12 +129,13 @@ export class OrdenesComponent implements OnInit, AfterViewInit, OnDestroy {
     let ordenesFiltradas = [...this.ordenes];
 
     if (this.filtroEstado !== 'todos') {
-      ordenesFiltradas = ordenesFiltradas.filter((o) => o.estado === this.filtroEstado);
+      ordenesFiltradas = 
+        this.filtroEstado === 'camino'
+          ? pedidosEnCamino(ordenesFiltradas)
+          : ordenesFiltradas.filter((o) => o.estado === this.filtroEstado);
     }
 
     this.dataSource.data = ordenesFiltradas;
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
   }
 
   nuevaOrden(): void {

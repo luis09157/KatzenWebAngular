@@ -3,7 +3,7 @@
     <app-admin-page-banner
       accent="purple"
       icon="shopping_cart"
-      title="Órdenes de compra"
+      title="Pedidos a proveedores"
       subtitle="Pide mercancía al proveedor. Al recibir, el stock sube. Si falta proveedor, créalo primero."
     >
       <div bannerActions>
@@ -13,15 +13,15 @@
         </button>
         <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nuevaOrden()">
           <mat-icon>add_shopping_cart</mat-icon>
-          Nueva orden
+          Nuevo pedido
         </button>
       </div>
     </app-admin-page-banner>
 
     <app-admin-data-panel
       accent="purple"
-      title="Listado de órdenes"
-      description="Orden = proveedor + productos. Luego «Recibir» para entrar stock."
+      title="Pedidos"
+      description="Cuando llegue, toca «Recibir» y la existencia sube sola."
       [showLegend]="false"
     >
       <mat-form-field appearance="outline" class="filtro-estado panel-search">
@@ -144,34 +144,6 @@
       </mat-paginator>
     </app-admin-data-panel>
   </div>
-
-  <p class="section-eyebrow">Resumen del módulo</p>
-  <app-admin-kpi-grid>
-    <app-admin-stat-card
-      accent="purple"
-      [value]="kpiTotal"
-      label="Total órdenes"
-      hint="Histórico"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="orange"
-      [value]="kpiPendientes"
-      label="Abiertas"
-      hint="Borrador / enviada"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="green"
-      [value]="kpiRecibidas"
-      label="Recibidas"
-      hint="Parcial o completa"
-    ></app-admin-stat-card>
-    <app-admin-stat-card
-      accent="blue"
-      [value]="formatMoney(kpiMontoAbierto)"
-      label="Monto abierto"
-      hint="Órdenes no recibidas"
-    ></app-admin-stat-card>
-  </app-admin-kpi-grid>
 
   <mat-menu #ordenMenu="matMenu">
     <button mat-menu-item *ngIf="menuContext && puedeRecibir(menuContext)" (click)="recibirOrden(menuContext!)">

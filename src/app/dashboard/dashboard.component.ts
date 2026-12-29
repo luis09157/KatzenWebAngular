@@ -1,3 +1,4 @@
+import { contarPorAtender } from '../inventario/inventario-resumen.util';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, HostListener, Injector, OnDestroy, OnInit, inject } from '@angular/core';
 import { refrescoHoy } from './hoy-refresco.util';
@@ -440,11 +441,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private cargarStockBajo(): void {
     this.inventarioService
-      .getAlertasVigentes()
+      .getProductos()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (alertas) => {
-          this.stockBajoCount = (alertas || []).filter((a) => a.estado !== 'resuelta').length;
+        next: (productos) => {
+          this.stockBajoCount = contarPorAtender(productos || []);
         },
         error: () => {
           this.stockBajoCount = 0;

@@ -1,5 +1,5 @@
-import { Component, OnInit, ViewChild, AfterViewInit, OnDestroy, HostListener } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnInit, ViewChild, OnDestroy, HostListener } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
@@ -26,6 +26,7 @@ import {
   nombreResponsable,
   stockAntesDespuesTexto,
 } from '../inventario-textos.util';
+import { parseLocalDate } from '../../core/utils/periodo-filtro.util';
 import { AvisosService } from '../../core/avisos/avisos.service';
 
 @Component({
@@ -33,7 +34,7 @@ import { AvisosService } from '../../core/avisos/avisos.service';
   templateUrl: './movimientos.component.html',
   styleUrls: ['./movimientos.component.css']
 })
-export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
+export class MovimientosComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   readonly pageSize = 50;
   displayedColumns: string[] = [
@@ -68,22 +69,6 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Supervisor ligero (admin/doctor) — spec 007 */
   puedeAjustar = false;
 
-  get kpiTotal(): number {
-    return this.movimientos.length;
-  }
-
-  get kpiEntradas(): number {
-    return this.movimientos.filter((m) => m.tipo === 'entrada').length;
-  }
-
-  get kpiSalidas(): number {
-    return this.movimientos.filter((m) => m.tipo === 'salida').length;
-  }
-
-  get kpiMermas(): number {
-    return this.movimientos.filter((m) => m.tipo === 'merma').length;
-  }
-
   // Filtros
   filtroTexto = '';
   filtroTipo = 'todos';
@@ -98,8 +83,13 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
     { valor: 'ajuste', etiqueta: 'Correcciones de conteo' }
   ];
 
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  /** Aparecen cuando termina de cargar: se conectan en ese momento. */
+  @ViewChild(MatPaginator) set paginator(p: MatPaginator | undefined) {
+    if (p) this.dataSource.paginator = p;
+  }
+  @ViewChild(MatSort) set sort(s: MatSort | undefined) {
+    if (s) this.dataSource.sort = s;
+  }
 
   constructor(
     private avisos: AvisosService,
@@ -108,6 +98,7 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
     private logger: LoggerService,
     private authProfile: AuthProfileService,
     private router: Router,
+    private route: ActivatedRoute,
     private db: AngularFireDatabase,
     private afAuth: AngularFireAuth
   ) {
@@ -117,11 +108,11 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     void this.cargarPermisoAjuste();
     this.cargarNombresStaff();
+    // Desde Informes: ?tipo=salida · ?desde=2026-12-01
+    const params = this.route.snapshot.queryParamMap;
+    this.filtroTipo = this.tiposMovimiento.find((t) => t.valor === params.get('tipo'))?.valor || 'todos';
+    this.filtroFechaInicio = parseLocalDate(params.get('desde') || '');
     this.cargarDatos();
-  }
-
-  ngAfterViewInit(): void {
-    if (this.paginator) this.dataSource.paginator = this.paginator;
   }
 
   ngOnDestroy(): void {
@@ -261,8 +252,6 @@ export class MovimientosComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.dataSource.data = movimientosFiltrados;
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
   }
 
   limpiarFiltros(): void {

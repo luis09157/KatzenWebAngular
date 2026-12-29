@@ -40,22 +40,7 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
   proveedores: Proveedor[] = [];
   loading = true;
 
-  get kpiTotal(): number {
-    return this.proveedores.length;
-  }
-
-  get kpiActivos(): number {
-    return this.proveedores.filter((p) => p.activo !== false).length;
-  }
-
-  get kpiSinEmail(): number {
-    return this.proveedores.filter((p) => p.activo !== false && !p.contacto_email).length;
-  }
-
   /** Proveedores con entrega prometida en ≤ 7 días. */
-  get kpiEntregaRapida(): number {
-    return this.proveedores.filter((p) => (p.dias_entrega ?? 99) <= 7).length;
-  }
   menuContext: Proveedor | null = null;
 
   constructor(
