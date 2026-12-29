@@ -213,14 +213,37 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
       especies: [data.producto?.especies || []],
       fecha_caducidad: [''],
       lote_actual: ['', [Validators.maxLength(60)]],
+      // Insumo de la clínica: se cuenta, pero no se vende ni sale en Cobrar.
+      uso_interno: [data.producto?.visiblePos === false],
     });
+    if (data.producto?.visiblePos === false) this.aplicarUsoInterno(true);
 
     if (data.producto?.imagen_url) {
       this.imagePreview = data.producto.imagen_url;
     }
   }
 
+  get usoInterno(): boolean {
+    return !!this.productoForm.get('uso_interno')?.value;
+  }
+
+  /** Un insumo no tiene precio de venta ni IVA; al quitar la marca vuelve a pedir precio. */
+  private aplicarUsoInterno(interno: boolean): void {
+    const venta = this.productoForm.get('precio_venta')!;
+    if (interno) {
+      venta.clearValidators();
+      this.productoForm.patchValue({ precio_venta: 0, iva_aplicable: false, tasa_iva: 0 }, { emitEvent: false });
+    } else {
+      venta.setValidators([Validators.required, Validators.min(0), ventaMayorQueCostoValidator('precio_compra')]);
+    }
+    venta.updateValueAndValidity();
+  }
+
   ngOnInit(): void {
+    this.productoForm
+      .get('uso_interno')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((interno: boolean) => this.aplicarUsoInterno(interno));
     this.productoForm
       .get('precio_compra')
       ?.valueChanges.pipe(takeUntil(this.destroy$))
@@ -551,6 +574,12 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
               lote_actual: String(raw.lote_actual || '').trim() || undefined,
             }),
       };
+      // Solo viaja si es insumo o si lo era, para no tocar los demás productos.
+      if (this.usoInterno) {
+        Object.assign(formData, { precio_venta: 0, iva_aplicable: false, tasa_iva: 0, visiblePos: false, usoInterno: true });
+      } else if (this.data.producto?.visiblePos === false) {
+        Object.assign(formData, { visiblePos: true, usoInterno: false });
+      }
       if (formData.unidad_compra && !(Number(formData.contenido_por_unidad) > 0)) {
         this.avisos.revisa(`Pon cuánto trae cada ${nombreUnidad(formData.unidad_compra, 1)}.`);
         return;
@@ -561,7 +590,7 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         return;
       }
 
-      if (!(formData.precio_venta > formData.precio_compra)) {
+      if (!this.usoInterno && !(formData.precio_venta > formData.precio_compra)) {
         this.avisos.revisa(MENSAJE_COSTO_MAYOR_O_IGUAL_VENTA);
         return;
       }

@@ -212,7 +212,7 @@ export class InventarioService {
    * historial del producto no explicaba de dónde salieron esas piezas).
    */
   private async crearProductoSinRevisar(productoData: ProductoFormData, motivoInicial: string): Promise<string> {
-    if (!(productoData.precio_venta > productoData.precio_compra)) {
+    if (productoData.visiblePos !== false && !(productoData.precio_venta > productoData.precio_compra)) {
       throw new ErrorDeDato(
         'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
       );
@@ -403,13 +403,14 @@ export class InventarioService {
           const precioCompra = cambios.precio_compra ?? productoActual.precio_compra;
           const precioVenta = cambios.precio_venta ?? productoActual.precio_venta;
 
-          if (!(precioVenta > precioCompra)) {
+          const seVende = (cambios.visiblePos ?? productoActual.visiblePos) !== false;
+          if (seVende && !(precioVenta > precioCompra)) {
             throw new ErrorDeDato(
               'El costo debe ser menor que el precio de venta. Si el costo es igual o mayor a la venta, no hay ganancia.'
             );
           }
 
-          if (precioCompra > 0) {
+          if (seVende && precioCompra > 0) {
             cambios.margen_ganancia = parseFloat((((precioVenta - precioCompra) / precioCompra) * 100).toFixed(2));
           }
         }

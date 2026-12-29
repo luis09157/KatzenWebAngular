@@ -207,3 +207,12 @@ test('el equipo va a Mobiliario y equipo una sola vez', () => {
   assert.deepEqual(rutasNoPermitidas(updates), []);
   assert.deepEqual(correr(filas, { equipo: { e: { ...x, piezas: 1 } } }).updates, {});
 });
+
+test('lo marcado de uso interno en la web se queda como insumo aunque Eleventa lo venda', () => {
+  const productos = {
+    z: { pdvCodigo: 'Z', nombre: 'Fragancia', precio_venta: 0, stock_actual: 1, activo: true, visiblePos: false, usoInterno: true },
+  };
+  const { updates } = correr([f('Z', 'Fragancia', 7 + 2, { existencia: 1, pventa: 95 })], { productos });
+  assert.notEqual(updates[`${P}/z/visiblePos`], true);
+  assert.ok(!(updates[`${P}/z/precio_venta`] > 0));
+});

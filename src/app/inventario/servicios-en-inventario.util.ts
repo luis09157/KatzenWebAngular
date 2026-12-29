@@ -24,6 +24,7 @@ export interface ProductoLike {
   iva_aplicable?: boolean;
   tasa_iva?: number | string;
   activo?: boolean;
+  visiblePos?: boolean;
 }
 
 export interface ServicioLike {
@@ -87,7 +88,8 @@ export function detectarServiciosEnInventario(
   );
   const out: CandidatoServicioInventario[] = [];
   for (const p of prods) {
-    if (!p || p.activo === false || !p.id) continue;
+    // Los insumos (visiblePos: false) se cuentan en el anaquel: no son servicios.
+    if (!p || p.activo === false || p.visiblePos === false || !p.id) continue;
     if ((Number(p.stock_actual) || 0) > 0) continue;
     const nombre = String(p.nombre || '').trim();
     const categoria = norm(p.categoria);

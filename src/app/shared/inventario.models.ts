@@ -84,6 +84,8 @@ export interface Producto {
    * `getProductos()` sigue filtrando `activo !== false`; el import pone ambos en sync.
    */
   visiblePos?: boolean;
+  /** Marcado a mano como insumo de la clínica; la migración de Eleventa lo respeta. */
+  usoInterno?: boolean;
   /** Spec 146 — lo dio de alta quien no pone precios: no se ofrece en Cobrar hasta que administración le ponga precio. */
   falta_precio?: boolean;
   /** Spec 139 — se compra por «frasco» (unidad_compra) que trae N (contenido_por_unidad) de la unidad de uso (unidad_medida). */
@@ -107,6 +109,8 @@ export interface Producto {
 }
 
 export interface ProductoFormData {
+  visiblePos?: boolean;
+  usoInterno?: boolean;
   codigo_barras: string;
   nombre: string;
   descripcion: string;

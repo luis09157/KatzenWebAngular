@@ -51,4 +51,12 @@ describe('detectarServiciosEnInventario (2026-10-26)', () => {
     expect(otros.find((c) => c.nombre.startsWith('Perfil'))?.tipoServicio).toBe('diagnostico');
     expect(otros.find((c) => c.nombre.startsWith('OSH'))?.tipoServicio).toBe('procedimiento');
   });
+
+  it('no propone los insumos de la clínica', () => {
+    const r = detectarServiciosEnInventario(
+      [{ id: 'i', nombre: 'MT Paliacate Navidad Grande', categoria: 'peluqueria', stock_actual: 0, visiblePos: false }],
+      []
+    );
+    expect(r).toEqual([]);
+  });
 });

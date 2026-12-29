@@ -405,7 +405,8 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId, reempla
     }
 
     // Productos, vacunas, paquetes, insumos y kits de prueba.
-    const seVende = destino !== 'insumo' && destino !== 'servicio';
+    // Lo que la clínica marcó en la web como de uso interno se queda como insumo.
+    const seVende = destino !== 'insumo' && destino !== 'servicio' && actual?.p.usoInterno !== true;
     const nombre = destino === 'servicio' ? `Kit ${plan.nombre}` : plan.nombre;
     if (!actual) {
       const id = nuevoId('producto', codigo);
