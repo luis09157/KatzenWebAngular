@@ -125,3 +125,29 @@ test('Consulta usa el servicio que ya existe con otro nombre y respeta su precio
     ['z']
   );
 });
+
+test('el día del cambio: sigue el precio nuevo de Eleventa, respeta el de la web y no revive un insumo borrado', () => {
+  const base = { stock_actual: 1, precio_compra: 0, activo: true, visiblePos: true, pdvPrecio: 100 };
+  const productos = {
+    a: { ...base, pdvCodigo: 'A', nombre: 'A', precio_venta: 100 },
+    b: { ...base, pdvCodigo: 'B', nombre: 'B', precio_venta: 116 },
+    i: {
+      pdvCodigo: 'I',
+      nombre: 'MI Gasas',
+      precio_venta: 0,
+      stock_actual: 1,
+      activo: false,
+      visiblePos: false,
+      pdvPrecio: 0,
+    },
+  };
+  const imp = ['A', 'B'].map((c) => ({ pdvCodigo: c, nombre: c, precio_venta: 116 }));
+  const filas = [
+    ...['A', 'B'].map((c) => f(c, c, 5, { existencia: 1, pventa: 120 })),
+    f('I', 'MI Gasas', 15, { existencia: 1 }),
+  ];
+  const { updates } = correr(filas, { productos }, imp);
+  assert.equal(updates[`${P}/a/precio_venta`], 120);
+  assert.equal(updates[`${P}/b/precio_venta`], undefined);
+  assert.equal(updates[`${P}/i/activo`], undefined);
+});

@@ -140,7 +140,8 @@ const codigos = new Set(r.renglones.map((x) => x.codigo));
 const razones = razonesParaNoAplicar(
   { esperados: eleventaWeb.length, encontrados: eleventaWeb.filter((p) => codigos.has(p.pdvCodigo)).length },
   extract.ultimaVenta,
-  { permitirCopiaVieja: args.includes('--permitir-copia-vieja') }
+  // Desde septiembre borraron ~50 productos de Eleventa: 0.9 frenaría la copia buena.
+  { minimo: 0.8, permitirCopiaVieja: args.includes('--permitir-copia-vieja') }
 );
 if (!aplicar) {
   razones.forEach((x) => console.log(`Aviso: ${x}`));

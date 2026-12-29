@@ -184,10 +184,14 @@ export function horasDesdeUltimaVenta(ultimaVenta, ahora = new Date()) {
 }
 
 /** Motivos para NO escribir. Vacío = se puede aplicar. */
-export function razonesParaNoAplicar(r, ultimaVenta, { ahora = new Date(), permitirCopiaVieja = false } = {}) {
+export function razonesParaNoAplicar(
+  r,
+  ultimaVenta,
+  { ahora = new Date(), permitirCopiaVieja = false, minimo = 0.9 } = {}
+) {
   const razones = [];
   if (!r.esperados) razones.push('La web no tiene productos cargados desde Eleventa.');
-  else if (r.encontrados / r.esperados < 0.9)
+  else if (r.encontrados / r.esperados < minimo)
     razones.push(`La copia solo trae ${r.encontrados} de ${r.esperados} productos: parece incompleta o de otra caja.`);
   const horas = horasDesdeUltimaVenta(ultimaVenta, ahora);
   if (!permitirCopiaVieja) {
@@ -208,7 +212,15 @@ export function razonesParaNoAplicar(r, ultimaVenta, { ahora = new Date(), permi
  * @param {Record<string, object>} serviciosWeb Katzen/ServiciosClinica
  */
 export function compararPrecios(filas, importados, productosWeb, serviciosWeb) {
-  const r = { cambios: [], iguales: 0, cambiadosAMano: [], otraUnidad: [], sinPrecio: [], costoMayor: [], codigosRepetidos: [] };
+  const r = {
+    cambios: [],
+    iguales: 0,
+    cambiadosAMano: [],
+    otraUnidad: [],
+    sinPrecio: [],
+    costoMayor: [],
+    codigosRepetidos: [],
+  };
   const eleventa = new Map(filas.map((f) => [codigoNorm(f.codigo), round2(f.pventa || 0)]));
   const importado = new Map(importados.map((p) => [codigoNorm(p.pdvCodigo), round2(p.precio_venta)]));
   const items = [];

@@ -227,12 +227,12 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     if (n) updates[`${ruta}/updated_at`] = ahora;
     return n;
   };
-  const precioFinal = (codigo, actual, nuevo) => {
-    const a = round2(actual || 0);
+  // `pdvPrecio` es el último precio traído de Eleventa: permite correr esto otra vez el día del cambio.
+  const precioFinal = (codigo, registro, nuevo) => {
+    const a = round2(registro?.precio_venta || 0);
     if (a === nuevo) return { precio: a, manual: false };
-    const imp = precioImportado.get(codigo);
-    // Solo es «a mano» si se importó con un precio y ahora tiene otro.
-    return imp != null && a !== imp ? { precio: a, manual: true } : { precio: nuevo, manual: false };
+    const traido = registro?.pdvPrecio ?? precioImportado.get(codigo);
+    return traido != null && a !== traido ? { precio: a, manual: true } : { precio: nuevo, manual: false };
   };
   const movimiento = (productoId, antes, despues) => {
     const id = nuevoId('movimiento', productoId);
@@ -283,9 +283,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
         servPorNombre.get(sinAcentos(plan.nombre)) ||
         servPorNombre.get(sinAcentos(plan.nombreEleventa));
       if (hallado) {
-        const pf = plan.variable
-          ? { precio: 0, manual: false }
-          : precioFinal(codigo, hallado.s.precio_venta, plan.precio);
+        const pf = plan.variable ? { precio: 0, manual: false } : precioFinal(codigo, hallado.s, plan.precio);
         // La importación vieja dejó cirugías y corte de uñas como «consulta», que la caja usa como atajo.
         const tipo = tipoServicio(plan.nombre);
         const tipoMal = hallado.s.tipo !== tipo && ['consulta', 'domicilio'].includes(hallado.s.tipo);
@@ -301,6 +299,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
           ...(tipoMal ? { tipo } : {}),
           ...(codigo === 'SD01' ? { esDomicilio: true } : {}),
           pdvCodigo: codigo,
+          pdvPrecio: plan.precio,
         });
         r.acciones.push(n ? 'Actualizar servicio' : 'Sin cambios');
       } else {
@@ -317,6 +316,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
           notas: '',
           origenPdv: 'eleventa',
           pdvCodigo: codigo,
+          pdvPrecio: plan.precio,
           ...(actual ? { origenProductoId: actual.id } : {}),
           activo: true,
           created_at: ahora,
@@ -367,6 +367,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
         codigo_barras: codigo,
         pdvCodigo: codigo,
         origenPdv: 'eleventa',
+        pdvPrecio: seVende ? plan.precio : 0,
         nombre,
         descripcion: '',
         categoria: categoriaDe(destino, f),
@@ -405,7 +406,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     const ruta = `${PRODUCTOS}/${actual.id}`;
     const eraOculto = p.activo === false;
     // Oculto a propósito en la web (no por la importación): no se revive solo.
-    if (eraOculto && seVende && p.visiblePos !== false) {
+    if (eraOculto && (p.pdvPrecio != null || (seVende && p.visiblePos !== false))) {
       r.avisos.push('Está borrado en la web: no se revive');
       continue;
     }
@@ -413,7 +414,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
       r.avisos.push('La web lo lleva en otra unidad (ml, tabletas): revisar a mano');
       continue;
     }
-    const campos = { visiblePos: seVende, precio_compra: plan.costo };
+    const campos = { visiblePos: seVende, precio_compra: plan.costo, pdvPrecio: seVende ? plan.precio : 0 };
     if (!seVende)
       Object.assign(campos, {
         activo: true,
@@ -423,7 +424,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
         categoria: categoriaDe(destino, f),
       });
     else {
-      const pf = precioFinal(codigo, p.precio_venta, plan.precio);
+      const pf = precioFinal(codigo, p, plan.precio);
       r.precioWeb = round2(p.precio_venta || 0);
       if (pf.manual) r.avisos.push(`Precio puesto a mano en la web (${r.precioWeb}): se respeta`);
       campos.precio_venta = pf.precio;
