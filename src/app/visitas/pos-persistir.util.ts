@@ -73,13 +73,19 @@ export interface PersistirVisitaDeps {
   getLineasActuales?: (visitaId: string) => Promise<VisitaLinea[]>;
 }
 
-export type RevertirSalidaFn = (productoId: string, cantidad: number, nota: string) => Promise<unknown>;
+export type RevertirSalidaFn = (
+  productoId: string,
+  cantidad: number,
+  nota: string,
+  movimientoId: string
+) => Promise<unknown>;
 
 /** Salida de inventario hecha durante un intento de guardado. */
 export interface SalidaHecha {
   productoId: string;
   cantidad: number;
   descripcion: string;
+  movimientoId: string;
 }
 
 /**
@@ -90,7 +96,7 @@ export async function revertirSalidas(hechas: SalidaHecha[], revertir: RevertirS
   const fallas: string[] = [];
   for (const h of [...hechas].reverse()) {
     try {
-      await revertir(h.productoId, h.cantidad, `Reverso: el ticket no se guardó (${h.descripcion})`);
+      await revertir(h.productoId, h.cantidad, `Reverso: el ticket no se guardó (${h.descripcion})`, h.movimientoId);
     } catch {
       fallas.push(`${h.descripcion} × ${h.cantidad}`);
     }
@@ -159,6 +165,7 @@ export async function asegurarSalidasProducto(
           throw new ErrorDeDato(kit.mensaje || MENSAJE_KIT_SIN_BOM);
         }
         let firstId = '';
+        const salidas: NonNullable<VisitaLinea['salidasInventario']> = [];
         for (const s of kit.salidas) {
           const movId = await deps.registrarSalida(
             s.productoId,
@@ -174,14 +181,16 @@ export async function asegurarSalidasProducto(
             productoId: s.productoId,
             cantidad: s.cantidad,
             descripcion: `${prod!.nombre} · ${s.nombre}`,
+            movimientoId: movId,
           });
+          salidas.push({ productoId: s.productoId, cantidad: s.cantidad, movimientoId: movId });
           if (!firstId) firstId = movId;
         }
         out.push({
           ...linea,
           cantidad: qty,
           movimientoInventarioId: firstId,
-          salidasInventario: kit.salidas.map((s) => ({ productoId: s.productoId, cantidad: s.cantidad })),
+          salidasInventario: salidas,
         });
       } else {
         const movId = await deps.registrarSalida(
@@ -194,7 +203,12 @@ export async function asegurarSalidasProducto(
           `Ticket visita · ${linea.descripcion}`,
           opts.visitaId || ''
         );
-        opts.hechas?.push({ productoId: linea.productoId, cantidad: qty, descripcion: linea.descripcion });
+        opts.hechas?.push({
+          productoId: linea.productoId,
+          cantidad: qty,
+          descripcion: linea.descripcion,
+          movimientoId: movId,
+        });
         out.push({ ...linea, cantidad: qty, movimientoInventarioId: movId });
       }
     } else {

@@ -1,7 +1,8 @@
+import { revisarHorarioBanioEditado, revisarHorarioBanioNuevo } from '../banios/banio-horario.util';
 import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
-import { Observable, map, catchError, throwError, firstValueFrom } from 'rxjs';
+import { Observable, map, catchError, throwError } from 'rxjs';
 import { Banio } from '../shared/banio.model';
 import { stampRtdbIdAfterPush } from '../core/utils/rtdb-push.util';
 import { queryRowsPorPaciente } from '../core/utils/rtdb-paciente-query.util';
@@ -77,33 +78,7 @@ export class BaniosPacienteService {
 
         // Verificar duplicados
         console.log('🔍 Verificando duplicados...');
-        const baniosExistentes = await firstValueFrom(this.getBaniosPorPaciente(banio.paciente_id));
-        console.log('🔍 Baños existentes para este paciente:', baniosExistentes?.length || 0);
-
-        if (baniosExistentes && baniosExistentes.length > 0) {
-          const duplicado = baniosExistentes.find(
-            (b) => b.fecha_banio === banio.fecha_banio && b.hora_banio === banio.hora_banio && b.estado !== 'cancelado'
-          );
-
-          if (duplicado) {
-            throw new ErrorDeDato(`Ya existe un baño programado para este paciente en la misma fecha y hora`);
-          }
-
-          // Verificar conflictos de horario del peluquero
-          if (banio.peluquero_id) {
-            const conflictoPeluquero = baniosExistentes.find(
-              (b) =>
-                b.peluquero_id === banio.peluquero_id &&
-                b.fecha_banio === banio.fecha_banio &&
-                b.hora_banio === banio.hora_banio &&
-                b.estado !== 'cancelado'
-            );
-
-            if (conflictoPeluquero) {
-              throw new ErrorDeDato(`El peluquero ya tiene un baño programado para esta fecha y hora`);
-            }
-          }
-        }
+        await revisarHorarioBanioNuevo(this.db, banio);
 
         console.log('✅ Validaciones pasadas, creando baño...');
 
@@ -150,7 +125,8 @@ export class BaniosPacienteService {
     });
   }
 
-  actualizarBanioPaciente(id: string, banio: Partial<BanioPaciente>): Promise<void> {
+  async actualizarBanioPaciente(id: string, banio: Partial<BanioPaciente>): Promise<void> {
+    await revisarHorarioBanioEditado(this.db, id, banio);
     const datosActualizados = {
       ...banio,
       updated_at: formatLocalDateTimeStamp(),

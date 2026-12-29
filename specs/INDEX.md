@@ -154,3 +154,4 @@ Total: **146** specs · `done`: 87 · `in_progress`: 25 · `sin`: 25 · `impleme
 | 153 | [mercancia-sin-codigo](153-mercancia-sin-codigo/spec.md) | Spec 153 — Recibir mercancía sin código | in_progress |
 | 154 | [login-y-carga-por-secciones](154-login-y-carga-por-secciones/spec.md) | Spec 154 — Login rápido, clínica por defecto y carga por secciones | in_progress |
 | 155 | [revision-altas-cambios-borrados](155-revision-altas-cambios-borrados/spec.md) | Spec 155 — Revisión de altas, cambios y borrados | in_progress |
+| 156 | [lote-y-horario](156-lote-y-horario/spec.md) | Spec 156 — Devolver a su lote y avisar de un horario de baño ocupado | in_progress |

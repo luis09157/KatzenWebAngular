@@ -64,7 +64,7 @@ export interface VisitaLinea {
   historialId?: string;
   movimientoInventarioId?: string;
   /** Spec 127 — kits: componentes que salieron del inventario, para regresarlos exactos (aditivo). */
-  salidasInventario?: { productoId: string; cantidad: number }[];
+  salidasInventario?: { productoId: string; cantidad: number; movimientoId?: string }[];
   /** Spec 056 — catálogo ServiciosClinica (aditivo). */
   servicioClinicaId?: string;
   /** Snapshot económico (aditivo; no rompe cobro). Totales de línea salvo precio_venta (unitario). */

@@ -34,7 +34,14 @@ export interface ResultadoFilaImport {
 }
 import { calcularNuevoStock, validarMotivoMovimiento } from './inventario-stock.util';
 import { ErrorDeDato } from '../core/avisos/avisos.util';
-import { LoteProducto, caducidadMasProxima, consumirFefo, fechaCaducidadIso, ordenFefo } from './lotes.util';
+import {
+  LoteProducto,
+  LoteTomado,
+  caducidadMasProxima,
+  consumirFefo,
+  fechaCaducidadIso,
+  ordenFefo,
+} from './lotes.util';
 import { redondearCantidad } from './inventario-unidades.util';
 import { caducidadAlRecibir } from './almacen/almacen.util';
 import { generarCodigoInternoProducto, presetProductoPorCategoria } from './productos/producto-identificacion.util';
@@ -86,8 +93,10 @@ export class InventarioService {
     movimientoId: string;
     productoId: string;
     cantidad: number;
-    lotes: Promise<{ id: string; tomado: number }[]>;
+    lotes: Promise<LoteTomado[]>;
   };
+  /** Salidas cuyo descuento de lotes todavía se está guardando (spec 156). */
+  private readonly lotesPorAnotar = new Map<string, Promise<LoteTomado[]>>();
 
   constructor(
     private db: AngularFireDatabase,
@@ -542,8 +551,9 @@ export class InventarioService {
   /**
    * Spec 139 — al sacar producto se descuenta primero del lote que caduca antes. Si falla, la salida
    * ya quedó (las existencias del producto mandan); solo se anota el problema.
+   * Spec 156 — en el movimiento queda de qué lotes salió, para regresarlo ahí si se devuelve.
    */
-  private async descontarLotes(productoId: string, cantidad: number): Promise<{ id: string; tomado: number }[]> {
+  private async descontarLotes(productoId: string, cantidad: number, movimientoId: string): Promise<LoteTomado[]> {
     try {
       const lotes = await this.leerLotes(productoId);
       if (!lotes.length) return [];
@@ -558,8 +568,10 @@ export class InventarioService {
       const prox = caducidadMasProxima(despues);
       updates[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
       updates[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
+      const lotesTomados = cambios.map(({ id, tomado }) => ({ id, cantidad: tomado }));
+      updates[`${this.movimientosPath}/${movimientoId}/lotes`] = lotesTomados;
       await this.db.database.ref().update(updates);
-      return cambios.map(({ id, tomado }) => ({ id, tomado }));
+      return lotesTomados;
     } catch (error) {
       console.error('No se pudo descontar el lote (la salida sí quedó):', error);
       return [];
@@ -602,8 +614,29 @@ export class InventarioService {
     if (ventaId) movimiento.venta_id = ventaId;
     if (visitaId) movimiento.visitaId = visitaId;
     const id = await this.registrarMovimiento(movimiento);
-    this.ultimaSalida = { movimientoId: id, productoId, cantidad: qty, lotes: this.descontarLotes(productoId, qty) };
+    const lotes = this.descontarLotes(productoId, qty, id);
+    this.lotesPorAnotar.set(id, lotes);
+    void lotes.finally(() => this.lotesPorAnotar.delete(id));
+    this.ultimaSalida = { movimientoId: id, productoId, cantidad: qty, lotes };
     return id;
+  }
+
+  /** Spec 156 — de qué lotes salió este movimiento (vacío si no había lotes o la salida es anterior). */
+  async lotesDeSalida(movimientoId: string): Promise<LoteTomado[]> {
+    const enCurso = this.lotesPorAnotar.get(movimientoId);
+    if (enCurso) return enCurso;
+    const val = (await this.db.database.ref(`${this.movimientosPath}/${movimientoId}/lotes`).once('value')).val();
+    return Object.values((val || {}) as Record<string, LoteTomado>).filter((l) => l?.id && Number(l.cantidad) > 0);
+  }
+
+  /** Regresa la salida de una venta que no se pudo guardar, a los mismos lotes de donde salió. */
+  async revertirSalida(movimientoId: string, productoId: string, cantidad: number, nota: string): Promise<void> {
+    const lotes = await this.lotesDeSalida(movimientoId);
+    const noEncontrados = await this.regresarAlInventario([{ productoId, cantidad, lotes }], {
+      motivo: 'Reverso de venta no guardada',
+      observaciones: nota,
+    });
+    if (noEncontrados.length) throw new ErrorDeDato('El producto ya no existe en el inventario.');
   }
 
   /** Regresa la última salida de esta pantalla a la existencia y a los mismos lotes de donde salió. */
@@ -613,25 +646,10 @@ export class InventarioService {
       throw new ErrorDeDato('Esa salida ya no se puede deshacer aquí. Corrígela en Contar.');
     }
     const { productoId, cantidad } = salida;
-    const tomados = await salida.lotes;
-    const junto: Record<string, unknown> = {};
-    if (tomados.length) {
-      const lotes = (await this.leerLotes(productoId)).map((l) => {
-        const tomado = tomados.find((t) => t.id === l.id)?.tomado || 0;
-        if (!tomado) return l;
-        junto[`${this.lotesPath}/${productoId}/${l.id}/cantidad_actual`] =
-          firebase.database.ServerValue.increment(tomado);
-        return { ...l, cantidad_actual: redondearCantidad(Number(l.cantidad_actual) + tomado) };
-      });
-      const prox = caducidadMasProxima(lotes);
-      junto[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
-      junto[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
-    }
-    await this.regresarAlInventario(
-      [{ productoId, cantidad }],
-      { motivo: 'Se deshizo una salida', observaciones: '' },
-      junto
-    );
+    await this.regresarAlInventario([{ productoId, cantidad, lotes: await salida.lotes }], {
+      motivo: 'Se deshizo una salida',
+      observaciones: '',
+    });
     if (this.ultimaSalida === salida) this.ultimaSalida = undefined;
   }
 
@@ -651,7 +669,7 @@ export class InventarioService {
       cantidad_nueva: 0,
       created_at: new Date().toISOString(),
     });
-    void this.descontarLotes(productoId, qty);
+    void this.descontarLotes(productoId, qty, id);
     return id;
   }
 
@@ -752,11 +770,11 @@ export class InventarioService {
 
   /**
    * Spec 127 — regresa productos de un ticket (devolución o ticket borrado) en UNA sola escritura:
-   * existencias, movimientos y lo que mande el llamador en `junto` (caja, ticket). O quedan todos o ninguno.
+   * existencias, lotes, movimientos y lo que mande el llamador en `junto` (caja, ticket). O quedan todos o ninguno.
    * Devuelve los ids de productos que ya no existen en el inventario (no se pudieron regresar).
    */
   async regresarAlInventario(
-    items: { productoId: string; cantidad: number }[],
+    items: { productoId: string; cantidad: number; lotes?: LoteTomado[] }[],
     opts: { motivo: string; observaciones: string; visitaId?: string },
     junto: Record<string, unknown> = {}
   ): Promise<string[]> {
@@ -773,6 +791,7 @@ export class InventarioService {
       const anterior = Number(producto.stock_actual) || 0;
       const id = this.db.createPushId();
       updates[`${ruta}/stock_actual`] = firebase.database.ServerValue.increment(item.cantidad);
+      Object.assign(updates, await this.cambiosAlRegresarALotes(item.productoId, item.lotes));
       updates[`${this.movimientosPath}/${id}`] = omitUndefinedRtdb({
         id,
         tipo: 'entrada',
@@ -791,6 +810,56 @@ export class InventarioService {
     }
     if (Object.keys(updates).length) await this.db.database.ref().update(updates);
     return noEncontrados;
+  }
+
+  /** Spec 156 — escrituras para sumar a cada lote lo que salió de él y refrescar la caducidad del producto. */
+  private async cambiosAlRegresarALotes(
+    productoId: string,
+    tomados: LoteTomado[] | undefined
+  ): Promise<Record<string, unknown>> {
+    const updates: Record<string, unknown> = {};
+    if (!tomados?.length) return updates;
+    const lotes = (await this.leerLotes(productoId)).map((l) => {
+      const regresa = tomados.filter((t) => t.id === l.id).reduce((s, t) => s + Number(t.cantidad), 0);
+      if (!regresa) return l;
+      updates[`${this.lotesPath}/${productoId}/${l.id}/cantidad_actual`] =
+        firebase.database.ServerValue.increment(regresa);
+      return { ...l, cantidad_actual: redondearCantidad(Number(l.cantidad_actual) + regresa) };
+    });
+    if (!Object.keys(updates).length) return updates;
+    const prox = caducidadMasProxima(lotes);
+    updates[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
+    updates[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
+    return updates;
+  }
+
+  /**
+   * Spec 156 — como `aplicarEntradaUnaVez`, pero para los lotes: cada lote recuerda los regresos que ya
+   * recibió, así terminar la devolución dos veces no lo suma doble.
+   */
+  private async regresarALotesUnaVez(
+    movimientoId: string,
+    productoId: string,
+    tomados: LoteTomado[] | undefined
+  ): Promise<void> {
+    if (!tomados?.length) return;
+    for (const t of tomados) {
+      await this.db.database.ref(`${this.lotesPath}/${productoId}/${t.id}`).transaction((lote) => {
+        if (!lote || lote.activo === false) return lote;
+        const previos = (lote.regresosAplicados || {}) as Record<string, boolean>;
+        if (previos[movimientoId]) return undefined;
+        const ultimos = Object.keys(previos).sort().slice(-19);
+        return {
+          ...lote,
+          cantidad_actual: redondearCantidad((Number(lote.cantidad_actual) || 0) + Number(t.cantidad)),
+          regresosAplicados: Object.fromEntries([...ultimos, movimientoId].map((k) => [k, true])),
+        };
+      });
+    }
+    const prox = caducidadMasProxima(await this.leerLotes(productoId));
+    await this.db.database
+      .ref(`${this.productosPath}/${productoId}`)
+      .update({ fecha_caducidad: prox.fecha || null, lote_actual: prox.lote || null });
   }
 
   /**
@@ -812,6 +881,7 @@ export class InventarioService {
       };
     });
     if (!tx.snapshot.exists()) return false;
+    await this.regresarALotesUnaVez(movimientoId, e.productoId, e.lotes);
     const nueva = Number(tx.snapshot.val().stock_actual) || 0;
     const movimiento = omitUndefinedRtdb({
       id: movimientoId,

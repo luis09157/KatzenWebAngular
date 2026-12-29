@@ -1,3 +1,4 @@
+import { revisarHorarioBanioEditado, revisarHorarioBanioNuevo } from './banio-horario.util';
 import { ErrorDeDato } from '../core/avisos/avisos.util';
 import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
@@ -27,12 +28,6 @@ export class BaniosService {
           return throwError(() => error);
         })
       );
-  }
-
-  /** Spec 125: baños con esa `fecha_banio` exacta (índice). */
-  private async baniosDelDia(fecha: string): Promise<Banio[]> {
-    const snap = await this.db.database.ref(this.basePath).orderByChild('fecha_banio').equalTo(fecha).once('value');
-    return Object.entries((snap.val() || {}) as Record<string, Banio>).map(([id, v]) => ({ ...v, id }));
   }
 
   getBanioById(id: string): Observable<Banio | null> {
@@ -68,40 +63,7 @@ export class BaniosService {
 
         // Verificar duplicados
         console.log('🔍 Verificando duplicados...');
-        // Spec 125: solo los baños de ese día (antes se bajaban todos).
-        const baniosExistentes = await this.baniosDelDia(banio.fecha_banio);
-        console.log('🔍 Baños existentes encontrados:', baniosExistentes?.length || 0);
-
-        if (baniosExistentes && baniosExistentes.length > 0) {
-          const duplicado = baniosExistentes.find(
-            (b) =>
-              b.paciente_id === banio.paciente_id &&
-              b.fecha_banio === banio.fecha_banio &&
-              b.hora_banio === banio.hora_banio &&
-              b.activo !== false &&
-              b.estado !== 'cancelado'
-          );
-
-          if (duplicado) {
-            throw new ErrorDeDato(`Ya existe un baño programado para este paciente en la misma fecha y hora`);
-          }
-
-          // Verificar conflictos de horario del peluquero
-          if (banio.peluquero_id) {
-            const conflictoPeluquero = baniosExistentes.find(
-              (b) =>
-                b.peluquero_id === banio.peluquero_id &&
-                b.fecha_banio === banio.fecha_banio &&
-                b.hora_banio === banio.hora_banio &&
-                b.activo !== false &&
-                b.estado !== 'cancelado'
-            );
-
-            if (conflictoPeluquero) {
-              throw new ErrorDeDato(`El peluquero ya tiene un baño programado para esta fecha y hora`);
-            }
-          }
-        }
+        await revisarHorarioBanioNuevo(this.db, banio);
 
         console.log('✅ Validaciones pasadas, creando baño...');
 
@@ -149,7 +111,13 @@ export class BaniosService {
     });
   }
 
-  actualizarBanio(id: string, banio: Partial<Banio>): Promise<void> {
+  /** Spec 156 — mascotas que ya tienen baño en el horario al que se mueve este; lanza si no se puede. */
+  mascotasEnElNuevoHorario(id: string, cambios: Partial<Banio>): Promise<string[]> {
+    return revisarHorarioBanioEditado(this.db, id, cambios);
+  }
+
+  async actualizarBanio(id: string, banio: Partial<Banio>): Promise<void> {
+    await revisarHorarioBanioEditado(this.db, id, banio);
     const datosActualizados = {
       ...banio,
       updated_at: formatLocalDateTimeStamp(),

@@ -192,6 +192,8 @@ export interface Movimiento {
   fecha_caducidad?: string;
   proveedor_id?: string;
   numero_factura?: string;
+  /** Spec 156 — salidas: de qué lotes salió, para regresarlo ahí si se devuelve (aditivo). */
+  lotes?: { id: string; cantidad: number }[];
   created_at: string;
 }
 

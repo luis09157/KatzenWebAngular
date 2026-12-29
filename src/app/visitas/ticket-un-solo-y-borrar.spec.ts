@@ -6,6 +6,7 @@ import { AuthProfileService } from '../core/services/auth-profile.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { CajaService } from '../finanzas/caja.service';
 
+import { InventarioService } from '../inventario/inventario.service';
 import { VisitasService } from './visitas.service';
 
 const PRODUCTOS = {
@@ -216,5 +217,86 @@ describe('Devolución de ticket con producto (spec 127)', () => {
     expect(stock('p1')).toBe(10);
     expect(entradas().length).toBe(1);
     expect(db.leer('Katzen/Visitas/v1/pendientesDeGuardar')).toBeNull();
+  });
+});
+
+describe('Lo devuelto regresa a su lote (spec 156)', () => {
+  const LOTES = 'Katzen/Inventario/Lotes/p1';
+  const lote = (id: string, cad: string, n: number) => ({
+    id,
+    producto_id: 'p1',
+    numero_lote: id.toUpperCase(),
+    fecha_caducidad: cad,
+    cantidad_inicial: 5,
+    cantidad_actual: n,
+    activo: true,
+  });
+  // De 8 piezas, se venden 3: 1 del lote A (se acaba) y 2 del B.
+  async function vender(pagado: boolean) {
+    const p = preparar();
+    await p.db
+      .angularFire()
+      .database.ref(LOTES)
+      .set({ a: lote('a', '2027-01-01', 1), b: lote('b', '2027-06-01', 5) });
+    const mov = await TestBed.inject(InventarioService).registrarSalida('p1', 3, 'venta_directa');
+    const linea = venta({ id: 'l1', productoId: 'p1', cantidad: 3, movimientoInventarioId: mov });
+    await p.db
+      .angularFire()
+      .database.ref('Katzen/Visitas/v1')
+      .set(ticket([linea], pagado ? { pagado: 100, saldo: 0, estado: 'cerrada' } : {}));
+    const enLotes = () => [p.db.leer(`${LOTES}/a/cantidad_actual`), p.db.leer(`${LOTES}/b/cantidad_actual`)];
+    const caducidad = () => p.db.leer('Katzen/Inventario/Productos/p1/fecha_caducidad');
+    return { ...p, mov, enLotes, caducidad };
+  }
+
+  it('la salida anota de qué lotes tomó', async () => {
+    const { db, mov, enLotes, caducidad } = await vender(false);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(enLotes()).toEqual([0, 3]);
+    expect(caducidad()).toBe('2027-06-01');
+    expect(db.leer(`Katzen/Inventario/Movimientos/${mov}/lotes`)).toEqual([
+      { id: 'a', cantidad: 1 },
+      { id: 'b', cantidad: 2 },
+    ]);
+  });
+
+  it('borrar el ticket regresa cada pieza a su lote, una sola vez', async () => {
+    const { stock, service, enLotes, caducidad } = await vender(false);
+    await service.bajaLogicaVisita('v1');
+    await service.bajaLogicaVisita('v1');
+    expect([stock('p1'), ...enLotes()]).toEqual([8, 1, 5]);
+    expect(caducidad()).toBe('2027-01-01');
+  });
+
+  it('devolver regresa cada pieza a su lote', async () => {
+    const { stock, service, enLotes, caducidad } = await vender(true);
+    await service.devolverLineas('v1', ['l1']);
+    expect([stock('p1'), ...enLotes()]).toEqual([8, 1, 5]);
+    expect(caducidad()).toBe('2027-01-01');
+  });
+
+  it('si la devolución se corta a la mitad y se termina después, el lote no se suma doble', async () => {
+    const { db, stock, service, enLotes } = await vender(true);
+    db.fallarAlEscribir = /Lotes\/p1\/b/;
+    await service.devolverLineas('v1', ['l1']);
+    expect(enLotes()).toEqual([1, 3]);
+    db.fallarAlEscribir = null;
+    await service.terminarPendientes('v1');
+    await service.terminarPendientes('v1');
+    expect([stock('p1'), ...enLotes()]).toEqual([8, 1, 5]);
+  });
+
+  it('una venta que no se pudo guardar también regresa a su lote', async () => {
+    const { stock, mov, enLotes } = await vender(false);
+    await TestBed.inject(InventarioService).revertirSalida(mov, 'p1', 3, 'x');
+    expect([stock('p1'), ...enLotes()]).toEqual([8, 1, 5]);
+  });
+
+  it('una venta anterior, sin lotes anotados, solo regresa a la existencia', async () => {
+    const { db, stock, mov, service, enLotes } = await vender(false);
+    await new Promise((r) => setTimeout(r, 0));
+    await db.angularFire().database.ref(`Katzen/Inventario/Movimientos/${mov}/lotes`).set(null);
+    await service.bajaLogicaVisita('v1');
+    expect([stock('p1'), ...enLotes()]).toEqual([8, 0, 3]);
   });
 });

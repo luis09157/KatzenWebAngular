@@ -19,6 +19,12 @@ export interface LoteProducto {
   activo: boolean;
 }
 
+/** Spec 156 — cuánto salió de cada lote en un movimiento. */
+export interface LoteTomado {
+  id: string;
+  cantidad: number;
+}
+
 export function fechaCaducidadIso(valor: unknown): string {
   if (!valor) return '';
   if (valor instanceof Date) {
@@ -72,4 +78,11 @@ export function consumirFefo(
     cambios.push({ id: l.id, cantidad_actual: redondearCantidad(Number(l.cantidad_actual) - tomado), tomado: redondearCantidad(tomado) });
   }
   return { cambios, sinLote: Math.max(0, falta) };
+}
+
+/** Junta en una sola fila lo que salió del mismo lote (dos líneas del ticket con el mismo producto). */
+export function sumarLotes(tomados: LoteTomado[]): LoteTomado[] {
+  const porId = new Map<string, number>();
+  for (const t of tomados) porId.set(t.id, redondearCantidad((porId.get(t.id) || 0) + Number(t.cantidad)));
+  return [...porId].map(([id, cantidad]) => ({ id, cantidad }));
 }

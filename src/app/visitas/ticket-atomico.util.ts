@@ -12,6 +12,7 @@ import { omitUndefinedRtdb } from '../core/utils/omit-undefined-rtdb.util';
 import { normalizeFechaIso } from '../core/utils/periodo-filtro.util';
 import { CajaMovimiento } from '../finanzas/caja.models';
 import { lineasADevolver, marcarLineasDevueltas, montoDevolucion } from './pos-devolucion.util';
+import type { LoteTomado } from '../inventario/lotes.util';
 import { sanitizeVisitaLineasForRtdb } from './visita-linea-rtdb.util';
 import { Visita, VisitaEstado, VisitaLinea } from './visitas.models';
 import { recalcularVisita, roundMoney } from './visitas.util';
@@ -32,6 +33,8 @@ export interface EntradaPendiente {
   motivo: string;
   observaciones: string;
   visitaId: string;
+  /** Spec 156 — lotes de donde salió, para regresarlo ahí. */
+  lotes?: LoteTomado[];
   usuario_responsable_id: string;
   created_at: string;
 }

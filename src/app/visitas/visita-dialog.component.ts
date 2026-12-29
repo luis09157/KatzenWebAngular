@@ -2234,15 +2234,8 @@ export class VisitaDialogComponent implements OnInit, OnDestroy {
         crearVisita: (data) => this.visitasService.crearVisita(data),
         vincularOrigenesDesdeLineas: (id, lineas) => this.visitasService.vincularOrigenesDesdeLineas(id, lineas),
         getLineasActuales: async (id) => (await this.visitasService.getVisita(id))?.lineas || [],
-        revertirSalida: (productoId, cantidad, nota) =>
-          this.inventarioService.registrarEntrada(
-            productoId,
-            cantidad,
-            0,
-            'Reverso de venta no guardada',
-            undefined,
-            nota
-          ),
+        revertirSalida: (productoId, cantidad, nota, movimientoId) =>
+          this.inventarioService.revertirSalida(movimientoId, productoId, cantidad, nota),
         registrarSalida: (productoId, cantidad, motivo, pacienteId, historialId, ventaId, observaciones, visitaId) =>
           this.inventarioService.registrarSalida(
             productoId,

@@ -1362,8 +1362,11 @@ export class BanioDialogComponent implements OnInit {
         const metodoActualizar = this.hidePatientInfo ? 'actualizarBanioPaciente' : 'actualizarBanio';
 
         this.loadingService.show(LOADING_MESSAGES.saving);
-        servicioAUsar[metodoActualizar](this.data.id, payload)
-          .then(async () => {
+        this.baniosService
+          .mascotasEnElNuevoHorario(this.data.id, payload)
+          .then(async (mascotas) => {
+            if (mascotas.length && !(await this.confirmarHorarioOcupado(mascotas))) return;
+            await servicioAUsar[metodoActualizar](this.data.id, payload);
             const pid = String(this.banioForm.get('paciente_id')?.value || this.data.paciente_id || '');
             await this.sincronizarAlergiasMascota(pid, alergiasSync);
             if (registrarPago) {
@@ -1454,6 +1457,21 @@ export class BanioDialogComponent implements OnInit {
       this.banioForm.markAllAsTouched();
       Swal.fire('Faltan datos', 'Completa los campos marcados en rojo.', 'warning');
     }
+  }
+
+  /** Spec 156 — a esa hora ya hay baños de otras mascotas: se puede guardar, pero sabiéndolo. */
+  private async confirmarHorarioOcupado(mascotas: string[]): Promise<boolean> {
+    this.loadingService.hide();
+    const res = await Swal.fire({
+      icon: 'question',
+      title: 'Ese horario ya está ocupado',
+      text: `A esa hora ya está el baño de ${mascotas.join(', ')}. ¿Guardar de todos modos?`,
+      showCancelButton: true,
+      confirmButtonText: 'Sí, guardar',
+      cancelButtonText: 'Elegir otra hora',
+    });
+    if (res.isConfirmed) this.loadingService.show(LOADING_MESSAGES.saving);
+    return res.isConfirmed;
   }
 
   cancelar() {

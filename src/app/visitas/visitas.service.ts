@@ -12,6 +12,7 @@ import { ClientesService } from '../clientes/clientes.service';
 import { CajaService } from '../finanzas/caja.service';
 import { CajaMetodoPago, CajaMovimientoFormData } from '../finanzas/caja.models';
 import { InventarioService } from '../inventario/inventario.service';
+import { LoteTomado, sumarLotes } from '../inventario/lotes.util';
 import {
   lineaDescontoInventario,
   lineasADevolver,
@@ -743,8 +744,14 @@ export class VisitasService {
     }, 15000);
   }
 
-  /** Spec 127 — lo que estas líneas descontaron del inventario, sumado por producto (kits = componentes). */
-  private async productosARegresar(lineas: VisitaLinea[]): Promise<{ productoId: string; cantidad: number }[]> {
+  /**
+   * Spec 127 — lo que estas líneas descontaron del inventario, sumado por producto (kits = componentes).
+   * Spec 156 — con los lotes de donde salió cada producto.
+   */
+  private async productosARegresar(
+    lineas: VisitaLinea[]
+  ): Promise<{ productoId: string; cantidad: number; lotes?: LoteTomado[] }[]> {
+    const lotes = new Map<string, LoteTomado[]>();
     const salidas: { productoId: string; cantidad: number }[] = [];
     let catalogo: Producto[] | undefined;
     for (const linea of (lineas || []).filter(lineaDescontoInventario)) {
@@ -760,9 +767,21 @@ export class VisitasService {
         const val = (await this.db.database.ref('Katzen/Inventario/Productos').once('value')).val() || {};
         catalogo = Object.entries(val as Record<string, Producto>).map(([id, p]) => ({ ...p, id }));
       }
-      salidas.push(...salidasDeLinea(linea, mov, catalogo));
+      const deLinea = salidasDeLinea(linea, mov, catalogo);
+      salidas.push(...deLinea);
+      const movimientos = linea.salidasInventario?.length
+        ? linea.salidasInventario
+        : [{ productoId: String(mov?.producto_id || ''), movimientoId: linea.movimientoInventarioId }];
+      for (const m of movimientos) {
+        if (!m.movimientoId || !m.productoId) continue;
+        const previos = lotes.get(m.productoId) || [];
+        lotes.set(m.productoId, sumarLotes([...previos, ...(await this.inventario.lotesDeSalida(m.movimientoId))]));
+      }
     }
-    return reintegrosInventario(salidas);
+    return reintegrosInventario(salidas).map((r) => {
+      const suyos = lotes.get(r.productoId);
+      return suyos?.length ? { ...r, lotes: suyos } : r;
+    });
   }
 
   private nombresDeProductos(lineas: VisitaLinea[], ids: string[]): string {
