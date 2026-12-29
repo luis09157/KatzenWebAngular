@@ -183,7 +183,7 @@ const TARIFAS = 'Katzen/Finanzas/TarifasPeluqueria';
  * @param {{ahora:string, nuevoId:(tipo:string,codigo:string)=>string}} o
  * @returns {{updates:Record<string,unknown>, renglones:object[], soloWeb:object[]}}
  */
-export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
+export function armarMigracion(filas, web, importados, { ahora, nuevoId, reemplazarExistencias = false }) {
   const updates = {};
   const productos = web.productos || {};
   const servicios = web.servicios || {};
@@ -443,7 +443,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     r.existenciaWeb = antes;
     if (plan.existencia != null && antes !== plan.existencia) {
       // Luis (2026-12-29): el inventario de la web no vale, manda Eleventa. Solo se cuida lo movido después de migrar.
-      if (p.pdvPrecio != null && movidos.has(actual.id))
+      if (!reemplazarExistencias && p.pdvPrecio != null && movidos.has(actual.id))
         r.avisos.push('Tuvo movimientos en la web: contar antes de cambiar la existencia');
       else {
         campos.stock_actual = plan.existencia;

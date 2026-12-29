@@ -172,3 +172,13 @@ test('la primera vez manda Eleventa: pisa existencias y da de baja lo que ya no 
   assert.deepEqual(rutasNoPermitidas(updates), []);
   assert.deepEqual(rutasNoPermitidas({ 'Katzen/Cliente/x': null }), ['Katzen/Cliente/x']);
 });
+
+test('migración final: reemplaza la existencia aunque se haya vendido en la prueba', () => {
+  const productos = {
+    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 100, stock_actual: 3, activo: true, pdvPrecio: 100 },
+  };
+  const movimientos = { m: { producto_id: 'a', tipo: 'salida', created_at: '2026-12-30T00:00:00Z' } };
+  const opciones = { ahora: 'T', nuevoId: (t, c) => t + c, reemplazarExistencias: true };
+  const { updates } = armarMigracion([f('A', 'A', 5, { existencia: 9 })], { productos, movimientos }, [], opciones);
+  assert.equal(updates[`${P}/a/stock_actual`], 9);
+});

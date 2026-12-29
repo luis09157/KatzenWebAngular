@@ -6,6 +6,8 @@
  *   npm run pdv:migrar -- --aplicar     escribe en el emulador
  *   npm run pdv:migrar -- --deshacer=tmp/pdv-eleventa/migracion-aplicada-….json
  *
+ * --reemplazar-existencias: la migración final, después de la prueba. Lo vendido en la prueba no cuenta.
+ *
  * Correr con la clínica cerrada: si alguien vende mientras escribe, esa existencia se pisaría.
  * Producción: mismas variables que actualizar-existencias.mjs (ver conexion.mjs).
  */
@@ -27,7 +29,7 @@ function abort(msg) {
   process.exit(1);
 }
 const desconocidos = args.filter(
-  (a) => !['--aplicar', '--permitir-copia-vieja'].includes(a) && !/^--deshacer=.+/.test(a)
+  (a) => !['--aplicar', '--permitir-copia-vieja', '--reemplazar-existencias'].includes(a) && !/^--deshacer=.+/.test(a)
 );
 if (desconocidos.length) abort(`Opción desconocida: ${desconocidos.join(' ')}`);
 if (aplicar && archivoDeshacer) abort('Usa --aplicar o --deshacer, no los dos.');
@@ -92,7 +94,11 @@ const r = armarMigracion(
   extract.productos || [],
   { productos, servicios, movimientos, tarifas },
   importado.productos || [],
-  { ahora, nuevoId: () => db.ref('Katzen').push().key }
+  {
+    ahora,
+    nuevoId: () => db.ref('Katzen').push().key,
+    reemplazarExistencias: args.includes('--reemplazar-existencias'),
+  }
 );
 
 const fuera = rutasNoPermitidas(r.updates);

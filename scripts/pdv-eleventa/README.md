@@ -135,6 +135,6 @@ Compara por defecto; `--aplicar` escribe y `--deshacer=archivo` regresa todo. Se
 1. Publicar antes el código que oculta insumos en Cobrar.
 2. Cerrar la caja y Eleventa. Copiar `PDVDATA.FDB` ya cerrado. Desde aquí nadie cobra en Eleventa ni en la web.
 3. `PDV_FDB_SRC=/ruta/PDVDATA.FDB bash scripts/pdv-eleventa/extract.sh`
-4. `npm run pdv:migrar` y leer `tmp/pdv-eleventa/migracion.csv` (columna «Revisar»). La última venta debe ser la de ese día.
-5. Con ok de Luis, `--aplicar` con las variables de producción de `conexion.mjs`. Guardar el archivo para deshacer.
+4. `npm run pdv:migrar -- --reemplazar-existencias` (lo vendido durante la prueba no cuenta) y leer `tmp/pdv-eleventa/migracion.csv` (columna «Revisar»). La última venta debe ser la de ese día.
+5. Con ok de Luis, `--aplicar --reemplazar-existencias` con las variables de producción de `conexion.mjs`. Guardar el archivo para deshacer.
 6. Vender y cancelar una prueba de producto, servicio con monto y paquete. Contar lo físico con Conteo.
