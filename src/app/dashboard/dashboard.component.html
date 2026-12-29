@@ -1,10 +1,6 @@
 <div class="admin-page dashboard-container" [@routeAnimations]>
-  <div *ngIf="loading && !snap" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando panel…</p>
-  </div>
-
-  <ng-container *ngIf="snap || !loading">
+  <!-- Spec 154 — la página se pinta de inmediato; cada bloque muestra su propio hueco mientras llega. -->
+  <ng-container>
     <!-- Hub recepción (spec 049) -->
     <section class="operacion-hub" aria-label="Hub de operación">
       <!-- Spec 135 — encabezado 2027: fecha, saludo, resumen y las dos acciones principales -->
@@ -12,7 +8,7 @@
         <div class="hoy27-head__texto">
           <p class="hoy27-head__fecha">{{ fechaHoy }}</p>
           <h1 class="hoy27-head__titulo">{{ getSaludo() }}</h1>
-          <p class="hoy27-head__resumen">{{ resumenHoy }}</p>
+          <p class="hoy27-head__resumen">{{ agendaLista && porCobrarListo ? resumenHoy : 'Preparando tu día…' }}</p>
         </div>
         <div class="hoy27-head__acciones">
           <button mat-stroked-button type="button" class="hoy27-btn" (click)="nuevaVentaMostrador()">
@@ -29,18 +25,24 @@
       <nav class="hoy27-kpis" aria-label="Resumen de hoy">
         <a class="hoy27-kpi" routerLink="/admin/citas">
           <span class="hoy27-kpi__t">Citas de hoy</span>
-          <strong class="hoy27-kpi__n">{{ citasHoyCount }}</strong>
+          <strong class="hoy27-kpi__n"><ng-container *ngIf="!loading; else cargandoNumero">{{ citasHoyCount }}</ng-container></strong>
           <span class="hoy27-kpi__s">Ver agenda</span>
         </a>
         <a class="hoy27-kpi" routerLink="/admin/banios">
           <span class="hoy27-kpi__t">Peluquería</span>
-          <strong class="hoy27-kpi__n">{{ baniosHoyCount }}</strong>
+          <strong class="hoy27-kpi__n"><ng-container *ngIf="baniosListos; else cargandoNumero">{{ baniosHoyCount }}</ng-container></strong>
           <span class="hoy27-kpi__s">{{ baniosEnProcesoCount ? baniosEnProcesoCount + ' en proceso' : 'Ver peluquería' }}</span>
         </a>
         <a class="hoy27-kpi" routerLink="/admin/visitas">
           <span class="hoy27-kpi__t">Por cobrar</span>
-          <strong class="hoy27-kpi__n">{{ formatMoney(porCobrarTotal) }}</strong>
-          <span class="hoy27-kpi__s">{{ porCobrarItems.length === 1 ? '1 pendiente' : porCobrarItems.length + ' pendientes' }}</span>
+          <strong class="hoy27-kpi__n"><ng-container *ngIf="porCobrarListo; else cargandoNumero">{{ formatMoney(porCobrarTotal) }}</ng-container></strong>
+          <span class="hoy27-kpi__s">{{
+            !porCobrarListo
+              ? 'Sumando…'
+              : porCobrarItems.length === 1
+                ? '1 pendiente'
+                : porCobrarItems.length + ' pendientes'
+          }}</span>
         </a>
         <a class="hoy27-kpi" [routerLink]="rutaPacientes" *ngIf="!pensionHoy.length">
           <span class="hoy27-kpi__t">Pacientes</span>
@@ -53,6 +55,7 @@
           <span class="hoy27-kpi__s">Ver pensión</span>
         </a>
       </nav>
+      <ng-template #cargandoNumero><app-cargando-seccion tipo="numero" etiqueta="Cargando"></app-cargando-seccion></ng-template>
 
       <app-caja-corte-banner></app-caja-corte-banner>
 
@@ -86,11 +89,19 @@
       <app-admin-data-panel
         accent="teal"
         title="Hoy en la clínica"
-        [description]="resumenTrabajoHoy"
+        [description]="agendaLista ? resumenTrabajoHoy : 'Revisando la agenda…'"
         [showLegend]="false"
         data-cy="hoy-trabajo"
       >
-        <ng-container *ngIf="trabajoHoy.porLlegar.length || trabajoHoy.enAtencion.length; else sinTrabajo">
+        <app-cargando-seccion
+          *ngIf="!agendaLista"
+          tipo="lista"
+          [filas]="4"
+          etiqueta="Cargando lo de hoy"
+        ></app-cargando-seccion>
+        <ng-container
+          *ngIf="agendaLista && (trabajoHoy.porLlegar.length || trabajoHoy.enAtencion.length); else sinTrabajo"
+        >
           <ng-container *ngFor="let grupo of gruposTrabajoHoy">
             <h3 class="hoy-trabajo__grupo" *ngIf="grupo.lista.length">{{ grupo.titulo }} ({{ grupo.lista.length }})</h3>
             <ul class="citas-hoy-list" *ngIf="grupo.lista.length">
@@ -128,16 +139,16 @@
           </ng-container>
         </ng-container>
         <ng-template #sinTrabajo>
-          <p class="hoy-trabajo__vacio">
+          <p class="hoy-trabajo__vacio" *ngIf="agendaLista">
             Nada pendiente de citas ni baños hoy. Si llega alguien, usa «Llegó un paciente».
           </p>
         </ng-template>
-        <p class="operacion-hub__link hoy-trabajo__pie" *ngIf="trabajoHoy.terminados.length">
+        <p class="operacion-hub__link hoy-trabajo__pie" *ngIf="agendaLista && trabajoHoy.terminados.length">
           <button type="button" class="hoy-trabajo__ver" (click)="verTerminadosHoy = !verTerminadosHoy">
             {{ verTerminadosHoy ? 'Ocultar' : 'Ver' }} los {{ trabajoHoy.terminados.length }} ya terminados hoy
           </button>
         </p>
-        <ul class="citas-hoy-list" *ngIf="verTerminadosHoy && trabajoHoy.terminados.length">
+        <ul class="citas-hoy-list" *ngIf="agendaLista && verTerminadosHoy && trabajoHoy.terminados.length">
           <li *ngFor="let ev of trabajoHoy.terminados">
             <div class="cell-primary">
               <strong>
@@ -323,7 +334,7 @@
           <div class="calendario-dia-panel__head">
             <div>
               <h4 class="calendario-dia-panel__title">{{ calendarioDiaLabel }}</h4>
-              <p class="calendario-dia-panel__desc">{{ calendarioDiaDesc }}</p>
+              <p class="calendario-dia-panel__desc">{{ agendaLista ? calendarioDiaDesc : 'Revisando la agenda…' }}</p>
             </div>
           </div>
 
@@ -355,8 +366,15 @@
             </li>
           </ul>
 
+          <app-cargando-seccion
+            *ngIf="!agendaLista && !selectedDayEventos.length"
+            tipo="lista"
+            [filas]="3"
+            etiqueta="Cargando la agenda del día"
+          ></app-cargando-seccion>
+
           <app-admin-empty-state
-            *ngIf="!loading && !selectedDayEventos.length"
+            *ngIf="agendaLista && !selectedDayEventos.length"
             icon="event_available"
             title="Sin agenda este día"
             message="Si acaba de llegar alguien, regístralo aquí. También puedes agendar desde Citas."
@@ -415,10 +433,12 @@
         </div>
       </header>
 
-      <div *ngIf="ownerLoading" class="loading-container owner-dash__loading">
-        <mat-spinner diameter="40"></mat-spinner>
-        <p>Actualizando métricas…</p>
-      </div>
+      <app-cargando-seccion
+        *ngIf="ownerLoading"
+        tipo="tarjetas"
+        [filas]="4"
+        etiqueta="Actualizando métricas"
+      ></app-cargando-seccion>
 
       <ng-container *ngIf="snap && !ownerLoading">
         <p class="section-eyebrow">Finanzas del período</p>

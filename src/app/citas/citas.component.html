@@ -68,10 +68,7 @@
         Buscando en todo el historial. Borra el buscador para volver a Pendientes.
       </p>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando citas…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando citas"></app-cargando-seccion>
 
       <app-admin-empty-state
         *ngIf="!loading && !todasFilasTieneDatos"

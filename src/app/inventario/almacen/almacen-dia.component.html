@@ -69,10 +69,7 @@
     <a mat-stroked-button [href]="enlaceWhatsApp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
   </div>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando inventario…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando inventario"></app-cargando-seccion>
 
   <p class="alm-vacio" *ngIf="!loading && !filtrados.length">{{ textoVacio }}</p>
 

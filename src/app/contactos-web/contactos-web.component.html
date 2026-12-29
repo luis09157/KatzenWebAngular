@@ -1,26 +1,23 @@
 <div class="admin-page contactos-contenedor">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando mensajes…</p>
-  </div>
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="pink"
+      icon="mail"
+      title="Contactos web"
+      subtitle="Mensajes enviados desde la landing page."
+    >
+      <div bannerActions>
+        <span class="pendientes-badge" *ngIf="totalPendientes > 0">{{ totalPendientes }} pendientes</span>
+        <button mat-stroked-button (click)="cargarContactos()">
+          <mat-icon>refresh</mat-icon>
+          Actualizar
+        </button>
+      </div>
+    </app-admin-page-banner>
 
-  <ng-container *ngIf="!loading">
-    <div class="admin-list-shell">
-      <app-admin-page-banner
-        accent="pink"
-        icon="mail"
-        title="Contactos web"
-        subtitle="Mensajes enviados desde la landing page."
-      >
-        <div bannerActions>
-          <span class="pendientes-badge" *ngIf="totalPendientes > 0">{{ totalPendientes }} pendientes</span>
-          <button mat-stroked-button (click)="cargarContactos()">
-            <mat-icon>refresh</mat-icon>
-            Actualizar
-          </button>
-        </div>
-      </app-admin-page-banner>
+    <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="6" etiqueta="Cargando mensajes"></app-cargando-seccion>
 
+    <ng-container *ngIf="!loading">
       <app-admin-data-panel
         accent="pink"
         title="Listado de mensajes"
@@ -154,7 +151,9 @@
               class="data-row data-row--interactive"
               [class.fila-pendiente]="!row.leido"
               title="Doble clic para ver detalle"
-              (dblclick)="verDetalle(row)" appAbrirAlTocar (abrirAlTocar)="verDetalle(row)"
+              (dblclick)="verDetalle(row)"
+              appAbrirAlTocar
+              (abrirAlTocar)="verDetalle(row)"
             ></tr>
           </table>
         </div>
@@ -166,8 +165,10 @@
           showFirstLastButtons
         ></mat-paginator>
       </app-admin-data-panel>
-    </div>
+    </ng-container>
+  </div>
 
+  <ng-container *ngIf="!loading">
     <p class="section-eyebrow">Resumen del módulo</p>
     <app-admin-kpi-grid>
       <app-admin-stat-card

@@ -42,6 +42,7 @@ import { FlowHintComponent } from './components/flow-hint/flow-hint.component';
 import { MatCardModule } from '@angular/material/card';
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterModule } from '@angular/router';
+import { CargandoSeccionComponent } from './admin/cargando-seccion.component';
 import { AbrirAlTocarDirective } from './directives/abrir-al-tocar.directive';
 
 @NgModule({
@@ -69,6 +70,7 @@ import { AbrirAlTocarDirective } from './directives/abrir-al-tocar.directive';
   ],
   imports: [
     AbrirAlTocarDirective,
+    CargandoSeccionComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
@@ -97,6 +99,7 @@ import { AbrirAlTocarDirective } from './directives/abrir-al-tocar.directive';
   ],
   exports: [
     AbrirAlTocarDirective,
+    CargandoSeccionComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,

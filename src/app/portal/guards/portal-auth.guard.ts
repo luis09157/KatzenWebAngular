@@ -19,7 +19,7 @@ export class PortalAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Promise<boolean> {
-    await this.firebaseFunctions.syncMyClaims();
+    await this.firebaseFunctions.syncMyClaims({ siYaTiene: 'client' });
 
     const session = await this.portalSession.resolveSession();
     if (session) {

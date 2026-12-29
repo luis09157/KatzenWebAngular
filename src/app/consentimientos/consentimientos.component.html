@@ -1,25 +1,27 @@
 <div class="admin-page consentimientos-contenedor">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando consentimientos…</p>
-  </div>
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="teal"
+      icon="assignment_turned_in"
+      title="Consentimientos clínicos"
+      subtitle="Machote por tipo, preview y PDF. WhatsApp descarga el PDF (wa.me no lo adjunta solo). Firma digital pendiente."
+    >
+      <div bannerActions>
+        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nuevo()">
+          <mat-icon>add</mat-icon>
+          Nuevo consentimiento
+        </button>
+      </div>
+    </app-admin-page-banner>
 
-  <ng-container *ngIf="!loading">
-    <div class="admin-list-shell">
-      <app-admin-page-banner
-        accent="teal"
-        icon="assignment_turned_in"
-        title="Consentimientos clínicos"
-        subtitle="Machote por tipo, preview y PDF. WhatsApp descarga el PDF (wa.me no lo adjunta solo). Firma digital pendiente."
-      >
-        <div bannerActions>
-          <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nuevo()">
-            <mat-icon>add</mat-icon>
-            Nuevo consentimiento
-          </button>
-        </div>
-      </app-admin-page-banner>
+    <app-cargando-seccion
+      *ngIf="loading"
+      tipo="panel"
+      [filas]="6"
+      etiqueta="Cargando consentimientos"
+    ></app-cargando-seccion>
 
+    <ng-container *ngIf="!loading">
       <app-admin-data-panel
         accent="teal"
         title="Registros"
@@ -124,90 +126,94 @@
           </section>
         </ng-container>
       </app-admin-data-panel>
+    </ng-container>
+  </div>
+
+  <ng-template #consTablaTpl let-ds>
+    <div class="table-scroll" *ngIf="ds && ds.data && ds.data.length > 0">
+      <table mat-table [dataSource]="ds" class="admin-table">
+        <ng-container matColumnDef="fecha">
+          <th mat-header-cell *matHeaderCellDef>Fecha</th>
+          <td mat-cell *matCellDef="let row">{{ row.fecha }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="paciente">
+          <th mat-header-cell *matHeaderCellDef>Paciente / dueño</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="cell-primary">
+              <span>{{ row.paciente || '—' }}</span>
+              <span class="cell-secondary">{{ row.cliente || '—' }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="tipo">
+          <th mat-header-cell *matHeaderCellDef>Tipo</th>
+          <td mat-cell *matCellDef="let row">{{ tipoLabels[row.tipo] || row.tipo }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="firmado">
+          <th mat-header-cell *matHeaderCellDef>Firmado por</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="cell-primary">
+              <span>{{ row.firmado_por || '—' }}</span>
+              <span class="cell-secondary" *ngIf="row.staff_nombre">Atendido por · {{ row.staff_nombre }}</span>
+            </div>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef>Estado</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="estado-badge" [ngClass]="estadoClass(row.estado)">
+              {{ estadoLabels[row.estado] || row.estado }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="row-actions" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+              <button mat-icon-button type="button" matTooltip="Ver machote" (click)="verMachote(row)">
+                <mat-icon>description</mat-icon>
+              </button>
+              <button mat-icon-button type="button" matTooltip="Descargar PDF" (click)="descargarPdf(row)">
+                <mat-icon>picture_as_pdf</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                matTooltip="WhatsApp (PDF se descarga/adjunta aparte; wa.me no adjunta solo)"
+                (click)="enviarWhatsApp(row)"
+              >
+                <mat-icon>chat</mat-icon>
+              </button>
+              <button mat-icon-button type="button" matTooltip="Editar" (click)="editar(row)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" matTooltip="Borrar" (click)="borrar(row)">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="data-row data-row--interactive"
+          title="Doble clic para ver detalle"
+          (dblclick)="editar(row)"
+          appAbrirAlTocar
+          (abrirAlTocar)="editar(row)"
+        ></tr>
+      </table>
     </div>
+  </ng-template>
 
-    <ng-template #consTablaTpl let-ds>
-      <div class="table-scroll" *ngIf="ds && ds.data && ds.data.length > 0">
-        <table mat-table [dataSource]="ds" class="admin-table">
-          <ng-container matColumnDef="fecha">
-            <th mat-header-cell *matHeaderCellDef>Fecha</th>
-            <td mat-cell *matCellDef="let row">{{ row.fecha }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="paciente">
-            <th mat-header-cell *matHeaderCellDef>Paciente / dueño</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="cell-primary">
-                <span>{{ row.paciente || '—' }}</span>
-                <span class="cell-secondary">{{ row.cliente || '—' }}</span>
-              </div>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="tipo">
-            <th mat-header-cell *matHeaderCellDef>Tipo</th>
-            <td mat-cell *matCellDef="let row">{{ tipoLabels[row.tipo] || row.tipo }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="firmado">
-            <th mat-header-cell *matHeaderCellDef>Firmado por</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="cell-primary">
-                <span>{{ row.firmado_por || '—' }}</span>
-                <span class="cell-secondary" *ngIf="row.staff_nombre">Atendido por · {{ row.staff_nombre }}</span>
-              </div>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="estado">
-            <th mat-header-cell *matHeaderCellDef>Estado</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="estado-badge" [ngClass]="estadoClass(row.estado)">
-                {{ estadoLabels[row.estado] || row.estado }}
-              </span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="acciones">
-            <th mat-header-cell *matHeaderCellDef>Acciones</th>
-            <td mat-cell *matCellDef="let row">
-              <div class="row-actions" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
-                <button mat-icon-button type="button" matTooltip="Ver machote" (click)="verMachote(row)">
-                  <mat-icon>description</mat-icon>
-                </button>
-                <button mat-icon-button type="button" matTooltip="Descargar PDF" (click)="descargarPdf(row)">
-                  <mat-icon>picture_as_pdf</mat-icon>
-                </button>
-                <button
-                  mat-icon-button
-                  type="button"
-                  matTooltip="WhatsApp (PDF se descarga/adjunta aparte; wa.me no adjunta solo)"
-                  (click)="enviarWhatsApp(row)"
-                >
-                  <mat-icon>chat</mat-icon>
-                </button>
-                <button mat-icon-button type="button" matTooltip="Editar" (click)="editar(row)">
-                  <mat-icon>edit</mat-icon>
-                </button>
-                <button mat-icon-button type="button" matTooltip="Borrar" (click)="borrar(row)">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
-              </div>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-          <tr
-            mat-row
-            *matRowDef="let row; columns: displayedColumns"
-            class="data-row data-row--interactive"
-            title="Doble clic para ver detalle"
-            (dblclick)="editar(row)" appAbrirAlTocar (abrirAlTocar)="editar(row)"
-          ></tr>
-        </table>
-      </div>
-    </ng-template>
-
+  <ng-container *ngIf="!loading">
     <app-admin-kpi-grid>
       <app-admin-stat-card accent="teal" [value]="total" label="Total" hint="Activos"></app-admin-stat-card>
       <app-admin-stat-card

@@ -31,7 +31,7 @@ export class AuthGuard implements CanActivate {
       return false;
     }
 
-    await this.firebaseFunctions.syncMyClaims();
+    await this.firebaseFunctions.syncMyClaims({ siYaTiene: 'staff' });
 
     // Sesión iniciada por portal/landing: no permitir panel admin (dual incluido).
     if (this.authSession.isPortalEntryLocked()) {

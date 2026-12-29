@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **144** specs · `done`: 87 · `sin`: 25 · `in_progress`: 23 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **145** specs · `done`: 87 · `sin`: 25 · `in_progress`: 24 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -152,3 +152,4 @@ Total: **144** specs · `done`: 87 · `sin`: 25 · `in_progress`: 23 · `impleme
 | 151 | [inventario-claro](151-inventario-claro/spec.md) | Spec 151 — Inventario claro para administración | in_progress |
 | 152 | [productos-reconocibles](152-productos-reconocibles/spec.md) | Spec 152 — Productos que se reconocen de un vistazo | in_progress |
 | 153 | [mercancia-sin-codigo](153-mercancia-sin-codigo/spec.md) | Spec 153 — Recibir mercancía sin código | in_progress |
+| 154 | [login-y-carga-por-secciones](154-login-y-carga-por-secciones/spec.md) | Spec 154 — Login rápido, clínica por defecto y carga por secciones | in_progress |

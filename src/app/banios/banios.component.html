@@ -193,10 +193,7 @@
         antes de cobrar.
       </p>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando baños…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando baños"></app-cargando-seccion>
 
       <app-admin-empty-state
         *ngIf="!loading && !todasFilasTieneDatos"

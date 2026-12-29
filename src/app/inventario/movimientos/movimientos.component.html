@@ -96,10 +96,7 @@
         </div>
       </div>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando movimientos…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando movimientos"></app-cargando-seccion>
 
       <div class="table-scroll" *ngIf="!loading">
         <table mat-table [dataSource]="dataSource" matSort class="movimientos-table" [class.movimientos-table--movil]="esAngosto">

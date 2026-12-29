@@ -1,46 +1,49 @@
 <div class="admin-page clientes-contenedor">
   <mat-progress-bar *ngIf="saving" mode="indeterminate" color="primary"></mat-progress-bar>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando clientes…</p>
-  </div>
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="blue"
+      icon="people"
+      title="Clientes"
+      subtitle="Administra fichas, contacto y expedientes. Toca un cliente (o doble clic en computadora) para abrir su ficha y mascotas. Al borrar se conserva el historial clínico vinculado."
+    >
+      <div bannerActions>
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          [disabled]="saving || loading"
+          (click)="toggleSoloConDeuda()"
+        >
+          {{ soloConDeuda ? 'Ver todos' : 'Con deuda' }}
+        </button>
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          [disabled]="saving || loading"
+          (click)="encontrarClientesSinPacientes()"
+        >
+          {{ soloSinPacientes ? 'Quitar filtro' : 'Sin pacientes' }}
+        </button>
+        <button
+          mat-raised-button
+          color="primary"
+          class="btn-primary-teal"
+          type="button"
+          [disabled]="saving"
+          (click)="abrirModalCliente()"
+        >
+          <mat-icon>add</mat-icon>
+          Nuevo cliente
+        </button>
+      </div>
+    </app-admin-page-banner>
 
-  <ng-container *ngIf="!loading">
-    <div class="admin-list-shell">
-      <app-admin-page-banner
-        accent="blue"
-        icon="people"
-        title="Clientes"
-        subtitle="Administra fichas, contacto y expedientes. Toca un cliente (o doble clic en computadora) para abrir su ficha y mascotas. Al borrar se conserva el historial clínico vinculado."
-      >
-        <div bannerActions>
-          <button mat-stroked-button color="primary" type="button" [disabled]="saving" (click)="toggleSoloConDeuda()">
-            {{ soloConDeuda ? 'Ver todos' : 'Con deuda' }}
-          </button>
-          <button
-            mat-stroked-button
-            color="primary"
-            type="button"
-            [disabled]="saving"
-            (click)="encontrarClientesSinPacientes()"
-          >
-            {{ soloSinPacientes ? 'Quitar filtro' : 'Sin pacientes' }}
-          </button>
-          <button
-            mat-raised-button
-            color="primary"
-            class="btn-primary-teal"
-            type="button"
-            [disabled]="saving"
-            (click)="abrirModalCliente()"
-          >
-            <mat-icon>add</mat-icon>
-            Nuevo cliente
-          </button>
-        </div>
-      </app-admin-page-banner>
+    <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="6" etiqueta="Cargando clientes"></app-cargando-seccion>
 
+    <ng-container *ngIf="!loading">
       <app-admin-data-panel
         accent="blue"
         title="Listado de clientes"
@@ -249,7 +252,13 @@
             </p>
 
             <div class="cliente-card__acciones">
-              <button mat-flat-button color="primary" class="btn-primary-teal" type="button" (click)="verCliente(c, $event)">
+              <button
+                mat-flat-button
+                color="primary"
+                class="btn-primary-teal"
+                type="button"
+                (click)="verCliente(c, $event)"
+              >
                 <mat-icon>visibility</mat-icon>
                 Ver ficha
               </button>
@@ -276,8 +285,10 @@
         >
         </mat-paginator>
       </app-admin-data-panel>
-    </div>
+    </ng-container>
+  </div>
 
+  <ng-container *ngIf="!loading">
     <p class="section-eyebrow">Resumen del módulo</p>
     <app-admin-kpi-grid>
       <app-admin-stat-card

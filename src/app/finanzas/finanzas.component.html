@@ -1,10 +1,6 @@
 <div class="admin-page finanzas-contenedor">
-  <div *ngIf="loading && selectedTab === 0" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando caja…</p>
-  </div>
-
-  <ng-container *ngIf="!(loading && selectedTab === 0)">
+  <!-- Spec 154 — encabezado y filtros siempre visibles; solo las cifras esperan. -->
+  <ng-container>
     <div class="admin-list-shell">
       <app-flow-hint
         hintId="finanzas-caja"
@@ -24,7 +20,7 @@
           <button mat-stroked-button type="button" *ngIf="isAdmin" (click)="verCortesAnteriores()">
             Cortes anteriores
           </button>
-          <button mat-stroked-button type="button" *ngIf="isAdmin" (click)="abrirCorteCaja()">
+          <button mat-stroked-button type="button" *ngIf="isAdmin" [disabled]="loading" (click)="abrirCorteCaja()">
             <mat-icon>point_of_sale</mat-icon>
             Corte de caja
           </button>
@@ -97,7 +93,17 @@
       </div>
     </div>
 
-    <mat-tab-group class="finanzas-tabs" [(selectedIndex)]="selectedTab" animationDuration="200ms">
+    <ng-container *ngIf="loading && selectedTab === 0">
+      <app-cargando-seccion tipo="tarjetas" [filas]="4" etiqueta="Cargando caja"></app-cargando-seccion>
+      <app-cargando-seccion tipo="panel" [filas]="5" etiqueta="Cargando movimientos"></app-cargando-seccion>
+    </ng-container>
+
+    <mat-tab-group
+      *ngIf="!(loading && selectedTab === 0)"
+      class="finanzas-tabs"
+      [(selectedIndex)]="selectedTab"
+      animationDuration="200ms"
+    >
       <!-- Fase 2 (2026-10-26): 3 pestañas. Resumen = cuánto entró/salió/quedó + por servicio + por veterinaria. -->
       <mat-tab label="Resumen">
         <app-admin-data-panel
@@ -517,10 +523,11 @@
       <!-- Spec 107 — historial y métricas de domicilios (se carga al abrir la pestaña). -->
       <!-- TAB COSTOS -->
       <mat-tab label="Precios y costos">
-        <div *ngIf="loadingPlantillas" class="loading-container tab-loading">
-          <mat-spinner diameter="40"></mat-spinner>
-          <p>Cargando precios y costos…</p>
-        </div>
+        <app-cargando-seccion
+          *ngIf="loadingPlantillas"
+          tipo="lista"
+          etiqueta="Cargando precios y costos"
+        ></app-cargando-seccion>
 
         <app-admin-data-panel
           *ngIf="!loadingPlantillas"

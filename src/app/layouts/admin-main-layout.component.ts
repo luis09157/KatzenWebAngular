@@ -8,7 +8,7 @@ import { AuthService } from '../auth/auth.service';
 import { AuthProfileService } from '../core/services/auth-profile.service';
 import { SucursalContextService } from '../core/services/sucursal-context.service';
 import { navModulesForStaffRole, StaffModule, staffRoleShowsCompactNav } from '../core/config/staff-role.config';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { LoggerService } from '../core/logger.service';
 import { resolveAdminRouteLabel } from '../core/config/admin-route-labels.config';
 import { PortalFcmService } from '../core/services/portal-fcm.service';
@@ -56,6 +56,8 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
   toolbarLabel = 'Admin';
   /** URL actual para marcar «Pacientes» activo en directorio y expediente. */
   currentUrl = '';
+  /** Spec 154 — barra delgada arriba mientras se baja la página que se tocó en el menú. */
+  cambiandoPagina = false;
   registeringStaffPush = false;
   /** 2026-10-26 — permiso de avisos en este celular (para el menú y el aviso de arriba). */
   permisoAvisos: NotificationPermission | 'unsupported' = 'default';
@@ -105,6 +107,17 @@ export class AdminMainLayoutComponent implements OnInit, OnDestroy {
         this.currentUrl = nav.urlAfterRedirects || nav.url;
         this.toolbarLabel = resolveAdminRouteLabel(this.currentUrl);
       });
+    this.router.events.pipe(takeUntil(this.destroy$)).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        this.cambiandoPagina = true;
+      } else if (
+        event instanceof NavigationEnd ||
+        event instanceof NavigationCancel ||
+        event instanceof NavigationError
+      ) {
+        this.cambiandoPagina = false;
+      }
+    });
     this.authService.user$
       .pipe(
         takeUntil(this.destroy$),

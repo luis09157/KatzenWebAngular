@@ -39,10 +39,7 @@
         Resultados. Borra el buscador para volver a Hoy y Mañana.
       </p>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando historiales…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando historiales"></app-cargando-seccion>
 
       <app-admin-empty-state
         *ngIf="!loading && !todasFilasTieneDatos"

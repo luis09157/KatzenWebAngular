@@ -18,6 +18,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 
+import { CargandoSeccionComponent } from '../shared/admin/cargando-seccion.component';
 import { PortalRoutingModule } from './portal-routing.module';
 import { PortalLoginComponent } from './login/portal-login.component';
 import { PortalLayoutComponent } from './layout/portal-layout.component';
@@ -39,6 +40,7 @@ import { PortalPerfilComponent } from './perfil/portal-perfil.component';
   ],
   imports: [
     CommonModule,
+    CargandoSeccionComponent,
     FormsModule,
     RouterModule,
     PortalRoutingModule,

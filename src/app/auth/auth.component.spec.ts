@@ -27,6 +27,7 @@ describe('AuthComponent', () => {
     hasStaffAccess: jasmine.createSpy('hasStaffAccess').and.resolveTo(false),
     hasClientAccess: jasmine.createSpy('hasClientAccess').and.resolveTo(false),
     isDual: jasmine.createSpy('isDual').and.resolveTo(false),
+    abrirConexion: jasmine.createSpy('abrirConexion'),
   };
   const authSession = {
     isPortalEntryLocked: jasmine.createSpy('isPortalEntryLocked').and.returnValue(false),

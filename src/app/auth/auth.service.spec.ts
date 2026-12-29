@@ -150,6 +150,15 @@ describe('AuthService.getActiveAuthUser', () => {
     expect(user).toBeNull();
   });
 
+  it('con el SDK compat usa authStateReady de la instancia modular y no espera los 4 s', async () => {
+    const compat = { currentUser: null, _delegate: { authStateReady: () => Promise.resolve() } };
+    (afAuth as { app?: unknown }).app = Promise.resolve({ auth: () => compat });
+
+    const inicio = Date.now();
+    expect(await service.waitForAuthUser()).toBeNull();
+    expect(Date.now() - inicio).toBeLessThan(1000);
+  });
+
   it('tras authStateReady usa currentUser aunque authState hubiera emitido null primero', async () => {
     authSession.startSession('staff-ready', false);
     let resolveReady!: () => void;

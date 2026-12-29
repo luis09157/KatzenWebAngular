@@ -3,10 +3,7 @@
   [class.pacientes-page--expediente]="!!pacienteSeleccionado"
   [class.pacientes-page--busqueda]="!loading && !pacienteSeleccionado"
 >
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando pacientes…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="panel" etiqueta="Cargando pacientes"></app-cargando-seccion>
 
   <!-- Búsqueda -->
   <ng-container *ngIf="!loading && !pacienteSeleccionado">

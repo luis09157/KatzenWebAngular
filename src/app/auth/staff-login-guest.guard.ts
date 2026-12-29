@@ -47,7 +47,7 @@ export class StaffLoginGuestGuard implements CanActivate {
     }
 
     try {
-      await this.firebaseFunctions.syncMyClaims();
+      await this.firebaseFunctions.syncMyClaims({ siYaTiene: 'staff' });
     } catch {
       // Perfil RTDB / claims locales siguen siendo suficientes para decidir.
     }

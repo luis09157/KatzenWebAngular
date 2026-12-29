@@ -112,8 +112,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     'Noviembre',
     'Diciembre',
   ];
+  /** Spec 154 — `loading` es solo de las citas; cada bloque avisa cuando ya tiene sus datos (o falló). */
   loading = false;
+  baniosListos = false;
+  pensionLista = false;
+  porCobrarListo = false;
   ownerLoading = false;
+
+  /** «Hoy en la clínica» junta citas, peluquería y pensión: se pinta cuando están las tres, para no brincar. */
+  get agendaLista(): boolean {
+    return !this.loading && this.baniosListos && this.pensionLista;
+  }
 
   /** Spec 141 — con hoy seleccionado no se repite la lista (ya está en «Hoy en la clínica»). */
   get esHoySeleccionado(): boolean {
@@ -521,6 +530,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
             pacientesClienteMap: this.pacientesClienteMapHub,
           });
           this.porCobrarTotal = totalPorCobrarHoy(this.porCobrarItems);
+          this.porCobrarListo = true;
           this.pendientesPasados = pendientesDeDiasPasados(
             {
               banios: (banios || []) as unknown as Record<string, unknown>[],
@@ -530,7 +540,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
             hoy
           ).length;
         },
-        error: (err) => this.logger.error('Por cobrar hoy (hub):', err),
+        error: (err) => {
+          this.logger.error('Por cobrar hoy (hub):', err);
+          this.porCobrarListo = true;
+        },
       });
   }
 
@@ -769,10 +782,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (banios) => {
           this.baniosMap = buildBaniosMapByDate(banios as BanioCalendarioLike[]);
+          this.baniosListos = true;
           this.generateCalendar();
           this.syncSelectedDayFromMap();
         },
-        error: (err) => this.logger.error('Agenda peluquería:', err),
+        error: (err) => {
+          this.logger.error('Agenda peluquería:', err);
+          this.baniosListos = true;
+        },
       });
     this.pensionService
       .getEstancias()
@@ -780,10 +797,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (rows) => {
           this.estanciasCalendario = (rows || []) as PensionCalendarioLike[];
+          this.pensionLista = true;
           this.generateCalendar();
           this.syncSelectedDayFromMap();
         },
-        error: (err) => this.logger.error('Agenda pensión:', err),
+        error: (err) => {
+          this.logger.error('Agenda pensión:', err);
+          this.pensionLista = true;
+        },
       });
   }
 

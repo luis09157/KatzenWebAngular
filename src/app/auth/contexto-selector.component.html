@@ -5,7 +5,7 @@
     <div class="admin-auth-brand">
       <img ngSrc="assets/katzen-logo.jpg" alt="KatzenVet" width="72" height="72" class="admin-auth-logo" />
       <h1>¿A dónde quieres entrar?</h1>
-      <p>Tu cuenta sirve para el portal de dueños y para el panel de la clínica.</p>
+      <p>Tu cuenta sirve para el panel de la clínica y para el portal de dueños.</p>
     </div>
 
     <div *ngIf="loading" class="admin-auth-checking">
@@ -17,25 +17,27 @@
 
       <div class="contexto-options" *ngIf="!error">
         <button
+          #opcionClinica
           type="button"
           mat-flat-button
           color="primary"
           class="contexto-option"
-          (click)="irPortal()"
+          data-cy="contexto-clinica"
+          (click)="irAdmin()"
           [disabled]="choosing"
         >
-          <mat-icon>pets</mat-icon>
-          <span class="contexto-option__text">
-            <strong>Portal dueños</strong>
-            <small>Mascotas, vacunas, baños y avisos</small>
-          </span>
-        </button>
-
-        <button type="button" mat-stroked-button class="contexto-option" (click)="irAdmin()" [disabled]="choosing">
           <mat-icon>dashboard</mat-icon>
           <span class="contexto-option__text">
             <strong>Panel de la clínica</strong>
             <small>Operación del equipo</small>
+          </span>
+        </button>
+
+        <button type="button" mat-stroked-button class="contexto-option" (click)="irPortal()" [disabled]="choosing">
+          <mat-icon>pets</mat-icon>
+          <span class="contexto-option__text">
+            <strong>Portal dueños</strong>
+            <small>Mascotas, vacunas, baños y avisos</small>
           </span>
         </button>
       </div>

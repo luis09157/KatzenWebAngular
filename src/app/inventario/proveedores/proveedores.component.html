@@ -30,10 +30,7 @@
         <input matInput (keyup)="applyFilter($event)" placeholder="Nombre, contacto, teléfono…" />
       </mat-form-field>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando proveedores…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando proveedores"></app-cargando-seccion>
 
       <div class="table-scroll" *ngIf="!loading">
         <table mat-table [dataSource]="dataSource" matSort class="proveedores-table">

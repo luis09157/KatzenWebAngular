@@ -32,7 +32,7 @@ export class PortalAuthService {
       return false;
     }
 
-    await this.firebaseFunctions.syncMyClaims();
+    await this.firebaseFunctions.syncMyClaims({ siYaTiene: 'client' });
 
     if (this.authSession.hasPendingContextChoice() && (await this.authProfileService.isDual())) {
       await this.router.navigateByUrl('/auth/contexto');
@@ -49,7 +49,7 @@ export class PortalAuthService {
   async login(email: string, password: string, rememberSession = false): Promise<PortalLoginResult> {
     await this.authService.login(email, password, rememberSession);
     this.authSession.setStaffEntryIntent(false);
-    await this.firebaseFunctions.syncMyClaims();
+    await this.firebaseFunctions.syncMyClaims({ siYaTiene: 'client' });
 
     const hasClient = await this.authProfileService.hasClientAccess();
     const hasStaff = await this.authProfileService.hasStaffAccess();

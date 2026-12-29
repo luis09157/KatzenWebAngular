@@ -36,10 +36,7 @@
         <mat-icon matPrefix>search</mat-icon>
       </mat-form-field>
 
-      <div *ngIf="loading" class="loading-container">
-        <mat-spinner diameter="48"></mat-spinner>
-        <p>Cargando pacientes…</p>
-      </div>
+      <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando pacientes"></app-cargando-seccion>
 
       <app-admin-empty-state
         *ngIf="!loading && (!dataSource || dataSource.data.length === 0)"

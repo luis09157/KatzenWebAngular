@@ -1,7 +1,4 @@
-<div *ngIf="cargando" class="loading-container tab-loading">
-  <mat-spinner diameter="40"></mat-spinner>
-  <p>Cargando domicilios…</p>
-</div>
+<app-cargando-seccion *ngIf="cargando" tipo="lista" etiqueta="Cargando domicilios"></app-cargando-seccion>
 
 <app-admin-empty-state *ngIf="!cargando && error" icon="error_outline" title="Sin datos" [message]="error"></app-admin-empty-state>
 

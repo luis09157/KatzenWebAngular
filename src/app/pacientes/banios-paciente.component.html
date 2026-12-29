@@ -13,10 +13,7 @@
 
   </div>
 
-  <div *ngIf="isLoading" class="loading-container">
-    <mat-spinner diameter="40"></mat-spinner>
-    <p>Cargando baños…</p>
-  </div>
+  <app-cargando-seccion *ngIf="isLoading" tipo="lista" etiqueta="Cargando baños"></app-cargando-seccion>
 
   <div class="clinical-list" *ngIf="!isLoading && baniosFiltrados.length">
     <article

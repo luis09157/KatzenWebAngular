@@ -100,12 +100,23 @@ export class AuthProfileService {
   private timeoutFailure: { uid: string; at: number; error: unknown } | null = null;
   private accessInflight: { uid: string; promise: Promise<AuthAccess> } | null = null;
   private readonly failureReuseMs = 3000;
+  /** Spec 154 — el login y cada guard preguntan lo mismo: el acceso del personal se reutiliza un minuto. */
+  private accesoReciente: { sesion: string; at: number; value: AuthAccess } | null = null;
+  private readonly accesoVigenteMs = 60_000;
 
   constructor(
     private db: AngularFireDatabase,
     private authService: AuthService,
     private logger: LoggerService
   ) {}
+
+  /** Abre el socket de la base sin leer datos, para que el primer dato no espere la conexión. */
+  abrirConexion(): void {
+    this.db.database
+      .ref('.info/connected')
+      .once('value')
+      .catch(() => undefined);
+  }
 
   async getMyProfile(): Promise<AuthPerfil | null> {
     const user = await this.authService.waitForAuthUser();
@@ -149,6 +160,11 @@ export class AuthProfileService {
   async resolveAccess(): Promise<AuthAccess> {
     const user = await this.authService.waitForAuthUser();
     const uid = user?.uid ?? '';
+    const sesion = `${uid}|${user?.metadata?.lastSignInTime ?? ''}`;
+    const reciente = this.accesoReciente;
+    if (uid && reciente?.sesion === sesion && Date.now() - reciente.at < this.accesoVigenteMs) {
+      return reciente.value;
+    }
     const cached = this.timeoutAccessCache;
     if (uid && cached && cached.uid === uid && Date.now() - cached.at < RTDB_TIMEOUT_ACCESS_CACHE_MS) {
       return cached.value;
@@ -169,6 +185,9 @@ export class AuthProfileService {
       const access = await promise;
       if (uid && this.timeoutFailure?.uid === uid) {
         this.timeoutFailure = null;
+      }
+      if (uid && access.perfil && access.staffAccess && !access.mustChangePassword) {
+        this.accesoReciente = { sesion, at: Date.now(), value: access };
       }
       return access;
     } catch (error) {

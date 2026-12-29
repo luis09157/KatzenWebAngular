@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { AuthAccess, AuthProfileService } from '../core/services/auth-profile.service';
@@ -16,6 +16,12 @@ export class ContextoSelectorComponent implements OnInit {
   loading = true;
   choosing = false;
   error = '';
+
+  /** Spec 154 — la clínica es lo de todos los días: queda enfocada y Enter entra ahí. */
+  @ViewChild('opcionClinica', { read: ElementRef })
+  set opcionClinica(boton: ElementRef<HTMLButtonElement> | undefined) {
+    boton?.nativeElement.focus({ preventScroll: true });
+  }
 
   constructor(
     private authService: AuthService,
@@ -39,9 +45,11 @@ export class ContextoSelectorComponent implements OnInit {
         this.loading = false;
       }
 
-      // Antes de App Check: el header X-Firebase-AppCheck tumba el preflight de la función aún no redesplegada.
-      await this.firebaseFunctions.syncMyClaims();
-      this.appCheck.ensureInitialized();
+      // App Check después: el header X-Firebase-AppCheck tumba el preflight de la función aún no redesplegada.
+      await this.firebaseFunctions.syncMyClaims({
+        siYaTiene: 'staff',
+        alTerminar: () => this.appCheck.ensureInitialized(),
+      });
 
       const access = await this.resolveAccessConTope();
       await this.aplicarAcceso(access);

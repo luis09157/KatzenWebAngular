@@ -13,6 +13,8 @@ type AuthUser = firebase.User;
 type FirebaseAuthLike = {
   currentUser: AuthUser | null;
   authStateReady?: () => Promise<void>;
+  /** El SDK compat no expone `authStateReady`; sí lo tiene la instancia modular que envuelve. */
+  _delegate?: { authStateReady?: () => Promise<void> };
 };
 
 @Injectable({ providedIn: 'root' })
@@ -90,9 +92,11 @@ export class AuthService {
       return auth.currentUser;
     }
 
-    if (auth && typeof auth.authStateReady === 'function') {
+    // Spec 154 — sin esto, abrir el login sin sesión (o cerrar sesión) esperaba siempre los 4 s completos.
+    const conAviso = typeof auth?.authStateReady === 'function' ? auth : auth?._delegate;
+    if (auth && typeof conAviso?.authStateReady === 'function') {
       await Promise.race([
-        Promise.resolve(auth.authStateReady()).catch(() => undefined),
+        Promise.resolve(conAviso.authStateReady()).catch(() => undefined),
         new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
       ]);
       return auth.currentUser;
@@ -235,6 +239,11 @@ export class AuthService {
 
   private async resolveFirebaseAuth(): Promise<FirebaseAuthLike | null> {
     try {
+      // Esperar a `afAuth` directo falla con el proxy de AngularFire (siempre quedaba en null); la app sí se puede.
+      const app = await (this.afAuth as { app?: Promise<firebase.app.App> }).app;
+      if (app) {
+        return app.auth() as unknown as FirebaseAuthLike;
+      }
       return await Promise.resolve(this.afAuth as unknown as Promise<FirebaseAuthLike>);
     } catch {
       return null;

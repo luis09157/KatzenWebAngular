@@ -469,6 +469,13 @@ Componente compartido:
 - **Spec:** `specs/029-cliente-paciente-picker/`
 - **Módulos:** pensión, citas, baños, vacunas, historiales, recordatorios (todos migrados al picker compartido)
 
+## Carga por secciones (spec 154 — obligatorio en páginas)
+
+Al **leer** datos no se tapa la página: título, botones y filtros se pintan de inmediato y solo el bloque que espera
+muestra `<app-cargando-seccion>` (`lista`, `panel`, `tarjetas`, `formulario`, `numero`). Cada bloque se apaga con su
+propia bandera, también si falla. No usar `mat-spinner` de página completa ni pintar ceros mientras se carga.
+`LoadingService` queda para guardar, cobrar y borrar.
+
 ## Loading global (feedback contextual — obligatorio)
 
 Toda operación async del admin que bloquee la UI debe usar `LoadingService` (`src/app/core/loading.service.ts`) con **mensaje contextual**:

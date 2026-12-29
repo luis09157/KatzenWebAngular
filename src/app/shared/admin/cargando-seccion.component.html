@@ -1,0 +1,41 @@
+<span
+  class="cs-numero cs-brillo"
+  *ngIf="tipo === 'numero'; else bloque"
+  role="status"
+  [attr.aria-label]="etiqueta"
+></span>
+
+<ng-template #bloque>
+  <div class="cs" [ngClass]="'cs--' + tipo" role="status" aria-busy="true">
+    <span class="cs-oculto">{{ etiqueta }}…</span>
+
+    <div class="cs-cabeza" *ngIf="tipo === 'panel' || tipo === 'formulario'" aria-hidden="true">
+      <span class="cs-linea cs-linea--titulo cs-brillo"></span>
+      <span class="cs-linea cs-linea--corta cs-brillo"></span>
+    </div>
+
+    <ng-container [ngSwitch]="tipo">
+      <div class="cs-tarjetas" *ngSwitchCase="'tarjetas'" aria-hidden="true">
+        <div class="cs-tarjeta" *ngFor="let i of huecos">
+          <span class="cs-linea cs-linea--corta cs-brillo"></span>
+          <span class="cs-linea cs-linea--titulo cs-brillo"></span>
+        </div>
+      </div>
+
+      <div class="cs-campos" *ngSwitchCase="'formulario'" aria-hidden="true">
+        <span class="cs-campo cs-brillo" *ngFor="let i of huecos"></span>
+      </div>
+
+      <div class="cs-filas" *ngSwitchDefault aria-hidden="true">
+        <div class="cs-fila" *ngFor="let i of huecos">
+          <span class="cs-circulo cs-brillo"></span>
+          <span class="cs-textos">
+            <span class="cs-linea cs-brillo" [style.width.%]="55 - (i % 3) * 10"></span>
+            <span class="cs-linea cs-linea--sub cs-brillo" [style.width.%]="35 - (i % 2) * 10"></span>
+          </span>
+          <span class="cs-boton cs-brillo"></span>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</ng-template>

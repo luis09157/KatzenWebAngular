@@ -1,6 +1,4 @@
-<div *ngIf="loading" class="center-loading">
-  <mat-spinner diameter="40"></mat-spinner>
-</div>
+<app-cargando-seccion *ngIf="loading" tipo="panel" etiqueta="Cargando el expediente"></app-cargando-seccion>
 
 <div class="portal-error" *ngIf="!loading && errorMessage" role="alert">
   <mat-icon>error_outline</mat-icon>

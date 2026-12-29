@@ -1,0 +1,150 @@
+:host {
+  display: block;
+}
+
+:host(.cs-en-linea) {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.cs-brillo {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e6eded 25%, #f4f8f8 50%, #e6eded 75%);
+  background-size: 200% 100%;
+  animation: cs-brillo 1.4s ease-in-out infinite;
+}
+
+@keyframes cs-brillo {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.cs-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cs {
+  position: relative;
+}
+
+.cs--panel,
+.cs--formulario {
+  padding: 20px;
+  border: 1px solid var(--admin-border, #e5e7eb);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.cs--lista {
+  padding: 0 16px;
+}
+
+.cs--tarjetas {
+  margin-bottom: 20px;
+}
+
+.cs-cabeza {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cs-linea {
+  height: 12px;
+  max-width: 100%;
+}
+
+.cs-linea--titulo {
+  width: 180px;
+  height: 18px;
+}
+
+.cs-linea--corta {
+  width: 110px;
+}
+
+.cs-linea--sub {
+  height: 10px;
+}
+
+.cs-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 4px;
+  border-bottom: 1px solid #eef2f2;
+}
+
+.cs-fila:last-child {
+  border-bottom: 0;
+}
+
+.cs-circulo {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.cs-textos {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cs-boton {
+  flex: none;
+  width: 72px;
+  height: 30px;
+}
+
+.cs-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.cs-tarjeta {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--admin-border, #e5e7eb);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.cs-tarjeta .cs-linea--titulo {
+  width: 70%;
+}
+
+.cs-campos {
+  display: grid;
+  gap: 16px;
+}
+
+.cs-campo {
+  height: 52px;
+}
+
+.cs-numero {
+  width: 64px;
+  height: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-brillo {
+    animation: none;
+  }
+}

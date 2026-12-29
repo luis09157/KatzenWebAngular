@@ -30,10 +30,7 @@
     </button>
   </div>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando inventario…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando inventario"></app-cargando-seccion>
 
   <p class="alm-vacio" *ngIf="!loading && !visibles.length">{{ textoVacio }}</p>
 

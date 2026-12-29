@@ -1,29 +1,26 @@
 <div class="admin-page servicios-clinica-contenedor">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando servicios…</p>
-  </div>
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="teal"
+      icon="price_change"
+      title="Catálogo de servicios"
+      subtitle="Precios clínicos para el riel Consulta. No es el cobro del día (eso está en Cobrar)."
+    >
+      <div bannerActions>
+        <a mat-stroked-button routerLink="/admin/finanzas" type="button">
+          <mat-icon>spa</mat-icon>
+          Tarifas de baño en Finanzas
+        </a>
+        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nuevo()">
+          <mat-icon>add</mat-icon>
+          Nuevo servicio
+        </button>
+      </div>
+    </app-admin-page-banner>
 
-  <ng-container *ngIf="!loading">
-    <div class="admin-list-shell">
-      <app-admin-page-banner
-        accent="teal"
-        icon="price_change"
-        title="Catálogo de servicios"
-        subtitle="Precios clínicos para el riel Consulta. No es el cobro del día (eso está en Cobrar)."
-      >
-        <div bannerActions>
-          <a mat-stroked-button routerLink="/admin/finanzas" type="button">
-            <mat-icon>spa</mat-icon>
-            Tarifas de baño en Finanzas
-          </a>
-          <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="nuevo()">
-            <mat-icon>add</mat-icon>
-            Nuevo servicio
-          </button>
-        </div>
-      </app-admin-page-banner>
+    <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="6" etiqueta="Cargando servicios"></app-cargando-seccion>
 
+    <ng-container *ngIf="!loading">
       <app-flow-hint icon="info" [message]="hintBanio"></app-flow-hint>
       <app-flow-hint icon="payments" [message]="hintIva"></app-flow-hint>
 
@@ -133,7 +130,9 @@
               *matRowDef="let row; columns: displayedColumns"
               class="data-row data-row--interactive"
               title="Doble clic para ver detalle"
-              (dblclick)="editar(row)" appAbrirAlTocar (abrirAlTocar)="editar(row)"
+              (dblclick)="editar(row)"
+              appAbrirAlTocar
+              (abrirAlTocar)="editar(row)"
             ></tr>
           </table>
         </div>
@@ -146,8 +145,10 @@
         >
         </mat-paginator>
       </app-admin-data-panel>
-    </div>
+    </ng-container>
+  </div>
 
+  <ng-container *ngIf="!loading">
     <app-admin-kpi-grid>
       <app-admin-stat-card
         accent="teal"

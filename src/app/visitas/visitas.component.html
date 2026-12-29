@@ -1,63 +1,67 @@
 <div class="admin-page visitas-contenedor pos-home" [class.pos-home--tickets]="homeSeccion === 'tickets'">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando punto de venta…</p>
-  </div>
+  <header class="pos-home__header">
+    <p class="pos-home__eyebrow">Mostrador</p>
+    <h1 class="pos-home__title">Cobrar</h1>
+    <p class="pos-home__lead">Vende y cobra aquí. Si falta un artículo, búscalo en Catálogo.</p>
+  </header>
+
+  <!-- El corte vive en la tarjeta «Corte de caja» (estado + botón); el aviso grande queda en Inicio. -->
+  <section class="pos-home__tiles" aria-label="Acciones del punto de venta">
+    <button type="button" class="pos-home-tile pos-home-tile--primary" (click)="nueva()">
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>point_of_sale</mat-icon></span>
+      <span class="pos-home-tile__title">Nueva venta</span>
+      <span class="pos-home-tile__hint">Toca productos con foto · un ticket</span>
+    </button>
+    <button type="button" class="pos-home-tile" (click)="nuevaMostrador()">
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>storefront</mat-icon></span>
+      <span class="pos-home-tile__title">Mostrador</span>
+      <span class="pos-home-tile__hint">Sin cliente · solo petshop</span>
+    </button>
+    <button type="button" class="pos-home-tile" (click)="verTicketsHoy()">
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
+      <span class="pos-home-tile__title">Tickets</span>
+      <span class="pos-home-tile__hint">{{ loading ? 'Cargando…' : visitasHoy + ' hoy' }}</span>
+    </button>
+    <button
+      type="button"
+      class="pos-home-tile"
+      [class.pos-home-tile--corte-pendiente]="corteEstado.tono === 'pendiente'"
+      [class.pos-home-tile--corte-hecho]="corteEstado.tono === 'hecho'"
+      data-tile="corte"
+      [disabled]="loading"
+      (click)="abrirCorteCaja()"
+    >
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>lock_clock</mat-icon></span>
+      <span class="pos-home-tile__title">Corte de caja</span>
+      <span class="pos-home-tile__hint">{{ corteEstado.texto }}</span>
+    </button>
+    <button
+      type="button"
+      class="pos-home-tile"
+      *ngIf="autorizaCaja"
+      data-cy="cobrar-efectivo"
+      (click)="abrirEfectivo()"
+    >
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>payments</mat-icon></span>
+      <span class="pos-home-tile__title">Sacar efectivo</span>
+      <span class="pos-home-tile__hint">Gasto, retiro o meter cambio</span>
+    </button>
+    <button type="button" class="pos-home-tile" (click)="irAProductos()">
+      <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>inventory_2</mat-icon></span>
+      <span class="pos-home-tile__title">Catálogo</span>
+      <span class="pos-home-tile__hint">Solo ver · no editar aquí</span>
+    </button>
+  </section>
+
+  <app-cargando-seccion
+    *ngIf="loading"
+    tipo="tarjetas"
+    [filas]="3"
+    etiqueta="Cargando el resumen del día"
+  ></app-cargando-seccion>
+  <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="4" etiqueta="Cargando tickets"></app-cargando-seccion>
 
   <ng-container *ngIf="!loading">
-    <header class="pos-home__header">
-      <p class="pos-home__eyebrow">Mostrador</p>
-      <h1 class="pos-home__title">Cobrar</h1>
-      <p class="pos-home__lead">Vende y cobra aquí. Si falta un artículo, búscalo en Catálogo.</p>
-    </header>
-
-    <!-- El corte vive en la tarjeta «Corte de caja» (estado + botón); el aviso grande queda en Inicio. -->
-    <section class="pos-home__tiles" aria-label="Acciones del punto de venta">
-      <button type="button" class="pos-home-tile pos-home-tile--primary" (click)="nueva()">
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>point_of_sale</mat-icon></span>
-        <span class="pos-home-tile__title">Nueva venta</span>
-        <span class="pos-home-tile__hint">Toca productos con foto · un ticket</span>
-      </button>
-      <button type="button" class="pos-home-tile" (click)="nuevaMostrador()">
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>storefront</mat-icon></span>
-        <span class="pos-home-tile__title">Mostrador</span>
-        <span class="pos-home-tile__hint">Sin cliente · solo petshop</span>
-      </button>
-      <button type="button" class="pos-home-tile" (click)="verTicketsHoy()">
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
-        <span class="pos-home-tile__title">Tickets</span>
-        <span class="pos-home-tile__hint">{{ visitasHoy }} hoy</span>
-      </button>
-      <button
-        type="button"
-        class="pos-home-tile"
-        [class.pos-home-tile--corte-pendiente]="corteEstado.tono === 'pendiente'"
-        [class.pos-home-tile--corte-hecho]="corteEstado.tono === 'hecho'"
-        data-tile="corte"
-        (click)="abrirCorteCaja()"
-      >
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>lock_clock</mat-icon></span>
-        <span class="pos-home-tile__title">Corte de caja</span>
-        <span class="pos-home-tile__hint">{{ corteEstado.texto }}</span>
-      </button>
-      <button
-        type="button"
-        class="pos-home-tile"
-        *ngIf="autorizaCaja"
-        data-cy="cobrar-efectivo"
-        (click)="abrirEfectivo()"
-      >
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>payments</mat-icon></span>
-        <span class="pos-home-tile__title">Sacar efectivo</span>
-        <span class="pos-home-tile__hint">Gasto, retiro o meter cambio</span>
-      </button>
-      <button type="button" class="pos-home-tile" (click)="irAProductos()">
-        <span class="pos-home-tile__icon" aria-hidden="true"><mat-icon>inventory_2</mat-icon></span>
-        <span class="pos-home-tile__title">Catálogo</span>
-        <span class="pos-home-tile__hint">Solo ver · no editar aquí</span>
-      </button>
-    </section>
-
     <section class="pos-home__summary" aria-label="Resumen del día">
       <article class="pos-summary-card">
         <span class="pos-summary-card__label">Ventas del día</span>

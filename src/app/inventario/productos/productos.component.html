@@ -97,10 +97,7 @@
     </div>
   </ng-container>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando productos…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="lista" etiqueta="Cargando productos"></app-cargando-seccion>
 
   <p class="alm-vacio" *ngIf="!loading && !productosFiltrados.length">
     No hay productos con esos filtros. Toca «Todos» o prueba otro nombre.

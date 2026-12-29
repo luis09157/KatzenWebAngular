@@ -62,6 +62,7 @@ export class AuthComponent implements OnInit, OnDestroy {
     } finally {
       this.checkingSession = false;
     }
+    this.adelantarInicio();
   }
 
   ngOnDestroy(): void {
@@ -86,11 +87,10 @@ export class AuthComponent implements OnInit, OnDestroy {
     }
 
     try {
-      await this.firebaseFunctions.syncMyClaims();
+      await this.sincronizarPermisos();
     } catch {
       // Continuar con perfil RTDB / claims ya emitidos.
     }
-    this.appCheck.ensureInitialized();
     if (cancelled()) {
       return false;
     }
@@ -149,9 +149,7 @@ export class AuthComponent implements OnInit, OnDestroy {
       await this.authService.login(this.email, this.password, this.keepSessionActive);
       this.authSession.setPortalEntryLock(false);
       this.authSession.setStaffEntryIntent(true);
-      // Sync antes de App Check: si no, el preflight lleva X-Firebase-AppCheck y la función vieja responde 400 sin CORS.
-      await this.firebaseFunctions.syncMyClaims();
-      this.appCheck.ensureInitialized();
+      await this.sincronizarPermisos();
       const hasStaff = await this.authProfileService.hasStaffAccess();
       if (!hasStaff) {
         await this.authService.signOutOnly();
@@ -164,6 +162,24 @@ export class AuthComponent implements OnInit, OnDestroy {
     } finally {
       this.loading = false;
     }
+  }
+
+  /**
+   * Spec 154 — con permisos en el token no se espera a la función.
+   * App Check va después de la función: si no, el preflight lleva X-Firebase-AppCheck y la función vieja
+   * responde 400 sin CORS.
+   */
+  private sincronizarPermisos(): Promise<unknown> {
+    return this.firebaseFunctions.syncMyClaims({
+      siYaTiene: 'staff',
+      alTerminar: () => this.appCheck.ensureInitialized(),
+    });
+  }
+
+  /** Mientras la persona escribe su contraseña: abre la conexión y baja el código de Inicio (sin datos). */
+  private adelantarInicio(): void {
+    this.authProfileService.abrirConexion();
+    void import('../dashboard/dashboard.module').catch(() => undefined);
   }
 
   /** Dual → selector de contexto; solo staff → admin. */

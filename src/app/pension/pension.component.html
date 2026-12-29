@@ -1,10 +1,4 @@
 <div class="admin-page pension-contenedor">
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando pensión…</p>
-  </div>
-
-  <ng-container *ngIf="!loading">
     <div class="admin-list-shell">
       <app-admin-page-banner
         title="Pensión"
@@ -17,6 +11,10 @@
           </button>
         </div>
       </app-admin-page-banner>
+
+      <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="6" etiqueta="Cargando pensión"></app-cargando-seccion>
+
+      <ng-container *ngIf="!loading">
 
       <!-- Spec 144 — el día de pensión: quién está, quién sale (avisar → entregar y cobrar) y quién entra. -->
       <nav class="dia-tabs" role="tablist" aria-label="Vista de pensión">
@@ -245,8 +243,10 @@
           </section>
         </ng-container>
       </app-admin-data-panel>
+      </ng-container>
     </div>
 
+    <ng-container *ngIf="!loading">
     <!-- Spec 144 — resumen en una sola tarjeta (antes 5 tarjetas sueltas). -->
     <section class="dia-resumen" *ngIf="vistaPen === 'historial'" aria-label="Resumen de pensión">
       <header class="dia-resumen__head"><strong>Resumen</strong></header>
@@ -257,7 +257,7 @@
         <button type="button" class="dia-resumen__clic" (click)="cambiarFiltroAgenda('hechos', true)"><span>Terminadas</span><strong>{{ totalFinalizadas }}</strong><small>ver historial</small></button>
       </div>
     </section>
-  </ng-container>
+    </ng-container>
 
   <ng-template #pensionTablaTpl let-ds>
     <div class="table-scroll" *ngIf="ds && ds.data && ds.data.length > 0">

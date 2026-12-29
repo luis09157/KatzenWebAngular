@@ -4,9 +4,7 @@
     <span>{{ errorMessage }}</span>
   </div>
 
-  <div *ngIf="loading" class="center-loading">
-    <mat-spinner diameter="40"></mat-spinner>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="lista" [filas]="4" etiqueta="Cargando tus avisos"></app-cargando-seccion>
 
   <div class="portal-avisos-card" *ngIf="!loading && !avisosActivados">
     <div class="portal-avisos-card__icon">

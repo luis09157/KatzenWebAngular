@@ -44,10 +44,7 @@
     <button mat-stroked-button color="primary" type="submit">Buscar</button>
   </form>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Cargando inventario…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="panel" etiqueta="Cargando inventario"></app-cargando-seccion>
 
   <div class="invp-cols" *ngIf="!loading">
     <section class="invp-caja" aria-labelledby="invp-atender">

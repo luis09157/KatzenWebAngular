@@ -353,7 +353,8 @@
         </button>
       </mat-menu>
     </mat-toolbar>
-    <div class="admin-content">
+    <div class="admin-cambio" *ngIf="cambiandoPagina" role="progressbar" aria-label="Abriendo la página"></div>
+    <div class="admin-content" [attr.aria-busy]="cambiandoPagina">
       <router-outlet></router-outlet>
     </div>
     <!-- 2026-10-30 — barra inferior en celular: lo de todos los días a un toque -->

@@ -37,10 +37,7 @@
     </button>
   </div>
 
-  <div *ngIf="loading" class="loading-container">
-    <mat-spinner diameter="48"></mat-spinner>
-    <p>Preparando el informe…</p>
-  </div>
+  <app-cargando-seccion *ngIf="loading" tipo="panel" etiqueta="Preparando el informe"></app-cargando-seccion>
 
   <ng-container *ngIf="!loading" [ngSwitch]="ver">
     <section class="invp-caja" *ngSwitchCase="'dinero'">

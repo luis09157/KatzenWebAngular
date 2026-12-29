@@ -29,10 +29,7 @@
       (selectedIndexChange)="onTabChange($event)"
     >
       <mat-tab label="Staff">
-        <div *ngIf="loadingStaff" class="loading-container">
-          <mat-spinner diameter="48"></mat-spinner>
-          <p>Cargando personal…</p>
-        </div>
+        <app-cargando-seccion *ngIf="loadingStaff" tipo="panel" etiqueta="Cargando personal"></app-cargando-seccion>
 
         <app-admin-data-panel
           *ngIf="!loadingStaff"
@@ -181,10 +178,7 @@
       </mat-tab>
 
       <mat-tab label="Clientes con portal">
-        <div *ngIf="loadingPortal" class="loading-container">
-          <mat-spinner diameter="48"></mat-spinner>
-          <p>Cargando clientes con portal…</p>
-        </div>
+        <app-cargando-seccion *ngIf="loadingPortal" tipo="panel" etiqueta="Cargando clientes con portal"></app-cargando-seccion>
 
         <app-admin-data-panel
           *ngIf="!loadingPortal"
@@ -290,10 +284,7 @@
       </mat-tab>
 
       <mat-tab label="Pendientes portal">
-        <div *ngIf="loadingPortal" class="loading-container">
-          <mat-spinner diameter="48"></mat-spinner>
-          <p>Cargando clientes…</p>
-        </div>
+        <app-cargando-seccion *ngIf="loadingPortal" tipo="panel" etiqueta="Cargando clientes"></app-cargando-seccion>
 
         <ng-container *ngIf="!loadingPortal">
           <app-admin-data-panel
@@ -399,10 +390,7 @@
       </mat-tab>
 
       <mat-tab label="Sin correo">
-        <div *ngIf="loadingPortal" class="loading-container">
-          <mat-spinner diameter="48"></mat-spinner>
-          <p>Cargando clientes…</p>
-        </div>
+        <app-cargando-seccion *ngIf="loadingPortal" tipo="panel" etiqueta="Cargando clientes"></app-cargando-seccion>
 
         <app-admin-data-panel
           *ngIf="!loadingPortal"

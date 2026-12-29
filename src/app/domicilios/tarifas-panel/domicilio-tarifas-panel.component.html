@@ -12,9 +12,7 @@
 <ng-template #sinPanel><ng-container *ngTemplateOutlet="contenido"></ng-container></ng-template>
 
 <ng-template #contenido>
-  <div *ngIf="cargando" class="loading-container tab-loading">
-  <mat-spinner diameter="32"></mat-spinner>
-</div>
+  <app-cargando-seccion *ngIf="cargando" tipo="lista" etiqueta="Cargando"></app-cargando-seccion>
 
 <form *ngIf="!cargando" [formGroup]="form" class="dom-tarifas">
   <div class="dom-tarifas__base">
