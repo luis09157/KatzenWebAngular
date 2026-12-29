@@ -23,6 +23,9 @@ const PRECIO_VARIABLE = new Set(['SD01', 'LAFE', 'KTZ002', 'KTZ050', 'G001']);
 /** El mismo servicio está dos veces en Eleventa: se queda el bien escrito. */
 const DUPLICADOS = { VAC012: 'VAC014' };
 
+/** En la web ya existe con otro nombre: no se crea dos veces. */
+const NOMBRE_EN_WEB = { KTZ001: 'Consulta General', KTZ0019: 'Radiografías Toma Extra' };
+
 /** Solo ortografía; los códigos no cambian. */
 const NOMBRES = {
   KTZ002: 'Aplicación de medicamento',
@@ -252,6 +255,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
 
   const renglones = [];
   const vistos = new Set();
+  const usados = new Set();
   for (const f of filas) {
     const plan = planDeFila(f);
     const { codigo, destino } = plan;
@@ -274,11 +278,18 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     if (destino === 'servicio') {
       const porOrigen = servPorCodigo.get(codigo);
       const hallado =
-        porOrigen || servPorNombre.get(sinAcentos(plan.nombre)) || servPorNombre.get(sinAcentos(plan.nombreEleventa));
+        porOrigen ||
+        servPorNombre.get(sinAcentos(NOMBRE_EN_WEB[codigo])) ||
+        servPorNombre.get(sinAcentos(plan.nombre)) ||
+        servPorNombre.get(sinAcentos(plan.nombreEleventa));
       if (hallado) {
         const pf = plan.variable
           ? { precio: 0, manual: false }
           : precioFinal(codigo, hallado.s.precio_venta, plan.precio);
+        // La importación vieja dejó cirugías y corte de uñas como «consulta», que la caja usa como atajo.
+        const tipo = tipoServicio(plan.nombre);
+        const tipoMal = hallado.s.tipo !== tipo && ['consulta', 'domicilio'].includes(hallado.s.tipo);
+        usados.add(hallado.id);
         r.precioWeb = round2(hallado.s.precio_venta || 0);
         if (pf.manual) r.avisos.push(`Precio puesto a mano en la web (${r.precioWeb}): se respeta`);
         const n = poner(`${SERVICIOS}/${hallado.id}`, hallado.s, {
@@ -287,6 +298,8 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
             : hallado.s.nombre,
           precio_venta: pf.precio,
           ...(plan.costo > 0 ? { precio_costo: plan.costo } : {}),
+          ...(tipoMal ? { tipo } : {}),
+          ...(codigo === 'SD01' ? { esDomicilio: true } : {}),
           pdvCodigo: codigo,
         });
         r.acciones.push(n ? 'Actualizar servicio' : 'Sin cambios');
@@ -444,7 +457,10 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
         existencia: Number(p.stock_actual) || 0,
         deEleventa: p.origenPdv === 'eleventa',
       });
-  return { updates, renglones, soloWeb };
+  const serviciosSoloWeb = Object.entries(servicios)
+    .filter(([id, x]) => x && x.activo !== false && !usados.has(id))
+    .map(([id, x]) => ({ id, nombre: x.nombre, precio: round2(x.precio_venta || 0) }));
+  return { updates, renglones, soloWeb, serviciosSoloWeb };
 }
 
 /** Valor que hay hoy en cada ruta que se va a escribir: con esto se deshace. */

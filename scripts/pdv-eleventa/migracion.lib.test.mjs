@@ -104,3 +104,24 @@ test('correr dos veces no cambia nada la segunda', () => {
 test('furacine suelta, sin existencia, sigue siendo producto', () => {
   assert.equal(planDeFila(f('F01', 'Furacine Jeringa', 12)).existencia, null);
 });
+
+test('Consulta usa el servicio que ya existe con otro nombre y respeta su precio; corrige el tipo mal importado', () => {
+  const servicios = {
+    c: { nombre: 'Consulta General', tipo: 'consulta', precio_venta: 250, activo: true },
+    u: { nombre: 'Corte De Uñas', tipo: 'consulta', precio_venta: 116, activo: true },
+    z: { nombre: 'Solo web', tipo: 'otro', precio_venta: 5, activo: true },
+  };
+  const { updates, serviciosSoloWeb } = correr(
+    [f('KTZ001', 'Consulta', 2, { pventa: 200 }), f('G001', 'Corte De Uñas', 7)],
+    { servicios },
+    [{ pdvCodigo: 'KTZ001', nombre: 'Consulta', precio_venta: 232 }]
+  );
+  assert.equal(updates[`${S}/c/precio_venta`], undefined);
+  assert.equal(updates[`${S}/servicio-KTZ001`], undefined);
+  assert.equal(updates[`${S}/u/tipo`], 'procedimiento');
+  assert.equal(updates[`${S}/u/precio_venta`], 0);
+  assert.deepEqual(
+    serviciosSoloWeb.map((x) => x.id),
+    ['z']
+  );
+});
