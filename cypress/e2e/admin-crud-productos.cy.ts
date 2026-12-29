@@ -55,7 +55,7 @@ describe('Admin CRUD — Productos', () => {
     cy.get('mat-dialog-container').should('not.exist');
     cy.get('body', { timeout: 10000 }).should('not.have.class', 'swal2-shown');
 
-    cy.get('.buscador input').clear().type(codigo);
+    cy.get('.prod-buscar input').clear().type(codigo);
     cy.contains('td', nombre, { timeout: 20000 }).should('be.visible');
 
     cy.contains('tr', nombre).within(() => {
@@ -69,7 +69,7 @@ describe('Admin CRUD — Productos', () => {
     cy.get('.swal2-title', { timeout: 20000 }).should('contain.text', 'Producto actualizado');
     cy.get('body', { timeout: 10000 }).should('not.have.class', 'swal2-shown');
 
-    cy.get('.buscador input').clear().type(codigo);
+    cy.get('.prod-buscar input').clear().type(codigo);
     cy.contains('td', nombreEdit, { timeout: 20000 }).should('be.visible');
 
     cy.contains('tr', nombreEdit).within(() => {
@@ -78,7 +78,7 @@ describe('Admin CRUD — Productos', () => {
     cy.get('.swal2-confirm').contains('Sí, borrar').click();
     cy.get('.swal2-title', { timeout: 20000 }).should('contain.text', 'Borrado');
     cy.get('body', { timeout: 10000 }).should('not.have.class', 'swal2-shown');
-    cy.get('.buscador input').clear().type(codigo);
+    cy.get('.prod-buscar input').clear().type(codigo);
     cy.contains('td', nombreEdit).should('not.exist');
   });
 });

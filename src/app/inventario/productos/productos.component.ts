@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ActivatedRoute } from '@angular/router';
@@ -25,33 +25,40 @@ import { ImportarInventarioDialogComponent } from '../importar/importar-inventar
 import Swal from '../../core/ui/katzen-swal';
 import { LoggerService } from '../../core/logger.service';
 import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_FORM, ADMIN_DIALOG_FICHA } from '../../core/config/admin-ui.config';
+import { formatMoneyMx } from '../../core/utils/periodo-filtro.util';
 import { exportToCsv } from '../../core/utils/csv-export.util';
 import { desglosarPrecioIvaIncluido } from '../../core/utils/precio-margen.util';
 import { AvisosService } from '../../core/avisos/avisos.service';
-import { textoExistencia } from '../inventario-unidades.util';
+import { EtiquetaExistencia, etiquetaExistencia } from '../almacen/almacen.util';
+import { AspectoCategoria, aspectoCategoria } from '../categoria-aspecto.util';
 
 @Component({
   selector: 'app-productos',
   templateUrl: './productos.component.html',
-  styleUrls: ['./productos.component.css'],
+  styleUrls: ['../almacen/almacen.scss', './productos.component.css'],
 })
-export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
+export class ProductosComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
-  @ViewChild(MatSort) sort!: MatSort;
+  private paginador?: MatPaginator;
+  private orden?: MatSort;
+  /** Solo existen en la vista de lista: se conectan cuando aparecen. */
+  @ViewChild(MatPaginator) set paginator(p: MatPaginator | undefined) {
+    this.paginador = p;
+    if (p && this.dataSource) this.dataSource.paginator = p;
+  }
+  @ViewChild(MatSort) set sort(s: MatSort | undefined) {
+    this.orden = s;
+    if (s && this.dataSource) this.dataSource.sort = s;
+  }
   readonly pageSize = 50;
 
-  displayedColumns: string[] = [
-    'foto',
-    'codigo_barras',
+  readonly displayedColumns = [
     'nombre',
     'categoria',
-    'marca',
     'stock_actual',
-    'stock_minimo',
     'precio_compra',
     'precio_venta',
-    'margen',
+    'ganancia',
     'acciones',
   ];
 
@@ -72,8 +79,8 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Fase 2: búsqueda + categoría + «Por pedir» (sin cargar 529 tarjetas de golpe). */
   filtro: FiltroCatalogo = { texto: '', categoria: '', porPedir: false };
-  categorias: Array<{ valor: string; etiqueta: string; total: number }> = [];
-  readonly pasoCuadricula = 24;
+  categorias: Array<{ valor: string; etiqueta: string; total: number; aspecto: AspectoCategoria }> = [];
+  readonly pasoCuadricula = 48;
   limiteCuadricula = this.pasoCuadricula;
 
   get productosCuadricula(): Producto[] {
@@ -90,6 +97,37 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
 
   verMasCuadricula(): void {
     this.limiteCuadricula += this.pasoCuadricula;
+  }
+
+  get sinFiltros(): boolean {
+    return !this.filtro.texto && !this.filtro.categoria && !this.filtro.porPedir && !this.filtro.solo;
+  }
+
+  verTodos(): void {
+    this.filtro = { texto: '', categoria: '', porPedir: false };
+    this.refiltrar();
+  }
+
+  trackProducto(_: number, p: Producto): string {
+    return p.id || p.nombre;
+  }
+
+  existencia(p: Producto): EtiquetaExistencia {
+    return etiquetaExistencia(p);
+  }
+
+  colorCategoria(p: Producto): string {
+    return aspectoCategoria(p.categoria).color;
+  }
+
+  precioTexto(p: Producto): string {
+    return Number(p.precio_venta) > 0 ? formatMoneyMx(p.precio_venta) : 'Sin precio';
+  }
+
+  /** «7501… · 500 mg · Zoetis», sin los datos que faltan. */
+  datosProducto(p: Producto): string {
+    const marca = p.marca === 'S/M' ? '' : p.marca;
+    return [p.codigo_barras, p.presentacion, marca].filter(Boolean).join(' · ');
   }
 
   setCategoria(valor: string): void {
@@ -158,10 +196,6 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
-  ngAfterViewInit(): void {
-    if (this.paginator) this.dataSource.paginator = this.paginator;
-  }
-
   ngOnDestroy(): void {
     this.clearIgnoreTrailingClick();
     this.destroy$.next();
@@ -185,13 +219,11 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
           }
           this.productos = filtrados;
           this.dataSource = new MatTableDataSource(filtrados);
-          this.dataSource.sort = this.sort;
-          this.categorias = categoriasDelCatalogo(filtrados);
+          if (this.orden) this.dataSource.sort = this.orden;
+          if (this.paginador) this.dataSource.paginator = this.paginador;
+          this.categorias = categoriasDelCatalogo(filtrados).map((c) => ({ ...c, aspecto: aspectoCategoria(c.valor) }));
           this.refiltrar();
           this.loading = false;
-          setTimeout(() => {
-            if (this.paginator) this.dataSource.paginator = this.paginator;
-          }, 0);
           if (openProductoId) {
             const producto = filtrados.find((p) => p.id === openProductoId);
             if (producto) {
@@ -339,13 +371,6 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  getStockClass(producto: Producto): string {
-    if (producto.stock_actual === 0) return 'stock-critico';
-    if (producto.stock_actual <= producto.stock_minimo) return 'stock-bajo';
-    if (producto.stock_actual >= producto.stock_maximo) return 'stock-alto';
-    return 'stock-normal';
-  }
-
   exportarExcel(): void {
     if (!this.productos.length) {
       this.avisos.aviso('Sin datos', 'No hay productos para exportar.');
@@ -368,12 +393,6 @@ export class ProductosComponent implements OnInit, OnDestroy, AfterViewInit {
       ...ADMIN_DIALOG_FORM,
       data: { producto },
     });
-  }
-
-  /** «0 unidades», «3 cajas». */
-  stockTexto(p: Producto): string {
-    // Spec 139 — «500 ml · 5 frascos» si se compra por presentación.
-    return textoExistencia(p.stock_actual, p);
   }
 
   etiquetaCategoria(categoria: string): string {

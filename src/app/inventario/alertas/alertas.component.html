@@ -39,6 +39,7 @@
 
   <ul class="alm-lista" *ngIf="!loading && visibles.length" data-cy="inv-por-atender">
     <li class="alm-lista__fila" *ngFor="let p of visibles; trackBy: trackProducto">
+      <app-producto-icono [categoria]="p.categoria" [imagen]="p.imagen_url"></app-producto-icono>
       <button
         type="button"
         class="alm-lista__quien invp-ficha"

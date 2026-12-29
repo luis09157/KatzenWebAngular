@@ -30,6 +30,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { KatzenDateModule } from '../shared/datepicker/katzen-date-adapter';
 
 // Componentes
+import { ProductoIconoComponent } from './producto-icono.component';
 import { AlmacenDiaComponent } from './almacen/almacen-dia.component';
 import { EscanerCamaraComponent } from './almacen/escaner-camara.component';
 import { InventarioInicioComponent } from './almacen/inventario-inicio.component';
@@ -56,6 +57,7 @@ import { SalidaDialogModule } from './movimientos/salida-dialog.module';
 import { ServiciosEnInventarioDialogComponent } from './servicios-en-inventario/servicios-en-inventario-dialog.component';
 @NgModule({
   declarations: [
+    ProductoIconoComponent,
     AlmacenDiaComponent,
     EscanerCamaraComponent,
     InventarioInicioComponent,

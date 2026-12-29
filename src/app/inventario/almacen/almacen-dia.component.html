@@ -78,6 +78,7 @@
 
   <ul class="alm-lista" *ngIf="!loading && filtrados.length" data-cy="inv-lista">
     <li class="alm-lista__fila" *ngFor="let p of visibles; trackBy: trackProducto">
+      <app-producto-icono [categoria]="p.categoria" [imagen]="p.imagen_url"></app-producto-icono>
       <div class="alm-lista__quien">
         <strong>{{ p.nombre }}</strong>
         <span>{{ detalle(p) }}</span>

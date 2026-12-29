@@ -27,8 +27,9 @@ describe('Inventario productos — abrir detalle', () => {
     cy.get('mat-dialog-container').should('not.exist');
 
     cy.get('article.producto-card').first().within(() => {
-      cy.get('button[matTooltip="Ver detalle"]').click();
+      cy.get('.producto-card__mas').click();
     });
+    cy.contains('.mat-mdc-menu-panel button', 'Precio y ficha').click();
     cy.get('mat-dialog-container', { timeout: 15000 }).should('be.visible');
     cy.get('.admin-dialog-title').should('contain.text', 'Editar producto');
     cy.get('input[formControlName="precio_venta"]').scrollIntoView().should('exist');
