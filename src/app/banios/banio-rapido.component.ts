@@ -1,3 +1,5 @@
+import { StaffUsuarioLike } from '../shared/admin/staff-picker.models';
+import { personalQueBana } from './asignar-peluquera.util';
 import {
   AfterViewInit,
   Component,
@@ -73,6 +75,7 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('campo') campo?: ElementRef<HTMLInputElement>;
   /** Historial de baños, para repetir lo último y sugerir el precio. */
   @Input() banios: ReadonlyArray<Record<string, any>> = [];
+  @Input() usuarios: StaffUsuarioLike[] = [];
   /** Abre el diálogo completo con la mascota ya puesta. */
   @Output() masOpciones = new EventEmitter<Record<string, string>>();
 
@@ -227,10 +230,11 @@ export class BanioRapidoComponent implements OnInit, AfterViewInit, OnDestroy {
       id
     );
     const hoy = new Date();
-    this.peluqueras = peluquerasRecientes(
+    const recientes = peluquerasRecientes(
       this.banios,
       formatLocalDateToIso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 60))
     );
+    this.peluqueras = personalQueBana(this.usuarios, recientes).sugeridas;
     this.guardado = null;
   }
 

@@ -17,11 +17,10 @@ describe('A quién asignar el baño (spec 157)', () => {
   });
   const nombres = (xs: { nombre: string }[]) => xs.map((x) => x.nombre);
 
-  it('sugiere a peluquería y a quien bañó hace poco; el resto va aparte', () => {
+  it('sugiere a peluquería, a quien bañó hace poco y a las veterinarias; el resto va aparte', () => {
     const r = opcionesPeluquera(
       usuarios,
       [
-        { id: 'u2', nombre: 'Laura' },
         { id: 'u4', nombre: 'Baja' },
         { id: '', nombre: 'paty' },
         { id: '', nombre: 'Lupita' },
@@ -29,13 +28,13 @@ describe('A quién asignar el baño (spec 157)', () => {
       fila('Rocky'),
       []
     );
-    expect(nombres(r.sugeridas)).toEqual(['Paty', 'Laura', 'Lupita']);
+    expect(nombres(r.sugeridas)).toEqual(['Paty', 'Lupita', 'Laura']);
     expect(nombres(r.otras)).toEqual(['Ana']);
   });
 
-  it('si nadie es de peluquería muestra a todo el personal', () => {
-    const r = opcionesPeluquera(usuarios.slice(1), [], fila('Rocky'), []);
-    expect(nombres(r.sugeridas)).toEqual(['Ana', 'Laura']);
+  it('si nadie es de peluquería ni veterinaria muestra a todo el personal', () => {
+    const r = opcionesPeluquera(usuarios.slice(2), [], fila('Rocky'), []);
+    expect(nombres(r.sugeridas)).toEqual(['Ana']);
     expect(r.otras).toEqual([]);
   });
 

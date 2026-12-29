@@ -61,15 +61,8 @@ export const STAFF_MODULES_DOCTOR: StaffModule[] = [...STAFF_MODULES_CLINICO_POS
 /** Recepción: lo clínico + POS y el directorio, que ahora es la única entrada «Pacientes» (Luis, 2026-10-26). */
 export const STAFF_MODULES_RECEPCION: StaffModule[] = [...STAFF_MODULES_CLINICO_POS, 'pacientes-admin'];
 
-export const STAFF_MODULES_PELUQUERO: StaffModule[] = [
-  'inicio',
-  'paciente',
-  'clientes',
-  'citas',
-  'banios',
-  'visitas',
-  'recordatorios',
-];
+/** Peluquero: solo baños (Luis, 2026-12-29, spec 158). La veterinaria hace todo, baños incluidos: no cambia de perfil. */
+export const STAFF_MODULES_PELUQUERO: StaffModule[] = ['banios'];
 
 /**
  * Matriz rol → módulos permitidos por URL (spec 072).
@@ -136,6 +129,12 @@ export function modulesForStaffRole(staffRole: string): StaffModule[] {
   return STAFF_MODULES_CLINICO_POS;
 }
 
+/** Spec 158 — a dónde llega cada rol al entrar: «Hoy», o su única pantalla si no la tiene. */
+export function rutaInicialStaff(staffRole: string): string {
+  const modulos = modulesForStaffRole(staffRole);
+  return `/admin/${modulos.includes('inicio') ? 'inicio' : modulos[0]}`;
+}
+
 export function staffRoleCanAccessModule(staffRole: string, module: StaffModule): boolean {
   const role = normalizeStaffRole(staffRole);
   const access = STAFF_MODULE_ACCESS[role];
@@ -166,7 +165,7 @@ export const STAFF_NAV_COMPACT: Record<string, StaffModule[] | '*'> = {
     'historiales',
     'vacunas',
   ],
-  peluquero: ['inicio', 'paciente', 'clientes', 'citas', 'banios', 'visitas', 'recordatorios'],
+  peluquero: STAFF_MODULES_PELUQUERO,
   doctor: [
     'inicio',
     'pacientes-admin',
@@ -233,7 +232,7 @@ export function staffRoleIsVeterinarioOperativo(staffRole: string | undefined | 
 export function mensajeAccesoDenegadoModulo(module: StaffModule | string): string {
   switch (module) {
     case 'finanzas':
-      return 'Finanzas y corte los ve administración. Te llevamos a Hoy.';
+      return 'Finanzas y corte los ve administración.';
     case 'usuarios':
       return 'El personal lo administra la dueña o un administrador.';
     case 'inventario':
@@ -245,6 +244,6 @@ export function mensajeAccesoDenegadoModulo(module: StaffModule | string): strin
     case 'contactos-web':
       return 'Los mensajes de la página web los ve administración.';
     default:
-      return 'No tienes acceso a esta pantalla. Te llevamos a Hoy.';
+      return 'Tu perfil no usa esta pantalla. Si la necesitas, pídela a administración.';
   }
 }

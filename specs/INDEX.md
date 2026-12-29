@@ -156,3 +156,4 @@ Total: **146** specs · `done`: 87 · `in_progress`: 25 · `sin`: 25 · `impleme
 | 155 | [revision-altas-cambios-borrados](155-revision-altas-cambios-borrados/spec.md) | Spec 155 — Revisión de altas, cambios y borrados | in_progress |
 | 156 | [lote-y-horario](156-lote-y-horario/spec.md) | Spec 156 — Devolver a su lote y avisar de un horario de baño ocupado | in_progress |
 | 157 | [asignar-peluquera](157-asignar-peluquera/spec.md) | Spec 157 — «Asignar» sí deja elegir a la peluquera | in_progress |
+| 158 | [veterinaria-tambien-bana](158-veterinaria-tambien-bana/spec.md) | Spec 158 — La veterinaria también baña; Peluquero solo hace baños | in_progress |

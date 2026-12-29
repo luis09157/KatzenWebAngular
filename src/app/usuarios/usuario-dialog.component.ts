@@ -25,8 +25,8 @@ export class UsuarioDialogComponent implements OnInit {
 
   perfiles = [
     { value: 'admin', label: 'Administrador', icon: 'admin_panel_settings' },
-    { value: 'doctor', label: 'Doctora / Veterinario', icon: 'medical_services' },
-    { value: 'peluquero', label: 'Peluquero', icon: 'content_cut' },
+    { value: 'doctor', label: 'Doctora / Veterinario (todo, también baños)', icon: 'medical_services' },
+    { value: 'peluquero', label: 'Peluquero (solo baños)', icon: 'content_cut' },
     { value: 'recepcionista', label: 'Recepcionista', icon: 'support_agent' },
     { value: 'super_admin', label: 'Super admin (sistema)', icon: 'security' },
   ];

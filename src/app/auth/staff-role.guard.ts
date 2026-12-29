@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router } from '@angular/router';
 import { AuthProfileService, AuthAccess } from '../core/services/auth-profile.service';
-import { StaffModule, mensajeAccesoDenegadoModulo } from '../core/config/staff-role.config';
+import { StaffModule, mensajeAccesoDenegadoModulo, rutaInicialStaff } from '../core/config/staff-role.config';
 import { LoggerService } from '../core/logger.service';
 import { isRtdbUnavailableError } from '../core/utils/rtdb-read-timeout.util';
 import Swal from '../core/ui/katzen-swal';
@@ -41,8 +41,14 @@ export class StaffRoleGuard implements CanActivate {
     }
 
     this.logger.log(`StaffRoleGuard: acceso denegado al módulo "${staffModule}"`);
+    const inicial = rutaInicialStaff(await this.authProfile.getEffectiveStaffRole());
+    // Spec 158 — al entrar todos van a «Hoy»; quien no la tiene pasa directo a su pantalla, sin aviso.
+    if (staffModule === 'inicio') {
+      await this.router.navigate([inicial]);
+      return false;
+    }
     // Primero se cambia de pantalla: al entrar con un enlace directo, el aviso quedaba detrás de «Cargando…».
-    void this.router.navigate(['/admin/inicio']).then(() =>
+    void this.router.navigate([inicial]).then(() =>
       Swal.fire({
         icon: 'info',
         title: 'Esta pantalla no está en tu día a día',

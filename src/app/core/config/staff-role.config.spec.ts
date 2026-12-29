@@ -1,4 +1,5 @@
 import {
+  rutaInicialStaff,
   mensajeAccesoDenegadoModulo,
   modulesForStaffRole,
   navModulesForStaffRole,
@@ -21,12 +22,17 @@ describe('STAFF_NAV_COMPACT + ACCESS (072)', () => {
     expect(staffRoleShowsCompactNav('recepcionista')).toBeTrue();
   });
 
-  it('peluquero no ve historiales ni inventario en el menú', () => {
-    const nav = navModulesForStaffRole('peluquero');
-    expect(nav).toContain('banios');
-    expect(nav).toContain('visitas');
-    expect(nav).not.toContain('historiales');
-    expect(nav).not.toContain('inventario');
+  it('peluquero solo hace baños y entra directo a Peluquería (spec 158)', () => {
+    expect(navModulesForStaffRole('peluquero')).toEqual(['banios']);
+    expect(rutaInicialStaff('peluquero')).toBe('/admin/banios');
+  });
+
+  it('la veterinaria hace todo, también baños, y entra a Hoy (spec 158)', () => {
+    expect(staffRoleCanAccessModule('doctor', 'banios')).toBeTrue();
+    expect(navModulesForStaffRole('doctor')).toContain('banios');
+    for (const rol of ['doctor', 'recepcionista', 'administrador', 'dueña', 'practicante']) {
+      expect(rutaInicialStaff(rol)).toBe('/admin/inicio');
+    }
   });
 
   it('doctor usa menú compacto de 6 grupos (no catálogo admin)', () => {
@@ -79,7 +85,7 @@ describe('STAFF_NAV_COMPACT + ACCESS (072)', () => {
     expect(staffRoleCanAccessModule('peluquero', 'usuarios')).toBeFalse();
     expect(staffRoleCanAccessModule('peluquero', 'inventario')).toBeFalse();
     expect(staffRoleCanAccessModule('peluquero', 'banios')).toBeTrue();
-    expect(staffRoleCanAccessModule('peluquero', 'visitas')).toBeTrue();
+    expect(staffRoleCanAccessModule('peluquero', 'visitas')).toBeFalse();
   });
 
   it('owner-dash solo admin/dueño', () => {

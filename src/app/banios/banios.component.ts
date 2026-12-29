@@ -101,7 +101,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   pacientesMap: { [id: string]: string } = {};
   clientesMap: { [id: string]: string } = {};
   usuariosMap: { [id: string]: string } = {};
-  private usuarios: StaffUsuarioLike[] = [];
+  usuarios: StaffUsuarioLike[] = [];
 
   // Propiedades para estadísticas y loading
   loading = false;

@@ -25,7 +25,7 @@
 
     <section class="dia" *ngIf="vistaPel === 'hoy'" aria-label="Peluquería de hoy">
       <!-- Spec 146 — agregar un baño sin abrir ventanas. -->
-      <app-banio-rapido [banios]="todasFilas" (masOpciones)="abrirModalBanio($event)"></app-banio-rapido>
+      <app-banio-rapido [banios]="todasFilas" [usuarios]="usuarios" (masOpciones)="abrirModalBanio($event)"></app-banio-rapido>
 
       <div class="dia-kpis">
         <div class="dia-kpi"><span>En la mesa</span><strong class="azul">{{ mesas.kpis.enMesa }}</strong></div>
