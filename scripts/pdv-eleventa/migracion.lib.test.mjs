@@ -197,3 +197,13 @@ test('corrige la categoría importada y respeta la que se cambió en la web', ()
   assert.equal(updates[`${P}/b/categoria`], 'alimento');
   assert.equal(updates[`${P}/c/categoria`], undefined);
 });
+
+test('el equipo va a Mobiliario y equipo una sola vez', () => {
+  const E = 'Katzen/Finanzas/Equipo';
+  const filas = [f('S1', 'UI Secadora Grande', 14, { existencia: 2, pcosto: 900 })];
+  const { updates } = correr(filas);
+  const x = updates[`${E}/equipo-S1`];
+  assert.deepEqual([x.nombre, x.tipo, x.piezas, x.costo], ['Secadora Grande', 'peluqueria', 2, 900]);
+  assert.deepEqual(rutasNoPermitidas(updates), []);
+  assert.deepEqual(correr(filas, { equipo: { e: { ...x, piezas: 1 } } }).updates, {});
+});

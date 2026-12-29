@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,13 +20,16 @@ import { FinanzasComponent } from './finanzas.component';
 import { CajaDialogModule } from './caja-dialog.module';
 import { PlantillaCostoDialogComponent } from './plantilla-costo-dialog.component';
 
+import { EquipoComponent } from './equipo/equipo.component';
+import { EquipoDialogComponent } from './equipo/equipo-dialog.component';
 import { DomiciliosAdminModule } from '../domicilios/domicilios-admin.module';
 
 @NgModule({
-  declarations: [FinanzasComponent, PlantillaCostoDialogComponent],
+  declarations: [FinanzasComponent, PlantillaCostoDialogComponent, EquipoComponent, EquipoDialogComponent],
   imports: [
     DomiciliosAdminModule,
     CommonModule,
+    FormsModule,
     ReactiveFormsModule,
     FinanzasRoutingModule,
     RouterModule,

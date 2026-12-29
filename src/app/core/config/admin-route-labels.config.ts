@@ -21,6 +21,7 @@ export const ADMIN_ROUTE_LABELS: Record<string, string> = {
   reportes: 'Informes',
   finanzas: 'Finanzas y corte',
   domicilios: 'Domicilios',
+  equipo: 'Mobiliario y equipo',
   'servicios-clinica': 'Catálogo de servicios',
   visitas: 'Cobrar',
   pension: 'Pensión',

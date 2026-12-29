@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **146** specs · `done`: 87 · `in_progress`: 25 · `sin`: 25 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **150** specs · `done`: 87 · `in_progress`: 29 · `sin`: 25 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -157,3 +157,4 @@ Total: **146** specs · `done`: 87 · `in_progress`: 25 · `sin`: 25 · `impleme
 | 156 | [lote-y-horario](156-lote-y-horario/spec.md) | Spec 156 — Devolver a su lote y avisar de un horario de baño ocupado | in_progress |
 | 157 | [asignar-peluquera](157-asignar-peluquera/spec.md) | Spec 157 — «Asignar» sí deja elegir a la peluquera | in_progress |
 | 158 | [veterinaria-tambien-bana](158-veterinaria-tambien-bana/spec.md) | Spec 158 — La veterinaria también baña; Peluquero solo hace baños | in_progress |
+| 159 | [mobiliario-y-equipo](159-mobiliario-y-equipo/spec.md) | Spec 159 — Mobiliario y equipo (activo fijo) | in_progress |

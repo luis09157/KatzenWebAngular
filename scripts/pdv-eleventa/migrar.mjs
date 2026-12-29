@@ -74,12 +74,13 @@ const cargar = (nombre, falta) => {
 const extract = cargar('pdv-extract.json', 'Falta la copia de Eleventa. Corre antes: extract.sh');
 const importado = cargar('import-payload.json', 'Falta import-payload.json: sin él no se sabe qué se editó a mano.');
 
-const [productos, servicios, movimientos, tarifas] = await Promise.all(
+const [productos, servicios, movimientos, tarifas, equipo] = await Promise.all(
   [
     'Katzen/Inventario/Productos',
     'Katzen/ServiciosClinica',
     'Katzen/Inventario/Movimientos',
     'Katzen/Finanzas/TarifasPeluqueria',
+    'Katzen/Finanzas/Equipo',
   ].map(leer)
 );
 const ahora = new Date().toISOString();
@@ -87,12 +88,12 @@ const raiz = {
   Katzen: {
     Inventario: { Productos: productos || {}, Movimientos: movimientos || {} },
     ServiciosClinica: servicios || {},
-    Finanzas: { TarifasPeluqueria: tarifas || {} },
+    Finanzas: { TarifasPeluqueria: tarifas || {}, Equipo: equipo || {} },
   },
 };
 const r = armarMigracion(
   extract.productos || [],
-  { productos, servicios, movimientos, tarifas },
+  { productos, servicios, movimientos, tarifas, equipo },
   importado.productos || [],
   {
     ahora,

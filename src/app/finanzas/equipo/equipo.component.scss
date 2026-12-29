@@ -1,0 +1,97 @@
+.equipo__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0 28px 12px;
+
+  mat-form-field {
+    flex: 1 1 220px;
+    max-width: 360px;
+  }
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mat-column-nombre {
+  min-width: 200px;
+}
+
+// Los montos se leen completos: la tabla general los cortaría con «…».
+:host .equipo__monto {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.mat-column-estado,
+.mat-column-fecha,
+.mat-column-acciones {
+  white-space: nowrap;
+}
+
+.equipo__estado {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  background: #e4e9ef;
+  color: #334155;
+
+  &--en_uso {
+    background: #d9f3e6;
+    color: #04603f;
+  }
+
+  &--reparacion {
+    background: #fdecd2;
+    color: #7a3f06;
+  }
+}
+
+.equipo__resumen-movil {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .equipo__resumen-movil {
+    display: block;
+    font-size: 0.875rem;
+
+    strong {
+      display: inline;
+    }
+  }
+
+  .equipo__filtros {
+    padding: 0 12px 12px;
+  }
+
+  :host .equipo__tabla {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  :host .mat-column-acciones {
+    width: 104px !important;
+    min-width: 104px !important;
+    max-width: none !important;
+  }
+
+  // En el celular basta con qué es, cuántos y cuánto; lo demás está al abrirlo.
+  :host .mat-column-estado,
+  :host .equipo__monto,
+  :host .mat-column-fecha {
+    display: none;
+  }
+
+  :host .mat-column-nombre {
+    width: 100%;
+    min-width: 130px;
+    max-width: none !important;
+  }
+}

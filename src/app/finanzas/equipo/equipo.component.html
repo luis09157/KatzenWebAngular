@@ -1,0 +1,168 @@
+<div class="admin-page equipo">
+  <div class="admin-list-shell">
+    <app-admin-page-banner
+      accent="teal"
+      icon="chair"
+      title="Mobiliario y equipo"
+      subtitle="Lo invertido en el local. No cuenta como inventario, venta ni gasto del mes."
+    >
+      <div bannerActions>
+        <button mat-raised-button color="primary" class="btn-primary-teal" type="button" (click)="abrir()">
+          <mat-icon>add</mat-icon>
+          Agregar equipo
+        </button>
+      </div>
+    </app-admin-page-banner>
+
+    <app-cargando-seccion *ngIf="loading" tipo="panel" [filas]="6" etiqueta="Cargando equipo"></app-cargando-seccion>
+
+    <ng-container *ngIf="!loading">
+      <app-admin-kpi-grid>
+        <app-admin-stat-card
+          accent="teal"
+          [value]="(resumen.invertido | currency: 'MXN' : 'symbol-narrow') || ''"
+          label="Total invertido"
+          hint="Costo por piezas, sin lo dado de baja"
+        ></app-admin-stat-card>
+        <app-admin-stat-card
+          accent="blue"
+          [value]="resumen.articulos"
+          label="Artículos"
+          [hint]="
+            resumen.piezas + ' piezas' + (resumen.enReparacion ? ', ' + resumen.enReparacion + ' en reparación' : '')
+          "
+        ></app-admin-stat-card>
+      </app-admin-kpi-grid>
+
+      <app-admin-data-panel accent="teal" title="Lista de equipo" [showLegend]="false">
+        <div class="equipo__filtros">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Buscar</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [(ngModel)]="busqueda" (ngModelChange)="filtrar()" placeholder="Secadora, clima, nota…" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Tipo</mat-label>
+            <mat-select [(ngModel)]="tipo" (ngModelChange)="filtrar()">
+              <mat-option value="">Todos</mat-option>
+              <mat-option *ngFor="let t of tipos" [value]="t">{{ tipoLabels[t] }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-checkbox *ngIf="bajas" [(ngModel)]="verBajas" (ngModelChange)="filtrar()">
+            Dados de baja ({{ bajas }})
+          </mat-checkbox>
+        </div>
+
+        <app-admin-empty-state
+          *ngIf="!filas.length"
+          icon="chair"
+          [title]="equipo.length ? 'Nada con ese filtro' : 'Todavía no hay equipo'"
+          [message]="
+            equipo.length
+              ? 'Cambia la búsqueda o el tipo.'
+              : 'Agrega lo que ya tiene la clínica: secadoras, climas, mesas, básculas…'
+          "
+        ></app-admin-empty-state>
+
+        <div class="table-scroll" *ngIf="filas.length">
+          <table mat-table [dataSource]="filas" class="admin-table equipo__tabla">
+            <ng-container matColumnDef="nombre">
+              <th mat-header-cell *matHeaderCellDef>Nombre</th>
+              <td mat-cell *matCellDef="let e">
+                <div class="cell-primary">
+                  <span>{{ e.nombre }}</span>
+                  <span class="cell-secondary">{{ tipoLabels[$any(e).tipo] }}</span>
+                  <span class="equipo__resumen-movil">
+                    {{ e.piezas }} {{ e.piezas === 1 ? 'pieza' : 'piezas' }} ·
+                    <strong>{{ total(e) | currency: 'MXN' : 'symbol-narrow' }}</strong>
+                    <ng-container *ngIf="e.activo && e.estado !== 'en_uso'">
+                      · {{ estadoLabels[$any(e).estado] }}</ng-container
+                    >
+                  </span>
+                  <span class="cell-secondary" *ngIf="e.notas">{{ e.notas }}</span>
+                </div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="estado">
+              <th mat-header-cell *matHeaderCellDef>Estado</th>
+              <td mat-cell *matCellDef="let e">
+                <span class="equipo__estado" [ngClass]="'equipo__estado--' + (e.activo ? e.estado : 'baja')">
+                  {{ e.activo ? estadoLabels[$any(e).estado] : 'De baja' }}
+                </span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="piezas">
+              <th mat-header-cell *matHeaderCellDef class="num equipo__monto">Piezas</th>
+              <td mat-cell *matCellDef="let e" class="num equipo__monto">{{ e.piezas }}</td>
+            </ng-container>
+            <ng-container matColumnDef="costo">
+              <th mat-header-cell *matHeaderCellDef class="num equipo__monto">Costo c/u</th>
+              <td mat-cell *matCellDef="let e" class="num equipo__monto">
+                {{ e.costo | currency: 'MXN' : 'symbol-narrow' }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="total">
+              <th mat-header-cell *matHeaderCellDef class="num equipo__monto">Total</th>
+              <td mat-cell *matCellDef="let e" class="num equipo__monto">
+                <strong>{{ total(e) | currency: 'MXN' : 'symbol-narrow' }}</strong>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="fecha">
+              <th mat-header-cell *matHeaderCellDef>Compra</th>
+              <td mat-cell *matCellDef="let e">
+                {{ e.fechaCompra ? (e.fechaCompra | date: 'dd/MM/yyyy') : 'Sin fecha' }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="acciones">
+              <th mat-header-cell *matHeaderCellDef>Acciones</th>
+              <td mat-cell *matCellDef="let e">
+                <div class="row-actions" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    color="primary"
+                    matTooltip="Editar"
+                    [attr.aria-label]="'Editar ' + e.nombre"
+                    (click)="abrir(e)"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    *ngIf="e.activo"
+                    mat-icon-button
+                    type="button"
+                    color="warn"
+                    matTooltip="Dar de baja"
+                    [attr.aria-label]="'Dar de baja ' + e.nombre"
+                    (click)="darDeBaja(e)"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                  <button
+                    *ngIf="!e.activo"
+                    mat-icon-button
+                    type="button"
+                    matTooltip="Regresar"
+                    [attr.aria-label]="'Regresar ' + e.nombre"
+                    (click)="regresar(e)"
+                  >
+                    <mat-icon>undo</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+            <tr
+              mat-row
+              *matRowDef="let e; columns: columnas"
+              class="data-row data-row--interactive"
+              (dblclick)="abrir(e)"
+              appAbrirAlTocar
+              (abrirAlTocar)="abrir(e)"
+            ></tr>
+          </table>
+        </div>
+      </app-admin-data-panel>
+    </ng-container>
+  </div>
+</div>

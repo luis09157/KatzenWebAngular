@@ -124,7 +124,7 @@ Compara por defecto; `--aplicar` escribe y `--deshacer=archivo` regresa todo. Se
 3. Baños van a la tabla de Peluquería. Pensión ya tiene sus tarifas.
 4. Pruebas SNAP: servicio que se cobra y, aparte, un kit que se cuenta y no se vende. Vender la prueba **no** descuenta el kit.
 5. `MI`/`MT` y Uso interno son insumos: se cuentan y no salen en Cobrar (`visiblePos: false`).
-6. Equipo (`UI`) no entra a Inventario.
+6. Equipo (`UI`) va a Finanzas > Mobiliario y equipo (spec 159), no a Inventario. Si ya está ahí, no se toca.
 7. Existencia -1 en Eleventa = «no lleva inventario», no es faltante.
 8. El inventario de la web no vale: manda Eleventa (Luis, 2026-12-29). La existencia se reemplaza aunque la web tuviera ventas de antes; solo se cuida lo que se movió en la web **después** de migrar.
 9. Lo que ya no está en Eleventa se da de baja (`activo: false`), sin borrarlo: `migracion-bajas.csv`. Clientes, mascotas y usuarios no se tocan: la herramienta se detiene si algo saldría de Inventario, Servicios o la tabla de Peluquería.

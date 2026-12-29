@@ -116,10 +116,15 @@
             (click)="closeSidenav()"
           >
             <mat-icon matListItemIcon>inventory_2</mat-icon>
-            <span matListItemTitle title="Productos, movimientos, proveedores, órdenes, alertas y reportes">Inventario</span>
-            <span class="admin-nav-badge" *ngIf="alertasStockCount > 0" [attr.aria-label]="alertasStockCount + ' alertas de inventario'">{{
-              alertasStockCount > 99 ? '99+' : alertasStockCount
-            }}</span>
+            <span matListItemTitle title="Productos, movimientos, proveedores, órdenes, alertas y reportes"
+              >Inventario</span
+            >
+            <span
+              class="admin-nav-badge"
+              *ngIf="alertasStockCount > 0"
+              [attr.aria-label]="alertasStockCount + ' alertas de inventario'"
+              >{{ alertasStockCount > 99 ? '99+' : alertasStockCount }}</span
+            >
           </a>
           <a
             *ngIf="canShow('servicios-clinica')"
@@ -179,6 +184,17 @@
             <span matListItemTitle>Domicilios</span>
           </a>
           <a
+            *ngIf="canShow('finanzas')"
+            mat-list-item
+            routerLink="/admin/finanzas/equipo"
+            routerLinkActive="active"
+            class="admin-nav-subitem"
+            (click)="closeSidenav()"
+          >
+            <mat-icon matListItemIcon>chair</mat-icon>
+            <span matListItemTitle>Mobiliario y equipo</span>
+          </a>
+          <a
             *ngIf="canShow('configuracion')"
             mat-list-item
             routerLink="/admin/configuracion"
@@ -202,7 +218,11 @@
           </a>
           <a mat-list-item (click)="abrirAvisos()">
             <mat-icon matListItemIcon>{{
-              permisoAvisos === 'granted' ? 'notifications_active' : permisoAvisos === 'denied' ? 'notifications_off' : 'notifications_none'
+              permisoAvisos === 'granted'
+                ? 'notifications_active'
+                : permisoAvisos === 'denied'
+                  ? 'notifications_off'
+                  : 'notifications_none'
             }}</mat-icon>
             <span matListItemTitle>{{ etiquetaMenuAvisos }}</span>
           </a>
@@ -223,7 +243,14 @@
     <div class="admin-avisos-banner" *ngIf="mostrarAvisoActivarAvisos" role="status">
       <mat-icon aria-hidden="true">notifications_none</mat-icon>
       <span class="admin-avisos-banner__txt">Activa los avisos para enterarte de vacunas y pendientes del día.</span>
-      <button mat-flat-button color="primary" class="btn-primary-teal" type="button" [disabled]="registeringStaffPush" (click)="activarAvisosClinica()">
+      <button
+        mat-flat-button
+        color="primary"
+        class="btn-primary-teal"
+        type="button"
+        [disabled]="registeringStaffPush"
+        (click)="activarAvisosClinica()"
+      >
         Activar
       </button>
       <button mat-icon-button type="button" aria-label="Ahora no" (click)="cerrarAvisoActivarAvisos()">
@@ -299,7 +326,11 @@
             <span class="admin-campanita-menu__detalle">Productos por pedir o por caducar</span>
           </span>
         </button>
-        <div class="admin-campanita-menu__vacio" *ngIf="!totalCampanita && !cargandoCampanita" (click)="$event.stopPropagation()">
+        <div
+          class="admin-campanita-menu__vacio"
+          *ngIf="!totalCampanita && !cargandoCampanita"
+          (click)="$event.stopPropagation()"
+        >
           <mat-icon>check_circle</mat-icon>
           <span>Todo al día. No hay clientes por avisar.</span>
         </div>

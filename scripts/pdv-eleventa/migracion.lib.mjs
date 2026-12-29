@@ -14,7 +14,7 @@ export const DESTINOS = {
   peluqueria: 'Tarifa de peluquería',
   pension: 'Tarifa de pensión',
   insumo: 'Insumo (no se vende)',
-  equipo: 'Equipo de la clínica',
+  equipo: 'Mobiliario y equipo',
 };
 
 /** Se cobran por monto: en Eleventa van a $100 «por cantidad». En la web, precio 0 = pide el monto. */
@@ -108,6 +108,21 @@ export function tipoServicio(nombre) {
   return 'procedimiento';
 }
 
+export function tipoEquipo(nombre) {
+  const n = sinAcentos(nombre);
+  if (/clima|computadora|microondas|impresora|celular|camaras|abanico|frigobar|mercado point|extension/.test(n))
+    return 'electronico';
+  if (/estetica|rasurar|rasuradora|secadora|deslanador|navaja|banera|correa|brazo de aseo/.test(n)) return 'peluqueria';
+  if (
+    /bascula|baunometro|ambu|clamp|microscopio|lampara de wood|portasueros|estetoscopio|laser|posicionador|endotraqueal|cavitron|glucometro|ultrasonido|mesa de exploracion|libro diagnostico/.test(
+      n
+    )
+  )
+    return 'medico';
+  if (/mesa|banco|asiento|estante|panel|perchero|pizarron|jabonera|bote|tapete/.test(n)) return 'mobiliario';
+  return 'otro';
+}
+
 export function categoriaDe(destino, f) {
   if (destino === 'vacuna' || destino === 'paquete') return 'vacuna';
   const n = sinAcentos(f.descripcion);
@@ -177,6 +192,7 @@ const canon = (v) =>
 const MOTIVO = 'Existencia traída de Eleventa';
 const PRODUCTOS = 'Katzen/Inventario/Productos';
 const SERVICIOS = 'Katzen/ServiciosClinica';
+const EQUIPO = 'Katzen/Finanzas/Equipo';
 const TARIFAS = 'Katzen/Finanzas/TarifasPeluqueria';
 
 /**
@@ -264,6 +280,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId, reempla
     };
   };
 
+  const equipoYa = new Set(Object.values(web.equipo || {}).map((x) => codigoNorm(x?.pdvCodigo)));
   const renglones = [];
   const vistos = new Set();
   const usados = new Set();
@@ -363,7 +380,27 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId, reempla
     }
     if (destino === 'equipo') {
       if (actual && actual.p.activo !== false) poner(`${PRODUCTOS}/${actual.id}`, actual.p, { activo: false });
-      r.acciones.push('No entra a Inventario');
+      // Va a Finanzas > Mobiliario y equipo (spec 159). Si ya está ahí, manda lo que se edite en la web.
+      if (equipoYa.has(codigo)) r.acciones.push('Ya está');
+      else {
+        const id = nuevoId('equipo', codigo);
+        updates[`${EQUIPO}/${id}`] = {
+          id,
+          nombre: plan.nombre.replace(/^ui /i, ''),
+          tipo: tipoEquipo(plan.nombre),
+          piezas: Math.max(0, Math.round(Number(f.existencia) || 0)),
+          costo: plan.costo,
+          fechaCompra: '',
+          estado: 'en_uso',
+          notas: '',
+          activo: true,
+          pdvCodigo: codigo,
+          origenPdv: 'eleventa',
+          created_at: ahora,
+          updated_at: ahora,
+        };
+        r.acciones.push('Pasar a Mobiliario y equipo');
+      }
       continue;
     }
 
@@ -490,6 +527,6 @@ export function valorEn(raiz, ruta) {
 }
 
 /** Clientes, mascotas, usuarios y todo lo demás no se tocan: solo se puede escribir aquí. */
-const PERMITIDO = [PRODUCTOS, SERVICIOS, 'Katzen/Inventario/Movimientos', `${TARIFAS}/filas`];
+const PERMITIDO = [PRODUCTOS, SERVICIOS, EQUIPO, 'Katzen/Inventario/Movimientos', `${TARIFAS}/filas`];
 export const rutasNoPermitidas = (updates) =>
   Object.keys(updates).filter((r) => !PERMITIDO.some((base) => r.startsWith(`${base}/`)));
