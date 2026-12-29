@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarMigracion, destinoDe, planDeFila } from './migracion.lib.mjs';
+import { armarMigracion, destinoDe, planDeFila, rutasNoPermitidas } from './migracion.lib.mjs';
 
 const f = (codigo, descripcion, dept, extra = {}) => ({
   codigo,
@@ -60,9 +60,9 @@ test('precio importado se corrige y el puesto a mano se respeta', () => {
   assert.match(renglones[1].avisos[0], /a mano/);
 });
 
-test('no pisa la existencia si hubo movimientos en la web ni revive lo borrado', () => {
+test('después de migrar no pisa la existencia movida en la web ni revive lo borrado', () => {
   const productos = {
-    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 100, stock_actual: 3, activo: true },
+    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 100, stock_actual: 3, activo: true, pdvPrecio: 100 },
     b: { pdvCodigo: 'B', nombre: 'B', precio_venta: 100, stock_actual: 3, activo: false },
   };
   const movimientos = { m: { producto_id: 'a', tipo: 'salida', created_at: '2026-12-20T00:00:00Z' } };
@@ -150,4 +150,25 @@ test('el día del cambio: sigue el precio nuevo de Eleventa, respeta el de la we
   assert.equal(updates[`${P}/a/precio_venta`], 120);
   assert.equal(updates[`${P}/b/precio_venta`], undefined);
   assert.equal(updates[`${P}/i/activo`], undefined);
+});
+
+test('la primera vez manda Eleventa: pisa existencias y da de baja lo que ya no existe, sin salir de inventario', () => {
+  const productos = {
+    a: { pdvCodigo: 'A', nombre: 'A', precio_venta: 100, stock_actual: 3, activo: true },
+    v: { pdvCodigo: 'VIEJO', nombre: 'Viejo', precio_venta: 100, stock_actual: 2, activo: true },
+  };
+  const servicios = {
+    w: { nombre: 'Hecho en la web', tipo: 'otro', precio_venta: 5, activo: true },
+    o: { nombre: 'Anticipo', tipo: 'otro', precio_venta: 5, activo: true },
+  };
+  const movimientos = { m: { producto_id: 'a', tipo: 'salida', created_at: '2026-10-02T00:00:00Z' } };
+  const { updates } = correr([f('A', 'A', 5, { existencia: 9 })], { productos, servicios, movimientos }, [
+    { pdvCodigo: 'X', nombre: 'Anticipo', precio_venta: 5 },
+  ]);
+  assert.equal(updates[`${P}/a/stock_actual`], 9);
+  assert.equal(updates[`${P}/v/activo`], false);
+  assert.equal(updates[`${S}/o/activo`], false);
+  assert.equal(updates[`${S}/w/activo`], undefined);
+  assert.deepEqual(rutasNoPermitidas(updates), []);
+  assert.deepEqual(rutasNoPermitidas({ 'Katzen/Cliente/x': null }), ['Katzen/Cliente/x']);
 });

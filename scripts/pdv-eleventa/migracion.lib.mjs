@@ -171,6 +171,7 @@ const canon = (v) =>
       : x
   );
 
+const MOTIVO = 'Existencia traída de Eleventa';
 const PRODUCTOS = 'Katzen/Inventario/Productos';
 const SERVICIOS = 'Katzen/ServiciosClinica';
 const TARIFAS = 'Katzen/Finanzas/TarifasPeluqueria';
@@ -217,6 +218,11 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
       .map((m) => m.producto_id)
   );
 
+  const ultimaMigracion = Math.max(
+    0,
+    ...movs.filter((m) => m.motivo === MOTIVO).map((m) => Date.parse(m.created_at) || 0)
+  );
+
   const poner = (ruta, actual, campos) => {
     let n = 0;
     for (const [k, v] of Object.entries(campos)) {
@@ -243,7 +249,7 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
       cantidad: despues,
       cantidad_anterior: antes,
       cantidad_nueva: despues,
-      motivo: 'Existencia traída de Eleventa',
+      motivo: MOTIVO,
       observaciones: '',
       costo_unitario: 0,
       costo_total: 0,
@@ -436,7 +442,9 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     const antes = Number(p.stock_actual) || 0;
     r.existenciaWeb = antes;
     if (plan.existencia != null && antes !== plan.existencia) {
-      if (movidos.has(actual.id)) r.avisos.push('Tuvo movimientos en la web: contar antes de cambiar la existencia');
+      // Luis (2026-12-29): el inventario de la web no vale, manda Eleventa. Solo se cuida lo movido después de migrar.
+      if (p.pdvPrecio != null && movidos.has(actual.id))
+        r.avisos.push('Tuvo movimientos en la web: contar antes de cambiar la existencia');
       else {
         campos.stock_actual = plan.existencia;
         movimiento(actual.id, antes, plan.existencia);
@@ -448,19 +456,24 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
     );
   }
 
+  // Lo que Eleventa ya no tiene se da de baja (activo: false): no se borra y se puede regresar.
   const soloWeb = [];
-  for (const [id, p] of Object.entries(productos))
-    if (p?.activo !== false && !vistos.has(codigoNorm(p?.pdvCodigo || p?.codigo_barras)))
-      soloWeb.push({
-        id,
-        codigo: codigoNorm(p.pdvCodigo || p.codigo_barras),
-        nombre: p.nombre,
-        existencia: Number(p.stock_actual) || 0,
-        deEleventa: p.origenPdv === 'eleventa',
-      });
-  const serviciosSoloWeb = Object.entries(servicios)
-    .filter(([id, x]) => x && x.activo !== false && !usados.has(id))
-    .map(([id, x]) => ({ id, nombre: x.nombre, precio: round2(x.precio_venta || 0) }));
+  for (const [id, p] of Object.entries(productos)) {
+    const codigo = codigoNorm(p?.pdvCodigo || p?.codigo_barras);
+    if (!p || p.activo === false || vistos.has(codigo)) continue;
+    // Nacido en la web después de migrar: es de verdad y se queda.
+    const nuevoEnWeb = !p.pdvCodigo && !!ultimaMigracion && (Date.parse(p.created_at) || 0) > ultimaMigracion;
+    if (!nuevoEnWeb) poner(`${PRODUCTOS}/${id}`, p, { activo: false });
+    soloWeb.push({ id, codigo, nombre: p.nombre, existencia: Number(p.stock_actual) || 0, baja: !nuevoEnWeb });
+  }
+  const serviciosSoloWeb = [];
+  for (const [id, x] of Object.entries(servicios)) {
+    if (!x || x.activo === false || usados.has(id)) continue;
+    const c = codigoNorm(x.pdvCodigo || productos[x.origenProductoId]?.pdvCodigo);
+    const baja = !!c || [...nombreImportado.values()].some((n) => sinAcentos(n) === sinAcentos(x.nombre));
+    if (baja) poner(`${SERVICIOS}/${id}`, x, { activo: false });
+    serviciosSoloWeb.push({ id, nombre: x.nombre, precio: round2(x.precio_venta || 0), baja });
+  }
   return { updates, renglones, soloWeb, serviciosSoloWeb };
 }
 
@@ -468,3 +481,8 @@ export function armarMigracion(filas, web, importados, { ahora, nuevoId }) {
 export function valorEn(raiz, ruta) {
   return ruta.split('/').reduce((o, k) => (o == null ? null : (o[k] ?? null)), raiz);
 }
+
+/** Clientes, mascotas, usuarios y todo lo demás no se tocan: solo se puede escribir aquí. */
+const PERMITIDO = [PRODUCTOS, SERVICIOS, 'Katzen/Inventario/Movimientos', `${TARIFAS}/filas`];
+export const rutasNoPermitidas = (updates) =>
+  Object.keys(updates).filter((r) => !PERMITIDO.some((base) => r.startsWith(`${base}/`)));

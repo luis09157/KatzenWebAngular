@@ -126,8 +126,8 @@ Compara por defecto; `--aplicar` escribe y `--deshacer=archivo` regresa todo. Se
 5. `MI`/`MT` y Uso interno son insumos: se cuentan y no salen en Cobrar (`visiblePos: false`).
 6. Equipo (`UI`) no entra a Inventario.
 7. Existencia -1 en Eleventa = «no lleva inventario», no es faltante.
-8. Si un producto tuvo movimientos en la web después de la última carga, no se pisa su existencia: sale en «Revisar».
-9. Lo borrado en la web no revive. Lo que ya no está en Eleventa no se toca: sale contado aparte.
+8. El inventario de la web no vale: manda Eleventa (Luis, 2026-12-29). La existencia se reemplaza aunque la web tuviera ventas de antes; solo se cuida lo que se movió en la web **después** de migrar.
+9. Lo que ya no está en Eleventa se da de baja (`activo: false`), sin borrarlo: `migracion-bajas.csv`. Clientes, mascotas y usuarios no se tocan: la herramienta se detiene si algo saldría de Inventario, Servicios o la tabla de Peluquería.
 10. No correr antes `import-emulator.mjs` ni `import-prod.mjs`: el primero reescribe `import-payload.json` y el segundo vuelve a poner +16%.
 
 ### Día del cambio

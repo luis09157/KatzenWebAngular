@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conectar } from './conexion.mjs';
 import { csv, razonesParaNoAplicar } from './existencias.lib.mjs';
-import { DESTINOS, armarMigracion, igual, valorEn } from './migracion.lib.mjs';
+import { DESTINOS, armarMigracion, igual, rutasNoPermitidas, valorEn } from './migracion.lib.mjs';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '../../tmp/pdv-eleventa');
 const args = process.argv.slice(2);
@@ -95,6 +95,9 @@ const r = armarMigracion(
   { ahora, nuevoId: () => db.ref('Katzen').push().key }
 );
 
+const fuera = rutasNoPermitidas(r.updates);
+if (fuera.length) abort(`Se iba a escribir fuera del inventario: ${fuera[0]}`);
+
 const filas = r.renglones.map((x) => ({
   codigo: x.codigo,
   nombre: x.nombre,
@@ -132,7 +135,19 @@ for (const x of r.renglones)
 console.log(`Última venta en la copia: ${extract.ultimaVenta || 'desconocida'}`);
 for (const [k, n] of Object.entries(cuenta).sort()) console.log(`${k}: ${n}`);
 console.log(`Con algo por revisar: ${r.renglones.filter((x) => x.avisos.length).length}`);
-console.log(`Activos en la web que no están en la copia, sin tocar: ${r.soloWeb.length}`);
+const bajas = [...r.soloWeb, ...r.serviciosSoloWeb].filter((x) => x.baja);
+writeFileSync(
+  join(outDir, 'migracion-bajas.csv'),
+  csv(
+    [
+      ['codigo', 'Código'],
+      ['nombre', 'Nombre'],
+      ['existencia', 'Existencia web'],
+    ],
+    bajas
+  )
+);
+console.log(`Ya no están en Eleventa, se dan de baja: ${bajas.length} (tmp/pdv-eleventa/migracion-bajas.csv)`);
 console.log(`Escrituras: ${Object.keys(r.updates).length}. Reporte: tmp/pdv-eleventa/migracion.csv`);
 
 const eleventaWeb = Object.values(productos || {}).filter((p) => p?.origenPdv === 'eleventa' && p.activo !== false);
