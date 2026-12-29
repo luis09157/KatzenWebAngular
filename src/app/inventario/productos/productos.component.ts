@@ -121,7 +121,11 @@ export class ProductosComponent implements OnInit, OnDestroy {
   }
 
   precioTexto(p: Producto): string {
-    return Number(p.precio_venta) > 0 ? formatMoneyMx(p.precio_venta) : 'Sin precio';
+    return Number(p.precio_venta) > 0
+      ? formatMoneyMx(p.precio_venta)
+      : p.visiblePos === false
+        ? 'No se vende'
+        : 'Sin precio';
   }
 
   /** «7501… · 500 mg · Zoetis», sin los datos que faltan. */

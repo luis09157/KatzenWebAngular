@@ -111,3 +111,30 @@ a mano sale en `precios-cambiados-a-mano.csv`. Compara con `import-payload.json`
 ## Freeze (cutover)
 
 Un día (o unas horas) **se deja de cobrar en eleventa**, se copia el FDB, se importa el stock de ese momento, y **desde ahí solo se cobra en la web**. No doble captura (cobrar en los dos = stock descuadrado).
+
+## Traspaso completo (`pdv:migrar`)
+
+Trae productos, existencias, costos, servicios, insumos, paquetes y tarifas de baño en una sola escritura.
+Compara por defecto; `--aplicar` escribe y `--deshacer=archivo` regresa todo. Se puede correr otra vez con una copia más nueva.
+
+### Reglas
+
+1. El precio es el de Eleventa, sin sumar 16%. Lo que administración puso a mano en la web se respeta y se avisa.
+2. Consultorio y corte de uñas van a **Servicios** con su costo. Domicilio, cremación, corte de uñas, aplicación de medicamento y extra de cirugía quedan en precio 0: la caja pide el monto.
+3. Baños van a la tabla de Peluquería. Pensión ya tiene sus tarifas.
+4. Pruebas SNAP: servicio que se cobra y, aparte, un kit que se cuenta y no se vende. Vender la prueba **no** descuenta el kit.
+5. `MI`/`MT` y Uso interno son insumos: se cuentan y no salen en Cobrar (`visiblePos: false`).
+6. Equipo (`UI`) no entra a Inventario.
+7. Existencia -1 en Eleventa = «no lleva inventario», no es faltante.
+8. Si un producto tuvo movimientos en la web después de la última carga, no se pisa su existencia: sale en «Revisar».
+9. Lo borrado en la web no revive. Lo que ya no está en Eleventa no se toca: sale contado aparte.
+10. No correr antes `import-emulator.mjs` ni `import-prod.mjs`: el primero reescribe `import-payload.json` y el segundo vuelve a poner +16%.
+
+### Día del cambio
+
+1. Publicar antes el código que oculta insumos en Cobrar.
+2. Cerrar la caja y Eleventa. Copiar `PDVDATA.FDB` ya cerrado. Desde aquí nadie cobra en Eleventa ni en la web.
+3. `PDV_FDB_SRC=/ruta/PDVDATA.FDB bash scripts/pdv-eleventa/extract.sh`
+4. `npm run pdv:migrar` y leer `tmp/pdv-eleventa/migracion.csv` (columna «Revisar»). La última venta debe ser la de ese día.
+5. Con ok de Luis, `--aplicar` con las variables de producción de `conexion.mjs`. Guardar el archivo para deshacer.
+6. Vender y cancelar una prueba de producto, servicio con monto y paquete. Contar lo físico con Conteo.
