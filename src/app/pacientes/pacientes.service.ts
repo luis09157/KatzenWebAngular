@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { AngularFireDatabase } from '@angular/fire/compat/database';
 import { Observable, map } from 'rxjs';
 import { Paciente } from '../core/models';
+import { AgendaPaciente, cancelarAgendaPaciente } from './pendientes-paciente.util';
 import { LoggerService } from '../core/logger.service';
 import { SucursalContextService } from '../core/services/sucursal-context.service';
 import { RtdbPagedListService, RtdbPageResult } from '../core/services/rtdb-paged-list.service';
@@ -129,6 +130,12 @@ export class PacientesService {
       .then(async () => {
         if (marcarFallecido) {
           await this.archivarRecordatoriosPorPaciente(id);
+          const pendientes = cancelarAgendaPaciente(await this.agendaDePaciente(id), {
+            motivo: 'La mascota falleció',
+            ahora: new Date().toISOString(),
+            ocultar: false,
+          });
+          if (Object.keys(pendientes).length) await this.db.database.ref().update(pendientes);
         }
       });
   }
@@ -160,11 +167,27 @@ export class PacientesService {
   }
 
   // Baja lógica: marcar como inactivo (update parcial — no borra datos)
-  bajaLogicaPaciente(id: string) {
-    return this.db.object(`Katzen/Mascota/${id}`).update({
-      activo: false,
-      fechaBaja: rtdbFechaAhora(),
+  // Spec 155: también cancela lo que tenía agendado (antes su cita seguía en la lista como «N/P»).
+  async bajaLogicaPaciente(id: string): Promise<void> {
+    const pendientes = cancelarAgendaPaciente(await this.agendaDePaciente(id), {
+      motivo: 'Mascota borrada',
+      ahora: new Date().toISOString(),
+      ocultar: true,
     });
+    await this.db.database.ref().update({
+      ...pendientes,
+      [`Katzen/Mascota/${id}/activo`]: false,
+      [`Katzen/Mascota/${id}/fechaBaja`]: rtdbFechaAhora(),
+    });
+  }
+
+  private async agendaDePaciente(id: string): Promise<AgendaPaciente> {
+    const leer = async (ruta: string) =>
+      (await this.db.database.ref(ruta).orderByChild('paciente_id').equalTo(id).once('value')).val();
+    const [citas, banios, estancias, recordatorios] = await Promise.all(
+      ['Katzen/Citas', 'Katzen/Banios', 'Katzen/Pension/Estancias', 'Katzen/Recordatorios'].map(leer)
+    );
+    return { citas, banios, estancias, recordatorios };
   }
 
   reactivarPaciente(id: string) {

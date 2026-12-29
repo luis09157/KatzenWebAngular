@@ -28,7 +28,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private pwaInstall: PwaInstallService,
     diagnostico: DiagnosticoService
   ) {
-    void refreshFirebaseMessagingSw();
+    // Spec 155: sin red o con un bloqueador el archivo de avisos no carga; no es una falla de la página.
+    void refreshFirebaseMessagingSw().catch(() => undefined);
     // Spec 134 — errores y uso del panel (Configuración → Diagnóstico).
     diagnostico.iniciar();
   }

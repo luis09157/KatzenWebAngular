@@ -123,7 +123,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
     const ahora = new Date();
     this.historialForm = this.fb.group({
       // Spec 069 — mínimo clínico: motivo + nota. El resto opcional.
-      historia_clinica: ['', Validators.required],
+      historia_clinica: ['', [Validators.required, Validators.pattern(/\S/)]],
       diagnostico_presuntivo: [''],
       manejo_terapeutico: [''],
       peso: [''],
@@ -142,7 +142,7 @@ export class HistorialDialogComponent implements OnInit, OnDestroy {
       cliente: [''],
       paciente_nombre: [''],
       oculto_portal: [false],
-      notas_internas: ['', Validators.required],
+      notas_internas: ['', [Validators.required, Validators.pattern(/\S/)]],
     });
   }
 

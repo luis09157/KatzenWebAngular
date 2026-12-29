@@ -78,7 +78,8 @@ export class BaniosService {
               b.paciente_id === banio.paciente_id &&
               b.fecha_banio === banio.fecha_banio &&
               b.hora_banio === banio.hora_banio &&
-              b.activo !== false
+              b.activo !== false &&
+              b.estado !== 'cancelado'
           );
 
           if (duplicado) {
@@ -92,7 +93,8 @@ export class BaniosService {
                 b.peluquero_id === banio.peluquero_id &&
                 b.fecha_banio === banio.fecha_banio &&
                 b.hora_banio === banio.hora_banio &&
-                b.activo !== false
+                b.activo !== false &&
+                b.estado !== 'cancelado'
             );
 
             if (conflictoPeluquero) {

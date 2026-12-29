@@ -1,3 +1,4 @@
+import { guardarYCerrar } from '../core/ui/guardar-y-cerrar';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -435,7 +436,8 @@ export class PacienteAdminDialogComponent implements OnInit {
         } else {
           console.log('✅ Paciente creado correctamente');
         }
-        this.dialogRef.close(pacienteData);
+        this.loadingService.hide();
+        await guardarYCerrar(this.dialogRef, pacienteData, this.data?.guardar, 'guardar paciente');
       } catch (error) {
         console.error('❌ Error al procesar el formulario:', error);
         mostrarFalla(error, 'procesar formulario');

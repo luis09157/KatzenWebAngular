@@ -1,3 +1,4 @@
+import { edadParaMostrar } from '../pacientes/paciente-fecha.util';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
@@ -465,7 +466,7 @@ export class RecordatorioDialogComponent implements OnInit, OnDestroy {
     const parts: string[] = [];
     if (p.especie) parts.push(p.especie);
     if (p.raza) parts.push(p.raza);
-    if (p.edad) parts.push(`${p.edad} años`);
+    if (p.edad) parts.push(edadParaMostrar(p.edad));
     if (p.peso) parts.push(`${p.peso} kg`);
     if (p.sexo) parts.push(p.sexo);
     return parts.join(' · ');

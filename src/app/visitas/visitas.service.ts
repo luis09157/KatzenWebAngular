@@ -41,8 +41,10 @@ import {
   EntradaPendiente,
   errorTicketGuardado,
   guardarEnTicket,
+  lineasDeServicio,
   lineasDeTicket,
   origenTieneCobro,
+  quitarServicioEnTicket,
   RUTA_FOLIOS_TICKET,
   RUTA_MOVIMIENTOS_CAJA,
   RUTA_TICKET_DEL_DIA,
@@ -654,6 +656,26 @@ export class VisitasService {
     } catch (e) {
       console.error('No se pudo revisar el ticket ligado:', e);
     }
+  }
+
+  /** Spec 155 — ticket vivo donde está cargado un servicio (`Katzen/Banios/{id}`…), o null. */
+  async ticketConServicio(ruta: string): Promise<{ visitaId: string; conCobros: boolean } | null> {
+    const visitaId = String((await this.db.database.ref(`${ruta}/visitaId`).once('value')).val() || '');
+    if (!visitaId) return null;
+    const t = (await this.db.database.ref(`${this.path}/${visitaId}`).once('value')).val();
+    if (!lineasDeServicio(t, ruta).length) return null;
+    return { visitaId, conCobros: (Number(t.pagado) || 0) > 0.009 || t.estado === 'cerrada' };
+  }
+
+  /** Spec 155 — quita del ticket el servicio que se va a borrar, para que no se quede cobrando. */
+  async quitarServicioDelTicket(visitaId: string, ruta: string): Promise<void> {
+    let quitadas: VisitaLinea[] = [];
+    const guardada = await this.cambiarTicket(visitaId, (raw) => {
+      quitadas = lineasDeServicio(raw, ruta);
+      return quitarServicioEnTicket(raw, ruta, new Date().toISOString());
+    });
+    await this.soltarOrigenes(visitaId, quitadas);
+    await this.syncSaldoCliente(guardada.cliente_id);
   }
 
   /** Cambia el ticket con una transacción; si no procede, lanza el motivo y no se escribe nada. */

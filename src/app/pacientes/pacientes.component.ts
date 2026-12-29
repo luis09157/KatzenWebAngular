@@ -1,8 +1,10 @@
+import { VisitasService } from '../visitas/visitas.service';
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, Injector, inject } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { MatTabGroup } from '@angular/material/tabs';
-import { Subject } from 'rxjs';
+import { Subject, merge } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -62,6 +64,7 @@ import { AuthProfileService } from '../core/services/auth-profile.service';
 })
 export class PacientesComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
+  private readonly otraMascota$ = new Subject<void>();
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(BaniosPacienteComponent) baniosPacienteCmp?: BaniosPacienteComponent;
@@ -117,6 +120,8 @@ export class PacientesComponent implements OnInit, OnDestroy {
     'acciones',
   ];
   dataSource!: MatTableDataSource<any>;
+
+  private readonly injector = inject(Injector);
 
   constructor(
     private pacientesService: PacientesService,
@@ -239,6 +244,8 @@ export class PacientesComponent implements OnInit, OnDestroy {
         replaceUrl: true,
       });
     }
+    // Spec 155: se dejan de escuchar los datos de la mascota anterior (podían pintarse en esta ficha).
+    this.otraMascota$.next();
     const extra = this.idsClinicos(paciente);
     this.cargarHistorialClinico(paciente.id, extra);
     this.cargarRecordatorios(paciente.id, extra);
@@ -345,7 +352,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   cargarHistorialClinico(pacienteId: string, extraIds: string[] = []) {
     this.historialesService
       .getHistorialesPorPaciente(pacienteId, extraIds)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.otraMascota$, this.destroy$)))
       .subscribe({
         next: (historiales) => {
           this.historialClinico = historiales.map((historial) => ({
@@ -373,7 +380,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   cargarRecordatorios(pacienteId: string, extraIds: string[] = []) {
     this.recordatoriosService
       .getRecordatoriosPorPaciente(pacienteId, extraIds)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.otraMascota$, this.destroy$)))
       .subscribe({
         next: (recordatorios) => {
           this.recordatorios = (recordatorios || []).map((r) => {
@@ -687,7 +694,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   verDetalleHistorial(historial: any) {
     this.historialesService
       .getHistorial(historial.id)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(take(1), takeUntil(this.destroy$))
       .subscribe({
         next: (historialCompleto) => {
           this.dialog.open(HistorialDetalleComponent, {
@@ -701,18 +708,24 @@ export class PacientesComponent implements OnInit, OnDestroy {
       });
   }
 
-  eliminarHistorialClinico(historial: any) {
+  async eliminarHistorialClinico(historial: any): Promise<void> {
+    const ticket = await ticketAlBorrar(
+      this.injector.get(VisitasService),
+      `Katzen/Historiales_Clinicos/${historial.id}`
+    );
+    if (!ticket) return;
     Swal.fire({
       title: '¿Borrar este historial?',
-      text: 'Se ocultará en el panel admin. Para ocultarlo del portal del dueño, edítalo y marca "Ocultar del portal".',
+      text: `Se ocultará en el panel admin. Para ocultarlo del portal del dueño, edítalo y marca "Ocultar del portal".${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, borrar',
       cancelButtonText: 'Cancelar',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.historialesService
-          .bajaLogicaHistorial(historial.id)
+        ticket
+          .quitar()
+          .then(() => this.historialesService.bajaLogicaHistorial(historial.id))
           .then(() => {
             void avisoBreve('Borrado', 'El historial fue borrado correctamente.');
             this.cargarHistorialClinico(this.pacienteSeleccionado.id);
@@ -841,7 +854,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   cargarVacunas(pacienteId: string, extraIds: string[] = []) {
     this.vacunasService
       .getVacunasPorPaciente(pacienteId, extraIds)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.otraMascota$, this.destroy$)))
       .subscribe({
         next: (vacunas) => {
           this.vacunas = vacunas.map((v) => {
@@ -1055,10 +1068,12 @@ export class PacientesComponent implements OnInit, OnDestroy {
       });
   }
 
-  eliminarVacuna(vacuna: any) {
+  async eliminarVacuna(vacuna: any): Promise<void> {
+    const ticket = await ticketAlBorrar(this.injector.get(VisitasService), `Katzen/Vacunas/${vacuna.id}`);
+    if (!ticket) return;
     Swal.fire({
       title: '¿Borrar esta vacuna?',
-      text: 'La vacuna se ocultará del listado. Los datos se conservan.',
+      text: `La vacuna se ocultará del listado. Los datos se conservan.${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, borrar',
@@ -1066,8 +1081,9 @@ export class PacientesComponent implements OnInit, OnDestroy {
     }).then((result) => {
       if (result.isConfirmed) {
         // Usar baja lógica en lugar de eliminación física
-        this.vacunasService
-          .bajaLogicaVacuna(vacuna.id)
+        ticket
+          .quitar()
+          .then(() => this.vacunasService.bajaLogicaVacuna(vacuna.id))
           .then(() => {
             void avisoBreve('Borrada', 'Vacuna borrada correctamente.');
             this.cargarVacunas(this.pacienteSeleccionado.id);
@@ -1129,7 +1145,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   cargarBanios(pacienteId: string, extraIds: string[] = []) {
     this.baniosPacienteService
       .getBaniosPorPaciente(pacienteId, extraIds)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.otraMascota$, this.destroy$)))
       .subscribe({
         next: (banios) => {
           this.banios = banios;
@@ -1181,6 +1197,10 @@ export class PacientesComponent implements OnInit, OnDestroy {
       ...ADMIN_DIALOG_CONFIG,
       data: {
         modoVer: false,
+        guardar: (valor: any) => {
+          this.loadingService.show(LOADING_MESSAGES.saving);
+          return this.citasService.guardarCita(valor).finally(() => this.loadingService.hide());
+        },
         cita: {
           cliente_id: ids.cliente_id,
           paciente_id: ids.paciente_id,
@@ -1194,18 +1214,8 @@ export class PacientesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (!result) return;
-        this.loadingService.show(LOADING_MESSAGES.saving);
-        this.citasService
-          .guardarCita(result)
-          .then(() => {
-            Swal.fire({ icon: 'success', title: 'Cita guardada', timer: 1600, showConfirmButton: false });
-            this.cargarLogActividades(ids.paciente_id);
-          })
-          .catch((error) => {
-            this.logger.error('Error al guardar cita desde expediente:', error);
-            mostrarFalla(error, 'guardar cita');
-          })
-          .finally(() => this.loadingService.hide());
+        Swal.fire({ icon: 'success', title: 'Cita guardada', timer: 1600, showConfirmButton: false });
+        this.cargarLogActividades(ids.paciente_id);
       });
   }
 
@@ -1322,7 +1332,7 @@ export class PacientesComponent implements OnInit, OnDestroy {
   cargarLogActividades(pacienteId: string) {
     this.pacientesService
       .getLogActividades(pacienteId)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.otraMascota$, this.destroy$)))
       .subscribe({
         next: (log) => {
           this.logActividades = log;

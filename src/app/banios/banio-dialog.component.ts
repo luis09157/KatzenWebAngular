@@ -1343,7 +1343,9 @@ export class BanioDialogComponent implements OnInit {
         ];
         const payload: any = {};
         permitidos.forEach((k) => {
-          if (datosLimpios[k] !== undefined && datosLimpios[k] !== '') payload[k] = datosLimpios[k];
+          // Spec 155: observaciones y comportamiento sí se pueden dejar vacíos al editar.
+          const vaciable = k === 'observaciones' || k === 'comportamiento';
+          if (datosLimpios[k] !== undefined && (vaciable || datosLimpios[k] !== '')) payload[k] = datosLimpios[k];
         });
         if (datosLimpios['costoEstimado'] != null && datosLimpios['costoEstimado'] !== '') {
           payload.costoEstimado = Number(datosLimpios['costoEstimado']);

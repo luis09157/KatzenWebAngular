@@ -1,8 +1,9 @@
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { puedeRegresarAProgramado } from './banio-regresar.util';
-import { Subject } from 'rxjs';
+import { Subject, merge } from 'rxjs';
 import { take, takeUntil } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { BaniosService } from './banios.service';
@@ -66,6 +67,7 @@ import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 })
 export class BaniosComponent implements OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
   displayedColumns: string[] = [
     'fecha_banio',
     'paciente',
@@ -507,10 +509,11 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   }
 
   cargarBanios() {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.loading = true;
     this.baniosService
       .getBanios()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.recargar$, this.destroy$)))
       .subscribe({
         next: (banios) => {
           try {
@@ -738,10 +741,12 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
       });
   }
 
-  eliminarBanio(banio: any) {
+  async eliminarBanio(banio: any): Promise<void> {
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Banios/${banio.id}`);
+    if (!ticket) return;
     Swal.fire({
       title: '¿Borrar este baño?',
-      text: `El baño de ${banio.paciente} se ocultará del listado. Los datos se conservan.`,
+      text: `El baño de ${banio.paciente} se ocultará del listado. Los datos se conservan.${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -751,8 +756,9 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
     }).then((result) => {
       if (result.isConfirmed) {
         this.loadingService.show();
-        this.baniosService
-          .bajaLogicaBanio(banio.id)
+        ticket
+          .quitar()
+          .then(() => this.baniosService.bajaLogicaBanio(banio.id))
           .then(() => {
             this.loadingService.hide();
             setTimeout(() => {

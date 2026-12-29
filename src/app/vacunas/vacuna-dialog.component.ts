@@ -1,5 +1,8 @@
+import { VisitasService } from '../visitas/visitas.service';
+import { edadParaMostrar } from '../pacientes/paciente-fecha.util';
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
-import { Component, Inject, OnInit, OnDestroy, ViewChild, ViewEncapsulation } from '@angular/core';
+import { Component, Inject, OnInit, OnDestroy, ViewChild, ViewEncapsulation, Injector, inject } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -116,6 +119,8 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     { value: 'cancelada', label: 'Cancelada' },
   ];
 
+  private readonly injector = inject(Injector);
+
   constructor(
     private fb: FormBuilder,
     private vacunasService: VacunasService,
@@ -212,10 +217,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     const parts: string[] = [];
     if (p.especie) parts.push(p.especie);
     if (p.raza) parts.push(p.raza);
-    if (p.edad) {
-      const edad = String(p.edad);
-      parts.push(/sem|mes|año|anio|year/i.test(edad) ? edad : `${edad} años`);
-    }
+    if (p.edad) parts.push(edadParaMostrar(p.edad));
     if (p.peso) parts.push(`${p.peso} kg`);
     if (p.sexo) parts.push(p.sexo);
     return parts.join(' · ');
@@ -556,6 +558,8 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
     // Obtener información de la vacuna para el mensaje
     const nombreVacuna = this.getNombreVacunaParaMostrar();
     const nombrePaciente = this.pacienteInfo?.nombre || 'este paciente';
+    const ticket = await ticketAlBorrar(this.injector.get(VisitasService), `Katzen/Vacunas/${this.data.id}`);
+    if (!ticket) return;
 
     const result = await Swal.fire({
       icon: 'warning',
@@ -566,7 +570,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
           <p><strong>Vacuna:</strong> ${nombreVacuna}</p>
           <p><strong>Paciente:</strong> ${nombrePaciente}</p>
         </div>
-        <p class="text-muted">Se ocultará del listado. Los datos se conservan.</p>
+        <p class="text-muted">Se ocultará del listado. Los datos se conservan.${ticket.aviso}</p>
       `,
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -580,6 +584,7 @@ export class VacunaDialogComponent implements OnInit, OnDestroy {
       this.loadingService.show(LOADING_MESSAGES.deleting);
 
       try {
+        await ticket.quitar();
         // Usar baja lógica en lugar de eliminación física
         await this.vacunasService.bajaLogicaVacuna(this.data.id);
 

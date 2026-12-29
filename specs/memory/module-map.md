@@ -29,7 +29,7 @@ Base documental de modularidad (specs **075**–**084**; proceso specs vivas **0
 | `config/` | `staff-role.config.ts` | Matriz módulos / nav (**072**) |
 | `services/` | Auth profile, session, FCM portal, Functions, sucursal | Un solo camino a callables |
 | `utils/` | Búsqueda, hydrate, folios, precio/margen, claims, PDV dry-run, `omitUndefinedRtdb`, `listado-hoy-manana.util` (agenda Hoy+Mañana), `rtdb-read-timeout.util` (tope login si el socket RTDB no responde), `fecha-formulario.util` (fecha guardada → formulario de editar, **127**)… | Barrel: `core/utils/index.ts` |
-| `ui/` | `katzen-swal.ts` — ventana única de mensajes por tipo; `mensajes.ts` — `mostrarFalla`; `aviso-breve.ts` (**084**, **149**) | Obligatorio: nunca `sweetalert2`, `MatSnackBar` ni `alert` directos |
+| `ui/` | `katzen-swal.ts` — ventana única de mensajes por tipo; `mensajes.ts` — `mostrarFalla`; `aviso-breve.ts`; `guardar-y-cerrar.ts` — `guardarYCerrar`: guarda antes de cerrar la ventana (**084**, **149**, **155**) | Obligatorio: nunca `sweetalert2`, `MatSnackBar` ni `alert` directos |
 | `models/` + `models.ts` | Tipos compartidos | RTDB aditivo |
 | `testing/` | `mock-data.ts` | Obligatorio para demos agente |
 | Loading / errores | `loading.service`, `error-messages.service` | Constitution §3 |

@@ -235,7 +235,11 @@ export class ProveedorDialogComponent implements OnInit {
           showConfirmButton: false,
         });
       } else {
-        await this.inventarioService.crearProveedor(formData);
+        await this.inventarioService.crearProveedor({
+          ...formData,
+          productos_suministra: raw.productos_suministra || [],
+          calificacion: Number(raw.calificacion) || 5,
+        });
         this.dialogRef.close(true);
         Swal.fire({
           icon: 'success',

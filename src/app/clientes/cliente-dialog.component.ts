@@ -1,3 +1,5 @@
+import { edadParaMostrar } from '../pacientes/paciente-fecha.util';
+import { guardarYCerrar } from '../core/ui/guardar-y-cerrar';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, Inject, OnInit, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
@@ -75,7 +77,8 @@ export class ClienteDialogComponent implements OnInit {
     this.modoVer = data.modoVer;
     this.modoRapido = data?.modo === 'rapido' && !data?.cliente?.id;
     const isEditMode = !!data.cliente?.id; // Verificar si estamos editando
-    const tieneCorreo = !!data.cliente?.correo; // Verificar si ya tiene correo
+    // Spec 155: el correo se bloquea solo si ya es su acceso al portal; si no, un error de dedo se puede corregir.
+    const correoEsAcceso = !!data.cliente?.correo && !!(data.cliente?.authUid || data.cliente?.portalActivo);
     const prefill = this.modoRapido ? this.prefillRapido(data?.prefill) : { nombre: '', telefono: '' };
 
     this.clienteForm = this.fb.group({
@@ -101,7 +104,7 @@ export class ClienteDialogComponent implements OnInit {
       correo: [
         {
           value: data.cliente?.correo || '',
-          disabled: isEditMode && tieneCorreo, // Bloquear solo si está editando Y ya tiene correo
+          disabled: isEditMode && correoEsAcceso,
         },
         [Validators.email],
         isEditMode ? [] : [this.emailUnicoValidator.bind(this)], // Solo validar si NO es edición
@@ -529,6 +532,23 @@ export class ClienteDialogComponent implements OnInit {
     });
   }
 
+  /** Spec 155 — lo que se cambió y quedó mal escrito (lo que ya venía así en la ficha no estorba). */
+  private camposMalEscritos(): string[] {
+    const nombres: Record<string, string> = {
+      correo: 'Correo',
+      codigoPostal: 'Código postal',
+      urlGoogleMaps: 'Enlace de Google Maps',
+      rfc: 'RFC',
+      codigoPostalFiscal: 'Código postal fiscal',
+    };
+    return Object.keys(nombres)
+      .filter((k) => {
+        const c = this.clienteForm.get(k);
+        return !!c?.value && c.dirty && c.invalid && !c.hasError('emailDuplicado');
+      })
+      .map((k) => nombres[k]);
+  }
+
   async guardar() {
     console.log('🚀 Iniciando proceso de guardado...');
     console.log('📋 Estado del formulario:', {
@@ -597,49 +617,37 @@ export class ClienteDialogComponent implements OnInit {
       return;
     }
 
+    const malEscritos = this.camposMalEscritos();
+    if (malEscritos.length) {
+      this.clienteForm.markAllAsTouched();
+      Swal.fire('Revisa los datos', `No están bien escritos: ${malEscritos.join(', ')}.`, 'warning');
+      return;
+    }
+
     // Proceder con el guardado si los campos requeridos están completos
     if (formValidForEdit) {
-      // Solo validar email único si NO estamos editando
-      const isEditMode = !!this.data?.cliente?.id;
-      const email = this.clienteForm.get('correo')?.value;
-
-      if (email && !isEditMode) {
-        console.log('🔍 Iniciando validación final de email (NUEVO CLIENTE)...');
-        console.log('Clientes cargados:', this.todosLosClientes.length);
-
-        // Si no hay clientes cargados, cargar de nuevo
+      // Spec 155: el correo repetido se avisa aquí, con la ventana abierta, también al editar.
+      const email = String(this.clienteForm.get('correo')?.value || '')
+        .trim()
+        .toLowerCase();
+      // Sin «@» es un relleno de fichas viejas («No proporcionado»), no un correo repetido.
+      if (email.includes('@') && this.clienteForm.get('correo')?.enabled) {
         if (this.todosLosClientes.length === 0) {
-          console.log('⚠️ No hay clientes cargados, cargando de nuevo...');
           this.cargarClientes();
-          // Esperar un poco y volver a intentar
-          setTimeout(() => {
-            this.guardar();
-          }, 1500);
+          setTimeout(() => this.guardar(), 1500);
           return;
         }
-
-        const clienteActual = this.data?.cliente;
-
-        // Filtrar clientes que no sean el actual
-        const otrosClientes = this.todosLosClientes.filter((cliente) => {
-          return cliente.id !== clienteActual?.id;
-        });
-
-        const emailExiste = otrosClientes.some((cliente) => {
-          return cliente.correo && cliente.correo.toLowerCase() === email.toLowerCase();
-        });
-
-        console.log('Validación final - Email:', email);
-        console.log('Cliente actual:', clienteActual?.id);
-        console.log('Otros clientes a comparar:', otrosClientes.length);
-        console.log('Email existe:', emailExiste);
-
-        if (emailExiste) {
+        const repetido = this.todosLosClientes.some(
+          (c) =>
+            c.id !== this.data?.cliente?.id &&
+            String(c.correo || '')
+              .trim()
+              .toLowerCase() === email
+        );
+        if (repetido) {
           Swal.fire('Correo repetido', 'Ese correo ya lo tiene otro cliente. Escribe otro o déjalo vacío.', 'warning');
           return;
         }
-      } else if (isEditMode) {
-        console.log('✅ Modo edición - No se valida email único');
       }
 
       try {
@@ -682,7 +690,7 @@ export class ClienteDialogComponent implements OnInit {
           municipio: this.clienteForm.value.municipio,
           codigoPostal: this.clienteForm.value.codigoPostal,
           expediente: this.clienteForm.value.expediente,
-          correo: this.clienteForm.get('correo')?.value || this.data?.cliente?.correo || '', // Obtener valor aunque esté deshabilitado
+          correo: String(this.clienteForm.get('correo')?.value || '').trim(), // Obtener valor aunque esté deshabilitado
           imageUrl: imageUrl,
           imageFileName: this.selectedFile ? this.selectedFile.name : this.data?.cliente?.imageFileName || '',
           kilometrosCasa: this.clienteForm.value.kilometrosCasa,
@@ -695,7 +703,7 @@ export class ClienteDialogComponent implements OnInit {
           usoCfdi: this.clienteForm.value.usoCfdi || '',
           regimenFiscal: this.clienteForm.value.regimenFiscal || '',
           codigoPostalFiscal: this.clienteForm.value.codigoPostalFiscal || '',
-          fecha: fechaPrimeraVisita,
+          fecha: this.data?.cliente?.fecha || fechaPrimeraVisita,
         };
 
         console.log('📝 Datos del cliente a guardar:', {
@@ -705,7 +713,7 @@ export class ClienteDialogComponent implements OnInit {
           imageUrl: clienteData.imageUrl,
           imageFileName: clienteData.imageFileName,
         });
-        this.dialogRef.close(clienteData);
+        await guardarYCerrar(this.dialogRef, clienteData, this.data?.guardar, 'guardar cliente');
       } catch (error) {
         console.error('❌ Error al procesar la imagen:', error);
         mostrarFalla(error, 'subir imagen');
@@ -1074,37 +1082,6 @@ export class ClienteDialogComponent implements OnInit {
   }
 
   calcularEdad(fechaNacimiento: string): string {
-    if (!fechaNacimiento) return 'N/P';
-
-    try {
-      const fecha = new Date(fechaNacimiento);
-
-      // Validar que la fecha sea válida
-      if (isNaN(fecha.getTime())) {
-        return 'N/P';
-      }
-
-      const hoy = new Date();
-      const diferencia = hoy.getTime() - fecha.getTime();
-      const edadEnMilisegundos = diferencia / (1000 * 60 * 60 * 24 * 365.25);
-      const años = Math.floor(edadEnMilisegundos);
-      const meses = Math.floor((edadEnMilisegundos - años) * 12);
-
-      // Validar que los cálculos sean válidos
-      if (isNaN(años) || isNaN(meses) || años < 0 || meses < 0) {
-        return 'N/P';
-      }
-
-      if (años === 0) {
-        return `${meses} mes${meses !== 1 ? 'es' : ''}`;
-      } else if (meses === 0) {
-        return `${años} año${años !== 1 ? 's' : ''}`;
-      } else {
-        return `${años} año${años !== 1 ? 's' : ''} y ${meses} mes${meses !== 1 ? 'es' : ''}`;
-      }
-    } catch (error) {
-      console.error('Error al calcular edad:', error);
-      return 'N/P';
-    }
+    return edadParaMostrar(fechaNacimiento) || 'N/P';
   }
 }

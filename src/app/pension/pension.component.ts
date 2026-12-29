@@ -1,3 +1,4 @@
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { formatMoneyMx, hoyLocalIsoDate } from '../core/utils/periodo-filtro.util';
@@ -702,9 +703,11 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async borrar(estancia: PensionEstancia): Promise<void> {
     if (!estancia.id) return;
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Pension/Estancias/${estancia.id}`);
+    if (!ticket) return;
     const confirm = await Swal.fire({
       title: '¿Borrar esta estancia?',
-      text: `${estancia.paciente || 'Paciente'} · ${estancia.fecha_ingreso}`,
+      text: `${estancia.paciente || 'Paciente'} · ${estancia.fecha_ingreso}.${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, borrar',
@@ -714,6 +717,7 @@ export class PensionComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!confirm.isConfirmed) return;
     this.loadingService.show(LOADING_MESSAGES.deleting);
     try {
+      await ticket.quitar();
       await this.pensionService.bajaLogicaEstancia(estancia.id);
       Swal.fire({ icon: 'success', title: 'Borrado', timer: 1400, showConfirmButton: false });
     } catch (error) {

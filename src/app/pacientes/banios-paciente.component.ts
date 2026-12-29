@@ -1,5 +1,7 @@
+import { VisitasService } from '../visitas/visitas.service';
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, OnChanges } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, OnChanges, Injector, inject } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -41,6 +43,8 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy, OnChanges {
     cancelados: 0,
     ingresos_totales: 0,
   };
+
+  private readonly injector = inject(Injector);
 
   constructor(
     private baniosPacienteService: BaniosPacienteService,
@@ -238,10 +242,12 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy, OnChanges {
       .subscribe(() => {});
   }
 
-  eliminarBanio(banio: BanioPaciente) {
+  async eliminarBanio(banio: BanioPaciente): Promise<void> {
+    const ticket = await ticketAlBorrar(this.injector.get(VisitasService), `Katzen/Banios/${banio.id}`);
+    if (!ticket) return;
     Swal.fire({
       title: '¿Borrar este baño?',
-      text: `El baño del ${banio.fecha_formateada} se ocultará del listado. Los datos se conservan.`,
+      text: `El baño del ${banio.fecha_formateada} se ocultará del listado. Los datos se conservan.${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -250,8 +256,9 @@ export class BaniosPacienteComponent implements OnInit, OnDestroy, OnChanges {
       cancelButtonText: 'Cancelar',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.baniosPacienteService
-          .bajaLogicaBanioPaciente(banio.id!)
+        ticket
+          .quitar()
+          .then(() => this.baniosPacienteService.bajaLogicaBanioPaciente(banio.id!))
           .then(() => {
             void avisoBreve('Borrado', 'El baño ha sido borrado correctamente');
             this.cargarBanios();

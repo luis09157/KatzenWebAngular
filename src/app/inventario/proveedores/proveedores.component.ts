@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild, AfterViewInit, OnDestroy } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, merge } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -22,6 +22,7 @@ import { AvisosService } from '../../core/avisos/avisos.service';
 })
 export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
   readonly pageSize = 50;
@@ -67,10 +68,11 @@ export class ProveedoresComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   cargarProveedores(): void {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.loading = true;
     this.inventarioService
       .getProveedores()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.recargar$, this.destroy$)))
       .subscribe({
         next: (proveedores) => {
           this.proveedores = proveedores;

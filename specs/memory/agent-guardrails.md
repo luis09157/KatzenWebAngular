@@ -164,7 +164,9 @@ Antes de crear un util/diálogo/flujo nuevo, **reutilizar** lo existente. Detall
 | Cola clínicos vacuna/consulta | `visitas/pendientes-clinicos.util.ts` — aplicadas/historial del día en POS + por cobrar; `vacunaId`/`historialId` al cobrar | **086** |
 | Servicios clínica / taxonomía | `servicios-clinica/` (`hidratarServicioClinica`, `esServicioDomicilio`, `categoriaLineaDesdeServicioClinica`, `planPatchMigracionDomicilio`, `contarKpisServiciosClinica`) + script `scripts/migrate-servicios-clinica-domicilio.mjs` — no segundo catálogo ni riel Domicilio ni categoría caja `diagnostico` sin OK Luis | **056**, **093** |
 | Consentimiento PDF / plantilla / WA | CRUD **037**; plantillas `consentimiento-plantillas.util` + HTML `consentimiento-documento.util` + PDF/WA `consentimiento-pdf.util` (reusa `descargarBlob`/`puedeWebSharePdf` **092**). Preview en diálogo/lista. **Firma canvas/Storage = Fase C**. No WhatsApp Business API | **037**, **092**, **094** |
-| Fecha / edad / timeline expediente | `pacientes/paciente-fecha.util` · `paciente-timeline.util` | **077** |
+| Borrar un servicio con ticket | `visitas/borrar-servicio.ts` (`ticketAlBorrar`): avisa, lo quita del ticket abierto o no deja si ya está cobrado | **155** |
+| Agenda de una mascota borrada o fallecida | `pacientes/pendientes-paciente.util` (`cancelarAgendaPaciente`) | **155** |
+| Fecha / edad / timeline expediente | `pacientes/paciente-fecha.util` (`edadParaMostrar`) · `paciente-timeline.util` | **077** |
 | Pickers cliente/paciente/producto | `shared/admin/` | **029**, **044** |
 | Timepicker | `shared/timepicker/` | **004** |
 | Datepicker / fechas ISO | `shared/datepicker/` (`app-datepicker-field`, `datepicker.util`) | **090** |

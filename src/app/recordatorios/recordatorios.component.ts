@@ -2,7 +2,7 @@ import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit, Injector, inject } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
 import { abrirParaAvisar } from '../para-avisar/para-avisar.launcher';
-import { Subject } from 'rxjs';
+import { Subject, merge } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { RecordatoriosService } from './recordatorios.service';
 import { PacientesService } from '../pacientes/pacientes.service';
@@ -59,6 +59,7 @@ interface RecordatorioRow {
 })
 export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
   displayedColumns: string[] = ['fecha_recordatorio', 'titulo', 'tipo', 'estado', 'prioridad', 'paciente', 'acciones'];
   menuContext: RecordatorioRow | null = null;
   dataSource = new MatTableDataSource<RecordatorioRow>([]);
@@ -186,10 +187,11 @@ export class RecordatoriosComponent implements OnInit, OnDestroy, AfterViewInit 
   }
 
   cargarRecordatorios() {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.loading = true;
     this.recordatoriosService
       .getRecordatorios()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.recargar$, this.destroy$)))
       .subscribe({
         next: (recordatorios) => {
           const recordatoriosActivos = (recordatorios || []).filter((r: { activo?: boolean }) => r.activo !== false);

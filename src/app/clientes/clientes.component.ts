@@ -438,74 +438,32 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   abrirModalCliente(cliente: any = null, modoVer: boolean = false) {
+    let id = '';
     const dialogRef = this.dialog.open(ClienteDialogComponent, {
       ...ADMIN_DIALOG_WIDE,
-      data: { cliente, modoVer },
+      data: {
+        cliente,
+        modoVer,
+        guardar: async (valor: any) => {
+          this.loadingService.show(LOADING_MESSAGES.saving);
+          try {
+            id = await this.clientesService.guardarCliente(valor);
+          } finally {
+            this.loadingService.hide();
+          }
+        },
+      },
     });
     dialogRef
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (result && !modoVer) {
-          const email = result.correo;
-
-          if (
-            email &&
-            !email.toLowerCase().includes('no proporcionado') &&
-            !email.toLowerCase().includes('sin email') &&
-            !email.toLowerCase().includes('n/a') &&
-            email.trim() !== ''
-          ) {
-            // Validar formato de email
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!emailRegex.test(email)) {
-              Swal.fire({
-                title: 'Revisa el correo',
-                text: 'El correo no está bien escrito. Ejemplo: nombre@correo.com',
-                icon: 'warning',
-                confirmButtonText: 'Entendido',
-              });
-              return;
-            }
-
-            const clienteActual = cliente;
-            const emailExiste = this.dataSource.data.some((c) => {
-              // Solo considerar emails válidos para la comparación
-              if (
-                c.correo &&
-                !c.correo.toLowerCase().includes('no proporcionado') &&
-                !c.correo.toLowerCase().includes('sin email') &&
-                !c.correo.toLowerCase().includes('n/a') &&
-                c.correo.trim() !== '' &&
-                emailRegex.test(c.correo) &&
-                c.correo.toLowerCase() === email.toLowerCase()
-              ) {
-                // Si estamos editando, no considerar el cliente actual
-                if (clienteActual && c.id === clienteActual.id) {
-                  return false;
-                }
-                return true;
-              }
-              return false;
-            });
-
-            if (emailExiste) {
-              Swal.fire({
-                title: 'Correo repetido',
-                text: 'Ese correo ya lo tiene otro cliente. Escribe otro o déjalo vacío.',
-                icon: 'warning',
-                confirmButtonText: 'Entendido',
-              });
-              return;
-            }
-          }
-
           this.saving = true;
           this.loadingService.show(LOADING_MESSAGES.saving);
           const esNuevo = !cliente || !cliente.id;
-          this.clientesService
-            .guardarCliente(result)
-            .then(async (id) => {
+          Promise.resolve()
+            .then(async () => {
               const saved = { ...result, id };
               this.todosLosClientes = [saved, ...this.todosLosClientes.filter((c) => c.id !== id)];
               this.aplicarFiltroSucursal();
@@ -732,7 +690,14 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
     }
     const ref = this.dialog.open(PacienteAdminDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { modo: 'crear', cliente },
+      data: {
+        modo: 'crear',
+        cliente,
+        guardar: (valor: any) => {
+          this.loadingService.show('Guardando mascota…');
+          return this.pacientesService.crearPaciente(valor).finally(() => this.loadingService.hide());
+        },
+      },
     });
     ref
       .afterClosed()
@@ -741,26 +706,16 @@ export class ClientesComponent implements OnInit, OnDestroy, AfterViewInit {
         if (!result) {
           return;
         }
-        this.loadingService.show('Guardando mascota…');
-        this.pacientesService
-          .crearPaciente(result)
-          .then(() => {
-            this.loadingService.hide();
-            this.idsSinPacientes.delete(cliente.id);
-            if (this.soloSinPacientes) {
-              this.refrescarFiltroTexto();
-            }
-            Swal.fire({
-              icon: 'success',
-              title: 'Mascota agregada',
-              timer: 1600,
-              showConfirmButton: false,
-            });
-          })
-          .catch((error) => {
-            this.loadingService.hide();
-            mostrarFalla(error, 'guardar paciente');
-          });
+        this.idsSinPacientes.delete(cliente.id);
+        if (this.soloSinPacientes) {
+          this.refrescarFiltroTexto();
+        }
+        Swal.fire({
+          icon: 'success',
+          title: 'Mascota agregada',
+          timer: 1600,
+          showConfirmButton: false,
+        });
       });
   }
 }

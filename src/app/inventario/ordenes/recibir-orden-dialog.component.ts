@@ -2,7 +2,7 @@ import { mostrarFalla } from '../../core/ui/mensajes';
 import { Component, OnInit, Inject, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { InventarioService } from '../inventario.service';
 import { OrdenCompra, Producto } from '../../shared/inventario.models';
 import { CajaMovimientoDialogComponent } from '../../finanzas/caja-movimiento-dialog.component';
@@ -52,31 +52,35 @@ export class RecibirOrdenDialogComponent implements OnInit {
   }
 
   cargarProductos(): void {
-    this.inventarioService.getProductos().subscribe({
-      next: (productos) => {
-        productos.forEach((p) => {
-          if (p.id) this.productos.set(p.id, p);
-        });
-
-        this.orden.items.forEach((p) => {
-          const productoGroup = this.fb.group({
-            producto_id: [p.producto_id],
-            cantidad_solicitada: [p.cantidad_solicitada],
-            cantidad_recibida: [p.cantidad_recibida || 0],
-            cantidad_a_recibir: [p.cantidad_solicitada - (p.cantidad_recibida || 0)],
-            precio_unitario: [p.precio_unitario || 0],
-            // Spec 140 — lote y caducidad de lo que llega (igual que «Llegó mercancía»).
-            lote_numero: [''],
-            lote_fecha_caducidad: [''],
+    // Spec 155: una sola lectura. En vivo, cada entrada volvía a agregar los renglones y se podía recibir doble.
+    this.inventarioService
+      .getProductos()
+      .pipe(take(1))
+      .subscribe({
+        next: (productos) => {
+          productos.forEach((p) => {
+            if (p.id) this.productos.set(p.id, p);
           });
 
-          this.productosArray.push(productoGroup);
-        });
-      },
-      error: (error) => {
-        void this.avisos.error(error, 'cargar productos orden');
-      },
-    });
+          this.orden.items.forEach((p) => {
+            const productoGroup = this.fb.group({
+              producto_id: [p.producto_id],
+              cantidad_solicitada: [p.cantidad_solicitada],
+              cantidad_recibida: [p.cantidad_recibida || 0],
+              cantidad_a_recibir: [p.cantidad_solicitada - (p.cantidad_recibida || 0)],
+              precio_unitario: [p.precio_unitario || 0],
+              // Spec 140 — lote y caducidad de lo que llega (igual que «Llegó mercancía»).
+              lote_numero: [''],
+              lote_fecha_caducidad: [''],
+            });
+
+            this.productosArray.push(productoGroup);
+          });
+        },
+        error: (error) => {
+          void this.avisos.error(error, 'cargar productos orden');
+        },
+      });
   }
 
   get productosArray(): FormArray {

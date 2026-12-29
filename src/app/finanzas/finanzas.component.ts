@@ -578,6 +578,16 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async borrar(mov: CajaMovimiento): Promise<void> {
     if (!mov.id) return;
+    if (mov.visitaId) {
+      // Spec 155: borrarlo aquí dejaba el ticket como pagado y el corte sin ese dinero.
+      await Swal.fire({
+        icon: 'info',
+        title: 'Este movimiento es de un ticket',
+        text: 'Para corregirlo, abre el ticket en Cobrar y usa Devolver. Así cuadran el ticket y la caja.',
+        confirmButtonText: 'Entendido',
+      });
+      return;
+    }
     const result = await Swal.fire({
       title: '¿Borrar este movimiento?',
       text: `${mov.concepto} · $${Number(mov.monto).toFixed(2)}`,

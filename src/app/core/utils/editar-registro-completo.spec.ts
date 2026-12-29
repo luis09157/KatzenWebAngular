@@ -138,6 +138,7 @@ describe('Editar un registro completo (spec 127)', () => {
       calcularKpisMes: () => undefined,
       aplicarVistaListado: () => undefined,
       destroy$: new Subject<void>(),
+      recargar$: new Subject<void>(),
     });
   const filaDeLista = (pantalla: any) => {
     pantalla.cargarHistoriales();

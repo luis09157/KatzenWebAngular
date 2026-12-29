@@ -120,6 +120,10 @@ export async function abrirAtencionAltaRapida(
             ...ADMIN_DIALOG_CONFIG,
             data: {
               modoVer: false,
+              guardar: (valor: any) => {
+                deps.loadingService.show(LOADING_MESSAGES.saving);
+                return deps.citasService.guardarCita(valor).finally(() => deps.loadingService.hide());
+              },
               cita: {
                 cliente_id: ctx.cliente_id,
                 paciente_id: ctx.paciente_id,
@@ -131,15 +135,7 @@ export async function abrirAtencionAltaRapida(
           .afterClosed()
       );
       if (result) {
-        deps.loadingService.show(LOADING_MESSAGES.saving);
-        try {
-          await deps.citasService.guardarCita(result);
-          await Swal.fire({ icon: 'success', title: 'Cita guardada', timer: 1600, showConfirmButton: false });
-        } catch (error) {
-          await mostrarFalla(error, 'guardar cita');
-        } finally {
-          deps.loadingService.hide();
-        }
+        await Swal.fire({ icon: 'success', title: 'Cita guardada', timer: 1600, showConfirmButton: false });
       }
     }
   } finally {

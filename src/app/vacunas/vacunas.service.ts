@@ -244,7 +244,8 @@ export class VacunasService {
         }
         return { action: 'skipped', reason: 'sin_fecha' };
       }
-      if (vacuna.agendarRefuerzo === false) {
+      // Spec 155: si se quitó la próxima fecha, el recordatorio viejo tampoco debe quedarse.
+      if (vacuna.agendarRefuerzo === false || (id && !resolverFechaRecordatorioRefuerzo(vacuna))) {
         if (id) {
           try {
             await this.recordatoriosService.cancelarPendientesPorVacuna(

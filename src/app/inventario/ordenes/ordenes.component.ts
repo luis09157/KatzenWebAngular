@@ -129,7 +129,7 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     let ordenesFiltradas = [...this.ordenes];
 
     if (this.filtroEstado !== 'todos') {
-      ordenesFiltradas = 
+      ordenesFiltradas =
         this.filtroEstado === 'camino'
           ? pedidosEnCamino(ordenesFiltradas)
           : ordenesFiltradas.filter((o) => o.estado === this.filtroEstado);
@@ -215,6 +215,8 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     const colores: { [key: string]: string } = {
       pendiente: '#ff9800',
       enviada: '#2196f3',
+      borrador: '#ff9800',
+      parcial: '#ff5722',
       parcialmente_recibida: '#ff5722',
       recibida: '#4caf50',
       cancelada: '#757575',
@@ -226,6 +228,8 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     const iconos: { [key: string]: string } = {
       pendiente: 'schedule',
       enviada: 'local_shipping',
+      borrador: 'schedule',
+      parcial: 'hourglass_bottom',
       parcialmente_recibida: 'hourglass_bottom',
       recibida: 'check_circle',
       cancelada: 'cancel',
@@ -237,7 +241,9 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     const textos: { [key: string]: string } = {
       pendiente: 'Pendiente',
       enviada: 'Enviada',
-      parcialmente_recibida: 'Parcialmente Recibida',
+      borrador: 'Pendiente',
+      parcial: 'Llegó una parte',
+      parcialmente_recibida: 'Llegó una parte',
       recibida: 'Recibida',
       cancelada: 'Cancelada',
     };

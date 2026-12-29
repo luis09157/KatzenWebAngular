@@ -1,3 +1,4 @@
+import { guardarYCerrar } from '../core/ui/guardar-y-cerrar';
 import { Component, Inject, OnDestroy, OnInit, ViewEncapsulation, inject, Injector } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialog } from '@angular/material/dialog';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
@@ -369,7 +370,7 @@ export class CitaDialogComponent implements OnInit, OnDestroy {
 
     delete formValue.nombreCliente;
     delete formValue.paciente;
-    this.dialogRef.close(formValue);
+    await guardarYCerrar(this.dialogRef, formValue, this.data?.guardar, 'guardar cita');
   }
 
   cerrar() {

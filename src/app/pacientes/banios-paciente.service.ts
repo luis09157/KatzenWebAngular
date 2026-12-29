@@ -82,7 +82,7 @@ export class BaniosPacienteService {
 
         if (baniosExistentes && baniosExistentes.length > 0) {
           const duplicado = baniosExistentes.find(
-            (b) => b.fecha_banio === banio.fecha_banio && b.hora_banio === banio.hora_banio
+            (b) => b.fecha_banio === banio.fecha_banio && b.hora_banio === banio.hora_banio && b.estado !== 'cancelado'
           );
 
           if (duplicado) {
@@ -95,7 +95,8 @@ export class BaniosPacienteService {
               (b) =>
                 b.peluquero_id === banio.peluquero_id &&
                 b.fecha_banio === banio.fecha_banio &&
-                b.hora_banio === banio.hora_banio
+                b.hora_banio === banio.hora_banio &&
+                b.estado !== 'cancelado'
             );
 
             if (conflictoPeluquero) {

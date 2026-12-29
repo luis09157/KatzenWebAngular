@@ -350,51 +350,49 @@ export class UsuariosComponent implements OnInit, OnDestroy, AfterViewInit {
   abrirModalUsuario(usuario: any = null, modoVer: boolean = false): void {
     const dialogRef = this.dialog.open(UsuarioDialogComponent, {
       ...(modoVer ? ADMIN_DIALOG_DETAIL : ADMIN_DIALOG_FORM),
-      data: { usuario, modoVer },
+      data: { usuario, modoVer, guardar: (valor: any) => this.guardarUsuario(valor) },
     });
     dialogRef
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (result && !modoVer) {
-          this.saving = true;
-          this.loadingService.show();
-          const op = result.id
-            ? this.usuariosService.actualizarUsuarioStaff(result.id, {
-                uid: result.id,
-                nombre: result.nombre,
-                telefono: result.telefono,
-                perfil: result.perfil,
-                activo: result.activo,
-                email: result.correo,
-              })
-            : this.usuariosService.provisionarUsuarioStaff({
-                email: result.correo,
-                password: result.password,
-                nombre: result.nombre,
-                telefono: result.telefono,
-                perfil: result.perfil,
-              });
-
-          op.then(() => {
-            this.loadingService.hide();
-            Swal.fire(
-              'Éxito',
-              result.id ? 'Usuario actualizado correctamente' : 'Usuario creado con acceso al sistema',
-              'success'
-            );
-            this.cargarStaff();
-          })
-            .catch((error) => {
-              this.logger.error('Error al guardar usuario:', error);
-              this.loadingService.hide();
-              mostrarFalla(error, 'guardar usuario');
-            })
-            .finally(() => {
-              this.saving = false;
-            });
+          Swal.fire(
+            'Éxito',
+            result.id ? 'Usuario actualizado correctamente' : 'Usuario creado con acceso al sistema',
+            'success'
+          );
+          this.cargarStaff();
         }
       });
+  }
+
+  private async guardarUsuario(valor: any): Promise<void> {
+    this.saving = true;
+    this.loadingService.show();
+    try {
+      if (valor.id) {
+        await this.usuariosService.actualizarUsuarioStaff(valor.id, {
+          uid: valor.id,
+          nombre: valor.nombre,
+          telefono: valor.telefono,
+          perfil: valor.perfil,
+          activo: valor.activo,
+          email: valor.correo,
+        });
+      } else {
+        await this.usuariosService.provisionarUsuarioStaff({
+          email: valor.correo,
+          password: valor.password,
+          nombre: valor.nombre,
+          telefono: valor.telefono,
+          perfil: valor.perfil,
+        });
+      }
+    } finally {
+      this.loadingService.hide();
+      this.saving = false;
+    }
   }
 
   editarUsuario(usuario: any): void {

@@ -184,9 +184,9 @@ export class ProductoDialogComponent implements OnInit, OnDestroy {
         this.modoEdicion ? [Validators.min(0)] : [Validators.required, Validators.min(0)],
       ],
       unidad_medida: [data.producto?.unidad_medida || preset.unidad, [Validators.required]],
-      stock_minimo: [data.producto?.stock_minimo || 5, [Validators.required, Validators.min(0)]],
+      stock_minimo: [data.producto?.stock_minimo ?? 5, [Validators.required, Validators.min(0)]],
       stock_maximo: [data.producto?.stock_maximo || 100, [Validators.min(1)]],
-      punto_reorden: [data.producto?.punto_reorden || 10, [Validators.min(0)]],
+      punto_reorden: [data.producto?.punto_reorden ?? 10, [Validators.min(0)]],
       ubicacion_almacen: [data.producto?.ubicacion_almacen || '', [Validators.maxLength(100)]],
       requiere_refrigeracion: [data.producto?.requiere_refrigeracion ?? preset.requiere_refrigeracion],
       fecha_caducidad_alerta_dias: [

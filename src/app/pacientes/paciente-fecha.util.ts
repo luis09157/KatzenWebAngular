@@ -96,12 +96,22 @@ export function calcularEdadPaciente(fechaNacimiento: string | null | undefined,
     const meses = Math.floor((diferencia % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
 
     if (anios > 0) {
-      return `${anios} año${anios > 1 ? 's' : ''} y ${meses} mes${meses > 1 ? 'es' : ''}`;
+      const conMeses = meses > 0 ? ` y ${meses} mes${meses > 1 ? 'es' : ''}` : '';
+      return `${anios} año${anios > 1 ? 's' : ''}${conMeses}`;
     }
-    return `${meses} mes${meses > 1 ? 'es' : ''}`;
+    if (diferencia < 0) return 'Edad no registrada';
+    return meses > 0 ? `${meses} mes${meses > 1 ? 'es' : ''}` : 'Menos de 1 mes';
   } catch {
     return 'Edad no registrada';
   }
+}
+
+/** Spec 155 — `edad` puede ser fecha de nacimiento («05/03/2022»), texto («3 años») o solo el número. */
+export function edadParaMostrar(edad: unknown): string {
+  const texto = String(edad ?? '').trim();
+  if (!texto) return '';
+  if (texto.includes('/')) return calcularEdadPaciente(texto);
+  return /^\d+$/.test(texto) ? `${texto} ${texto === '1' ? 'año' : 'años'}` : texto;
 }
 
 /** Resumen especie / raza / color del encabezado. */

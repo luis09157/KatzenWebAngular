@@ -104,6 +104,18 @@ export class PortalLayoutComponent implements OnInit, OnDestroy {
     } else if (/\/banos/.test(url)) {
       this.pageTitle = 'Baños y peluquería';
       this.pageSubtitle = 'Servicios de estética registrados';
+    } else if (/\/pension/.test(url)) {
+      this.pageTitle = 'Pensión';
+      this.pageSubtitle = 'Estancias de tu mascota';
+    } else if (/\/recordatorios/.test(url)) {
+      this.pageTitle = 'Recordatorios';
+      this.pageSubtitle = 'Fechas acordadas con la clínica';
+    } else if (/\/visitas/.test(url)) {
+      this.pageTitle = 'Visitas y cuentas';
+      this.pageSubtitle = 'Lo que se atendió y se cobró';
+    } else if (/\/consentimientos/.test(url)) {
+      this.pageTitle = 'Consentimientos';
+      this.pageSubtitle = 'Autorizaciones que firmaste';
     } else if (
       /\/mascotas\/.+/.test(url) &&
       !/\/vacunas|citas|historial|banos|pension|recordatorios|visitas|consentimientos/.test(url)

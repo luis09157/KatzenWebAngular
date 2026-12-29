@@ -234,9 +234,20 @@ export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit
   }
 
   nuevoPaciente() {
+    let id = '';
     const dialogRef = this.dialog.open(PacienteAdminDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { modo: 'crear' },
+      data: {
+        modo: 'crear',
+        guardar: async (valor: any) => {
+          this.loadingService.show();
+          try {
+            id = String(await this.pacientesService.crearPaciente(valor));
+          } finally {
+            this.loadingService.hide();
+          }
+        },
+      },
     });
 
     dialogRef
@@ -244,28 +255,17 @@ export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (result) {
-          this.loadingService.show();
-          this.pacientesService
-            .crearPaciente(result)
-            .then((id) => {
-              this.loadingService.hide();
-              const nuevo = { ...result, id, activo: true };
-              this.pacientes = [nuevo, ...this.pacientes.filter((p) => p.id !== id)];
-              this.prepararDataSource();
-              setTimeout(() => {
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Paciente guardado',
-                  timer: 2000,
-                  showConfirmButton: false,
-                });
-              }, 0);
-            })
-            .catch((error) => {
-              this.logger.error('Error al crear paciente:', error);
-              this.loadingService.hide();
-              setTimeout(() => mostrarFalla(error, 'No se pudo crear el paciente'), 0);
+          const nuevo = { ...result, id, activo: true };
+          this.pacientes = [nuevo, ...this.pacientes.filter((p) => p.id !== id)];
+          this.prepararDataSource();
+          setTimeout(() => {
+            Swal.fire({
+              icon: 'success',
+              title: 'Paciente guardado',
+              timer: 2000,
+              showConfirmButton: false,
             });
+          }, 0);
         }
       });
   }
@@ -273,7 +273,14 @@ export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit
   editarPaciente(paciente: any) {
     const dialogRef = this.dialog.open(PacienteAdminDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { paciente, modo: 'editar' },
+      data: {
+        paciente,
+        modo: 'editar',
+        guardar: (valor: any) => {
+          this.loadingService.show();
+          return this.pacientesService.actualizarPaciente(paciente.id, valor).finally(() => this.loadingService.hide());
+        },
+      },
     });
 
     dialogRef
@@ -281,29 +288,16 @@ export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (result) {
-          this.loadingService.show();
-          this.pacientesService
-            .actualizarPaciente(paciente.id, result)
-            .then(() => {
-              this.loadingService.hide();
-              this.pacientes = this.pacientes.map((p) =>
-                p.id === paciente.id ? { ...p, ...result, id: paciente.id } : p
-              );
-              this.prepararDataSource();
-              setTimeout(() => {
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Paciente actualizado',
-                  timer: 2000,
-                  showConfirmButton: false,
-                });
-              }, 0);
-            })
-            .catch((error) => {
-              this.logger.error('❌ Error al actualizar paciente:', error);
-              this.loadingService.hide();
-              setTimeout(() => mostrarFalla(error, 'No se pudo actualizar el paciente'), 0);
+          this.pacientes = this.pacientes.map((p) => (p.id === paciente.id ? { ...p, ...result, id: paciente.id } : p));
+          this.prepararDataSource();
+          setTimeout(() => {
+            Swal.fire({
+              icon: 'success',
+              title: 'Paciente actualizado',
+              timer: 2000,
+              showConfirmButton: false,
             });
+          }, 0);
         }
       });
   }
@@ -311,7 +305,7 @@ export class PacientesAdminComponent implements OnInit, OnDestroy, AfterViewInit
   eliminarPaciente(paciente: any) {
     Swal.fire({
       title: '¿Borrar este paciente?',
-      text: `El paciente "${paciente.nombre}" se ocultará del listado. Los datos se conservan.`,
+      text: `El paciente "${paciente.nombre}" se ocultará del listado y se cancelará lo que tenga agendado (citas, baños, pensión y recordatorios). Los datos se conservan.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',

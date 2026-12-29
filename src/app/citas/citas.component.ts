@@ -1,11 +1,12 @@
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 import { ColumnaAgendaDia, agendaDelDia, horaDeCita } from './agenda-dia.util';
 import { diaLocal } from '../core/diagnostico/diagnostico.util';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Subject, merge } from 'rxjs';
+import { switchMap, takeUntil, tap } from 'rxjs/operators';
 import { CitasService } from './citas.service';
 import { PacientesService } from '../pacientes/pacientes.service';
 import { ClientesService } from '../clientes/clientes.service';
@@ -59,6 +60,7 @@ export const CLASIFICADOR_CITAS: ClasificadorAgenda<any> = {
 })
 export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
   displayedColumns: string[] = ['fecha_hora', 'consulta', 'motivo', 'estado', 'veterinario', 'acciones'];
   menuContext: any = null;
   /** Filtros de agenda: Pendientes (secciones) · Hechos · Por cobrar · Pagados · Todos (2026-10-26). */
@@ -203,65 +205,58 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private cargarCitas(): void {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.loading = true;
     this.clientesService
       .getClientes()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (clientes) => {
+      .pipe(
+        tap((clientes) => {
           (clientes || []).forEach((c: { id: string; nombre?: string; apellidoPaterno?: string }) => {
             this.clientesMap[c.id] = c.nombre ? c.nombre + (c.apellidoPaterno ? ' ' + c.apellidoPaterno : '') : 'N/P';
           });
-          this.pacientesService
-            .getPacientes()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe({
-              next: (pacientes) => {
-                (pacientes || []).forEach((p: { id: string; nombre?: string }) => {
-                  this.pacientesMap[p.id] = p.nombre ? p.nombre : 'N/P';
-                });
-                this.citasService
-                  .getCitas()
-                  .pipe(takeUntil(this.destroy$))
-                  .subscribe({
-                    next: (citas) => {
-                      const citasFiltradas = filterBySucursal(citas || [], this.sucursalContext.getSelectedId());
-                      this.todasFilas = citasFiltradas
-                        .filter((c) => c.activo !== false)
-                        .map((cita) => ({
-                          ...cita,
-                          cliente: this.clientesMap[cita.cliente_id] || 'N/P',
-                          paciente: this.pacientesMap[cita.paciente_id] || 'N/P',
-                          fecha_cita_iso: listadoFechaIso(cita.fecha || cita.fecha_hora),
-                        }))
-                        .sort((a, b) => {
-                          const estadoA = (a.estado || '').toLowerCase();
-                          const estadoB = (b.estado || '').toLowerCase();
-                          const prioridadEstados: Record<string, number> = {
-                            pendiente: 4,
-                            confirmada: 3,
-                            completada: 2,
-                            cancelada: 1,
-                          };
-                          const prioridadA = prioridadEstados[estadoA] || 0;
-                          const prioridadB = prioridadEstados[estadoB] || 0;
-                          if (prioridadA !== prioridadB) {
-                            return prioridadB - prioridadA;
-                          }
-                          const fechaA = new Date(a.fecha || a.fecha_hora || 0);
-                          const fechaB = new Date(b.fecha || b.fecha_hora || 0);
-                          return fechaA.getTime() - fechaB.getTime();
-                        });
-                      this.agendaHoy = agendaDelDia(this.todasFilas, diaLocal());
-                      this.aplicarVistaListado();
-                      this.tablaInicializada = true;
-                      this.loading = false;
-                    },
-                    error: (error) => this.handleLoadError(error, 'cargar citas', () => this.cargarCitas()),
-                  });
-              },
-              error: (error) => this.handleLoadError(error, 'cargar citas', () => this.cargarCitas()),
+        }),
+        switchMap(() => this.pacientesService.getPacientes()),
+        tap((pacientes) => {
+          (pacientes || []).forEach((p: { id: string; nombre?: string }) => {
+            this.pacientesMap[p.id] = p.nombre ? p.nombre : 'N/P';
+          });
+        }),
+        switchMap(() => this.citasService.getCitas()),
+        takeUntil(merge(this.recargar$, this.destroy$))
+      )
+      .subscribe({
+        next: (citas) => {
+          const citasFiltradas = filterBySucursal(citas || [], this.sucursalContext.getSelectedId());
+          this.todasFilas = citasFiltradas
+            .filter((c) => c.activo !== false)
+            .map((cita) => ({
+              ...cita,
+              cliente: this.clientesMap[cita.cliente_id] || 'N/P',
+              paciente: this.pacientesMap[cita.paciente_id] || 'N/P',
+              fecha_cita_iso: listadoFechaIso(cita.fecha || cita.fecha_hora),
+            }))
+            .sort((a, b) => {
+              const estadoA = (a.estado || '').toLowerCase();
+              const estadoB = (b.estado || '').toLowerCase();
+              const prioridadEstados: Record<string, number> = {
+                pendiente: 4,
+                confirmada: 3,
+                completada: 2,
+                cancelada: 1,
+              };
+              const prioridadA = prioridadEstados[estadoA] || 0;
+              const prioridadB = prioridadEstados[estadoB] || 0;
+              if (prioridadA !== prioridadB) {
+                return prioridadB - prioridadA;
+              }
+              const fechaA = new Date(a.fecha || a.fecha_hora || 0);
+              const fechaB = new Date(b.fecha || b.fecha_hora || 0);
+              return fechaA.getTime() - fechaB.getTime();
             });
+          this.agendaHoy = agendaDelDia(this.todasFilas, diaLocal());
+          this.aplicarVistaListado();
+          this.tablaInicializada = true;
+          this.loading = false;
         },
         error: (error) => this.handleLoadError(error, 'cargar citas', () => this.cargarCitas()),
       });
@@ -527,32 +522,29 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     const eraCompletada = String(cita?.estado || '').toLowerCase() === 'completada';
     const dialogRef = this.dialog.open(CitaDialogComponent, {
       ...ADMIN_DIALOG_CONFIG,
-      data: { cita, modoVer },
+      data: {
+        cita,
+        modoVer,
+        guardar: (valor: any) => {
+          this.loadingService.show(LOADING_MESSAGES.saving);
+          return this.citasService.guardarCita(valor).finally(() => this.loadingService.hide());
+        },
+      },
     });
     dialogRef
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         if (result && !modoVer) {
-          this.loadingService.show(LOADING_MESSAGES.saving);
-          this.citasService
-            .guardarCita(result)
-            .then(() => {
-              this.cargarCitas();
-              const nuevaCompletada = String(result.estado || '').toLowerCase() === 'completada';
-              if (nuevaCompletada && !eraCompletada) {
-                void this.flujoVisitaDelDia({ ...cita, ...result });
-                return;
-              }
-              setTimeout(() => {
-                void avisoBreve('Cita guardada correctamente');
-              }, 0);
-            })
-            .catch((error) => {
-              this.logger.error('❌ Error al guardar cita:', error);
-              setTimeout(() => mostrarFalla(error, 'guardar cita'), 0);
-            })
-            .finally(() => this.loadingService.hide());
+          this.cargarCitas();
+          const nuevaCompletada = String(result.estado || '').toLowerCase() === 'completada';
+          if (nuevaCompletada && !eraCompletada) {
+            void this.flujoVisitaDelDia({ ...cita, ...result });
+            return;
+          }
+          setTimeout(() => {
+            void avisoBreve('Cita guardada correctamente');
+          }, 0);
         }
       });
   }
@@ -565,7 +557,7 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     this.abrirModalCita(cita, true);
   }
 
-  bajaLogicaCita(id: string) {
+  async bajaLogicaCita(id: string): Promise<void> {
     const cita = this.todasFilas.find((c) => c.id === id);
     if (!id || id.length === 0) {
       this.logger.error('❌ ERROR: ID de cita inválido:', id);
@@ -577,9 +569,11 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
       Swal.fire('Esa cita ya no está en la lista', 'Actualiza la pantalla y vuelve a buscarla.', 'info');
       return;
     }
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Citas/${id}`);
+    if (!ticket) return;
     Swal.fire({
       title: '¿Borrar esta cita?',
-      text: 'La cita se ocultará del listado. Los datos se conservan.',
+      text: `La cita se ocultará del listado. Los datos se conservan.${ticket.aviso}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -589,8 +583,9 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
     }).then((result) => {
       if (result.isConfirmed) {
         this.loadingService.show(LOADING_MESSAGES.deleting);
-        this.citasService
-          .bajaLogicaCita(id)
+        ticket
+          .quitar()
+          .then(() => this.citasService.bajaLogicaCita(id))
           .then(() => {
             setTimeout(() => {
               Swal.fire({

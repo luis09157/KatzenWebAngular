@@ -1,7 +1,8 @@
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { avisoBreve } from '../core/ui/aviso-breve';
-import { Subject } from 'rxjs';
+import { Subject, merge } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { VacunasService } from './vacunas.service';
 import { PacientesService } from '../pacientes/pacientes.service';
@@ -37,6 +38,7 @@ import {
 })
 export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
   displayedColumns: string[] = [
     'fecha_vacuna',
     'paciente',
@@ -148,10 +150,11 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   cargarVacunas() {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.loading = true;
     this.vacunasService
       .getVacunas()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.recargar$, this.destroy$)))
       .subscribe({
         next: (vacunas) => {
           const vacunasActivas = (vacunas || []).filter((v: { activo?: boolean }) => v.activo !== false);
@@ -350,6 +353,8 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
   async eliminarVacuna(vacuna: any) {
     const nombreVacuna = this.getNombreVacuna(vacuna.tipo_vacuna || vacuna.vacuna);
     const nombrePaciente = vacuna.paciente || 'N/P';
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Vacunas/${vacuna.id}`);
+    if (!ticket) return;
 
     const result = await Swal.fire({
       icon: 'warning',
@@ -361,7 +366,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
           <p><strong>Paciente:</strong> ${nombrePaciente}</p>
           ${vacuna.fecha_vacuna ? `<p><strong>Fecha:</strong> ${vacuna.fecha_vacuna}</p>` : ''}
         </div>
-        <p class="text-muted">Se ocultará del listado. Los datos se conservan.</p>
+        <p class="text-muted">Se ocultará del listado. Los datos se conservan.${ticket.aviso}</p>
       `,
       showCancelButton: true,
       confirmButtonColor: '#d33',
@@ -373,6 +378,7 @@ export class VacunasComponent implements OnInit, OnDestroy, AfterViewInit {
     if (result.isConfirmed) {
       this.loadingService.show();
       try {
+        await ticket.quitar();
         await this.vacunasService.bajaLogicaVacuna(vacuna.id);
         this.loadingService.hide();
         setTimeout(() => {

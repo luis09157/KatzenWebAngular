@@ -233,6 +233,11 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
       this.form.markAllAsTouched();
       return;
     }
+    const { fecha_ingreso: ingreso, fecha_salida_prevista: salida } = this.form.getRawValue();
+    if (salida && ingreso && String(salida) < String(ingreso)) {
+      Swal.fire('Revisa las fechas', 'La salida no puede ser antes del ingreso.', 'warning');
+      return;
+    }
     this.loading = true;
     this.loadingService.show(LOADING_MESSAGES.saving);
     try {
@@ -254,7 +259,11 @@ export class PensionDialogComponent implements OnInit, OnDestroy {
         notas: raw.notas || '',
       });
       if (this.esEdicion && this.data.estancia?.id) {
-        await this.pensionService.actualizarEstancia(this.data.estancia.id, payload);
+        await this.pensionService.actualizarEstancia(this.data.estancia.id, {
+          ...payload,
+          // Spec 155: si se quitó la salida, null la borra (undefined la dejaba como estaba).
+          fecha_salida_prevista: raw.fecha_salida_prevista || (null as unknown as undefined),
+        });
       } else {
         await this.pensionService.crearEstancia(payload);
       }

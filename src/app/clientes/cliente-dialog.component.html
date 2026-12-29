@@ -273,7 +273,9 @@
                 role="button"
                 tabindex="0"
                 matTooltip="Doble clic abre el expediente"
-                (dblclick)="$event.preventDefault(); abrirExpedientePaciente(paciente)" appAbrirAlTocar (abrirAlTocar)="$event.preventDefault(); abrirExpedientePaciente(paciente)"
+                (dblclick)="$event.preventDefault(); abrirExpedientePaciente(paciente)"
+                appAbrirAlTocar
+                (abrirAlTocar)="$event.preventDefault(); abrirExpedientePaciente(paciente)"
                 (keydown)="onMascotaCardKeydown($event, paciente)"
               >
                 <div class="mascota-card__top">
@@ -334,9 +336,17 @@
           <mat-hint>Sirve para buscarlo después y enviarle el ticket por WhatsApp</mat-hint>
           <mat-error *ngIf="isFieldInvalid('telefono')">{{ getErrorMessage('telefono') }}</mat-error>
         </mat-form-field>
-        <p class="cliente-tel-duplicado" *ngIf="clienteMismoTelefono as dup" role="status" data-cy="cliente-tel-duplicado">
+        <p
+          class="cliente-tel-duplicado"
+          *ngIf="clienteMismoTelefono as dup"
+          role="status"
+          data-cy="cliente-tel-duplicado"
+        >
           <mat-icon aria-hidden="true">warning</mat-icon>
-          <span>Ya hay un cliente con este teléfono: <strong>{{ dup.nombre }}</strong>. Revisa que no sea el mismo antes de guardar; si lo es, búscalo en vez de crearlo otra vez.</span>
+          <span
+            >Ya hay un cliente con este teléfono: <strong>{{ dup.nombre }}</strong
+            >. Revisa que no sea el mismo antes de guardar; si lo es, búscalo en vez de crearlo otra vez.</span
+          >
         </p>
       </div>
 
@@ -470,17 +480,25 @@
                 />
                 <mat-error *ngIf="isFieldInvalid('telefono')">{{ getErrorMessage('telefono') }}</mat-error>
               </mat-form-field>
-              <p class="cliente-tel-duplicado" *ngIf="clienteMismoTelefono as dup" role="status" data-cy="cliente-tel-duplicado">
+              <p
+                class="cliente-tel-duplicado"
+                *ngIf="clienteMismoTelefono as dup"
+                role="status"
+                data-cy="cliente-tel-duplicado"
+              >
                 <mat-icon aria-hidden="true">warning</mat-icon>
-                <span>Ya hay un cliente con este teléfono: <strong>{{ dup.nombre }}</strong>. Revisa que no sea el mismo antes de guardar; si lo es, búscalo en vez de crearlo otra vez.</span>
+                <span
+                  >Ya hay un cliente con este teléfono: <strong>{{ dup.nombre }}</strong
+                  >. Revisa que no sea el mismo antes de guardar; si lo es, búscalo en vez de crearlo otra vez.</span
+                >
               </p>
               <mat-form-field appearance="outline">
                 <mat-label>Correo</mat-label>
                 <input matInput formControlName="correo" placeholder="correo@ejemplo.com" />
                 <mat-icon
                   matSuffix
-                  *ngIf="data.cliente?.id && data.cliente?.correo"
-                  matTooltip="El correo no se puede editar"
+                  *ngIf="clienteForm.get('correo')?.disabled"
+                  matTooltip="Es su acceso al portal: no se puede cambiar aquí"
                   >lock</mat-icon
                 >
                 <mat-error *ngIf="isFieldInvalid('correo')">{{ getErrorMessage('correo') }}</mat-error>

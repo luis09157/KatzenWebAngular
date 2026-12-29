@@ -378,6 +378,15 @@ export class InventarioService {
     try {
       console.log('🔄 Actualizando producto:', id);
 
+      const codigo = String(cambios.codigo_barras || '').trim();
+      if (codigo && (await this.existeCodigoActivo(codigo, id))) {
+        const propio = (await this.db.database.ref(`${this.productosPath}/${id}/codigo_barras`).once('value')).val();
+        // Un repetido de antes no impide corregir lo demás; solo no se puede crear uno nuevo.
+        if (String(propio ?? '').trim() !== codigo) {
+          throw new ErrorDeDato('Ya existe un producto con este código de barras');
+        }
+      }
+
       // Recalcular margen si cambian precios
       if (cambios.precio_compra !== undefined || cambios.precio_venta !== undefined) {
         const productoActual = await firstValueFrom(this.getProductoById(id));
@@ -610,14 +619,19 @@ export class InventarioService {
       const lotes = (await this.leerLotes(productoId)).map((l) => {
         const tomado = tomados.find((t) => t.id === l.id)?.tomado || 0;
         if (!tomado) return l;
-        junto[`${this.lotesPath}/${productoId}/${l.id}/cantidad_actual`] = firebase.database.ServerValue.increment(tomado);
+        junto[`${this.lotesPath}/${productoId}/${l.id}/cantidad_actual`] =
+          firebase.database.ServerValue.increment(tomado);
         return { ...l, cantidad_actual: redondearCantidad(Number(l.cantidad_actual) + tomado) };
       });
       const prox = caducidadMasProxima(lotes);
       junto[`${this.productosPath}/${productoId}/fecha_caducidad`] = prox.fecha || null;
       junto[`${this.productosPath}/${productoId}/lote_actual`] = prox.lote || null;
     }
-    await this.regresarAlInventario([{ productoId, cantidad }], { motivo: 'Se deshizo una salida', observaciones: '' }, junto);
+    await this.regresarAlInventario(
+      [{ productoId, cantidad }],
+      { motivo: 'Se deshizo una salida', observaciones: '' },
+      junto
+    );
     if (this.ultimaSalida === salida) this.ultimaSalida = undefined;
   }
 
@@ -1103,9 +1117,10 @@ export class InventarioService {
       const timestamp = new Date().toISOString();
 
       const proveedor: Proveedor = {
-        ...proveedorData,
         productos_suministra: [],
         calificacion: 5,
+        // Spec 155: lo elegido en la ventana manda (antes se guardaba vacío y con 5 estrellas).
+        ...proveedorData,
         activo: true,
         created_at: timestamp,
         updated_at: timestamp,

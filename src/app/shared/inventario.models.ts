@@ -3,9 +3,22 @@ export type CategoriaProducto =
   'medicamento' | 'vacuna' | 'quirurgico' | 'alimento' | 'peluqueria' | 'diagnostico' | 'accesorio';
 
 export type UnidadMedida =
-  'unidad' | 'ml' | 'gr' | 'kg' | 'litro' | 'caja' | 'paquete' | 'tableta' | 'capsula' | 'frasco' | 'dosis'
+  | 'unidad'
+  | 'ml'
+  | 'gr'
+  | 'kg'
+  | 'litro'
+  | 'caja'
+  | 'paquete'
+  | 'tableta'
+  | 'capsula'
+  | 'frasco'
+  | 'dosis'
   /** Spec 139 — aditivas. */
-  | 'ampolleta' | 'pieza' | 'bolsa' | 'sobre';
+  | 'ampolleta'
+  | 'pieza'
+  | 'bolsa'
+  | 'sobre';
 
 export type TipoMovimiento = 'entrada' | 'salida' | 'ajuste' | 'merma' | 'devolucion' | 'transferencia';
 
@@ -255,6 +268,8 @@ export interface ProveedorFormData {
   codigo_postal: string;
   dias_entrega: number;
   condiciones_pago: string;
+  productos_suministra?: string[];
+  calificacion?: number;
 }
 
 // ==================== ALERTA ====================

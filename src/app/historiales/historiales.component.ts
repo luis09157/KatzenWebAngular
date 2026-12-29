@@ -1,3 +1,4 @@
+import { ticketAlBorrar } from '../visitas/borrar-servicio';
 import { mostrarFalla } from '../core/ui/mensajes';
 import { Component, OnInit, ViewChild, OnDestroy, AfterViewInit } from '@angular/core';
 import { HistorialesService } from './historiales.service';
@@ -10,7 +11,7 @@ import { HistorialDetalleComponent } from './historial-detalle.component';
 import { abrirRecetaDialog } from './receta-dialog.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import { Subject, firstValueFrom, take, takeUntil, merge } from 'rxjs';
 import KatzenSwal from '../core/ui/katzen-swal';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { LoggerService } from '../core/logger.service';
@@ -106,6 +107,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   /** Spec 069 — migración de datos solo rol extremo. */
   isSuperAdmin = false;
   private destroy$ = new Subject<void>();
+  private readonly recargar$ = new Subject<void>();
 
   constructor(
     private historialesService: HistorialesService,
@@ -220,9 +222,10 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   cargarHistoriales() {
+    this.recargar$.next(); // Spec 155: una sola escucha viva por lista
     this.historialesService
       .getHistorialesActivos()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntil(merge(this.recargar$, this.destroy$)))
       .subscribe({
         next: (historiales) => {
           this.historialesRaw = historiales || [];
@@ -454,16 +457,18 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   async bajaLogicaHistorial(id: string) {
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Historiales_Clinicos/${id}`);
+    if (!ticket) return;
     // Obtener los datos del historial antes de dar de baja para registrar en el log
     this.historialesService
       .getHistorial(id)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(take(1), takeUntil(this.destroy$))
       .subscribe(async (historial) => {
         if (historial) {
           const result = await KatzenSwal.fire({
             icon: 'warning',
             title: '¿Borrar este historial?',
-            text: 'Se ocultará solo en el panel admin. El dueño seguirá viéndolo en la app a menos que marques "Ocultar del portal" al editar.',
+            text: `Se ocultará solo en el panel admin. El dueño seguirá viéndolo en la app a menos que marques "Ocultar del portal" al editar.${ticket.aviso}`,
             showCancelButton: true,
             confirmButtonColor: '#d33',
             cancelButtonColor: '#64748b',
@@ -474,6 +479,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
           if (result.isConfirmed) {
             this.loadingService.show();
             try {
+              await ticket.quitar();
               await this.historialesService.bajaLogicaHistorial(id);
               this.pacientesService
                 .registrarEliminacionHistorialClinico(historial.paciente_id, historial)
@@ -495,15 +501,17 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   async eliminarHistorial(id: string) {
+    const ticket = await ticketAlBorrar(this.visitasService, `Katzen/Historiales_Clinicos/${id}`);
+    if (!ticket) return;
     // Obtener los datos del historial antes de eliminarlo para registrar en el log
     this.historialesService
       .getHistorial(id)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(take(1), takeUntil(this.destroy$))
       .subscribe(async (historial) => {
         if (historial) {
           const result = await KatzenSwal.fire({
             title: '¿Borrar este historial?',
-            text: 'Se ocultará en admin y en el portal del dueño. Los datos se conservan.',
+            text: `Se ocultará en admin y en el portal del dueño. Los datos se conservan.${ticket.aviso}`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d33',
@@ -515,6 +523,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
           if (result.isConfirmed) {
             this.loadingService.show();
             try {
+              await ticket.quitar();
               await this.historialesService.eliminarHistorial(id);
               this.pacientesService
                 .registrarEliminacionHistorialClinico(historial.paciente_id, historial)
@@ -539,7 +548,7 @@ export class HistorialesComponent implements OnInit, OnDestroy, AfterViewInit {
     // Obtener los datos del historial antes de restaurarlo para registrar en el log
     this.historialesService
       .getHistorial(id)
-      .pipe(takeUntil(this.destroy$))
+      .pipe(take(1), takeUntil(this.destroy$))
       .subscribe(async (historial) => {
         if (historial) {
           const result = await KatzenSwal.fire({

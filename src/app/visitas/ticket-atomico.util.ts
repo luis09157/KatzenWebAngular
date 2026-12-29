@@ -201,6 +201,33 @@ export function rutasDeOrigen(linea: VisitaLinea): string[] {
   return r;
 }
 
+export const MENSAJE_SERVICIO_COBRADO = 'Ya está cobrado en un ticket. Para borrarlo, primero devuélvelo en Cobrar.';
+
+/** Líneas vivas (sin devolver) de un servicio en el ticket, con su domicilio. */
+export function lineasDeServicio(raw: TicketRaw | null, ruta: string): VisitaLinea[] {
+  if (!raw || raw['activo'] === false || raw['estado'] === 'cancelada') return [];
+  return lineasDeTicket(raw).filter((l) => {
+    if (l.fueDevuelto) return false;
+    const dom = l.domicilioDe;
+    const rutaDom = dom ? `Katzen/${dom.tipo === 'banio' ? 'Banios' : 'Citas'}/${dom.id}` : '';
+    return rutasDeOrigen(l).includes(ruta) || rutaDom === ruta;
+  });
+}
+
+/** Spec 155 — quita del ticket un servicio que se va a borrar. Con cobros no se puede. */
+export function quitarServicioEnTicket(raw: TicketRaw, ruta: string, ahoraIso: string): CambioTicket {
+  const quitar = new Set(lineasDeServicio(raw, ruta).map((l) => l.id));
+  if (!quitar.size) return { ticket: raw };
+  if ((Number(raw['pagado']) || 0) > 0.009 || raw['estado'] === 'cerrada') return { error: MENSAJE_SERVICIO_COBRADO };
+  const quedan = lineasDeTicket(raw).filter((l) => !quitar.has(l.id));
+  const cambio = guardarEnTicket(raw, { lineas: quedan }, ahoraIso);
+  // Era lo único del ticket: no se deja un ticket vacío por cobrar.
+  if (!quedan.length && cambio.ticket) {
+    return { ticket: { ...cambio.ticket, activo: false, estado: 'cancelada', saldo: 0 } };
+  }
+  return cambio;
+}
+
 export function origenTieneCobro(o: Record<string, unknown>): boolean {
   return !!(o['cajaMovimientoId'] || o['cobradaEnVisitaId'] || o['pagado'] === true || o['cobrada'] === true);
 }
