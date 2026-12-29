@@ -12,6 +12,14 @@ import { ClientesService } from '../clientes/clientes.service';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { MatDialog } from '@angular/material/dialog';
 import { BanioDialogComponent } from './banio-dialog.component';
+import {
+  AsignarPeluqueraData,
+  AsignarPeluqueraDialogComponent,
+  AsignarPeluqueraResultado,
+} from './asignar-peluquera-dialog.component';
+import { opcionesPeluquera } from './asignar-peluquera.util';
+import { Peluquera, peluquerasRecientes } from './banio-rapido.util';
+import { StaffUsuarioLike } from '../shared/admin/staff-picker.models';
 import { BanioDetalleComponent } from './banio-detalle.component';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
@@ -20,7 +28,7 @@ import { Banio } from '../shared/banio.model';
 import { LoggerService } from '../core/logger.service';
 import { LoadingService, LOADING_MESSAGES } from '../core/loading.service';
 import { exportToCsv } from '../core/utils/csv-export.util';
-import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
+import { ADMIN_DIALOG_CONFIG, ADMIN_DIALOG_CONFIRM, ADMIN_DIALOG_DETAIL, ADMIN_DIALOG_FORM } from '../core/config/admin-ui.config';
 import { CajaMovimientoDialogComponent } from '../finanzas/caja-movimiento-dialog.component';
 import { PeriodoPreset, fechaEnRango, formatMoneyMx, resolverPeriodo } from '../core/utils/periodo-filtro.util';
 import { VisitasService } from '../visitas/visitas.service';
@@ -40,6 +48,7 @@ import {
   mensajeListoWhatsapp,
   minutosEnMesa,
   terminaAprox,
+  tienePeluquera,
   vistaMesas,
 } from './banio-mesas.util';
 import { buildWhatsappUrl, normalizarTelefonoMx } from '../recordatorios/recordatorio-whatsapp.util';
@@ -58,7 +67,7 @@ export const CLASIFICADOR_BANIOS: ClasificadorAgenda<BanioListadoFila> = {
   esHecho: (b) => String(b?.estado || '').toLowerCase() === 'completado',
   esPagado: (b) => !!b?.['pagado'] || !!b?.['cajaMovimientoId'],
 };
-import { formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
+import { formatLocalDateToIso, formatearFechaLocalEs } from '../shared/datepicker/datepicker.util';
 
 @Component({
   selector: 'app-banios',
@@ -92,6 +101,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
   pacientesMap: { [id: string]: string } = {};
   clientesMap: { [id: string]: string } = {};
   usuariosMap: { [id: string]: string } = {};
+  private usuarios: StaffUsuarioLike[] = [];
 
   // Propiedades para estadísticas y loading
   loading = false;
@@ -428,7 +438,41 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
 
   asignarPeluquera(b: any, event?: Event): void {
     event?.stopPropagation();
-    this.editarBanio(b);
+    const hoy = new Date();
+    const hace60 = formatLocalDateToIso(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 60));
+    const data: AsignarPeluqueraData = {
+      mascota: b.paciente,
+      detalle: `${b.fecha_banio} · ${b.hora_banio} · ${b.tipo_servicio_texto}`,
+      actual: tienePeluquera(b) ? { id: b.peluquero_id || '', nombre: b.peluquero || '' } : null,
+      opciones: opcionesPeluquera(this.usuarios, peluquerasRecientes(this.todasFilas, hace60), b, this.todasFilas),
+    };
+    this.dialog
+      .open(AsignarPeluqueraDialogComponent, { ...ADMIN_DIALOG_CONFIRM, data })
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((r?: AsignarPeluqueraResultado) => {
+        if (r) void this.guardarPeluquera(b, r.peluquera);
+      });
+  }
+
+  private async guardarPeluquera(b: any, p: Peluquera | null): Promise<void> {
+    this.loadingService.show(LOADING_MESSAGES.saving);
+    try {
+      await this.baniosService.actualizarBanio(b.id, { peluquero_id: p?.id || '', peluquero: p?.nombre || '' });
+      void avisoBreve(p ? `${p.nombre} baña a ${b.paciente}` : `${b.paciente} quedó sin peluquera`);
+      this.cargarBanios();
+    } catch (error) {
+      this.logger.error('Error al asignar peluquera:', error);
+      mostrarFalla(error, 'asignar a la peluquera');
+    } finally {
+      this.loadingService.hide();
+    }
+  }
+
+  readonly tienePeluquera = tienePeluquera;
+
+  puedeAsignarPeluquera(b: any): boolean {
+    return !!b && b.estado !== 'cancelado';
   }
 
   /** Filas visibles para CSV (lo que se ve con el filtro o la búsqueda actual). */
@@ -477,6 +521,7 @@ export class BaniosComponent implements OnDestroy, AfterViewInit {
                   .pipe(takeUntil(this.destroy$))
                   .subscribe({
                     next: (usuarios) => {
+                      this.usuarios = usuarios || [];
                       (usuarios || []).forEach((u: { id: string; nombre?: string }) => {
                         this.usuariosMap[u.id] = u.nombre ? u.nombre : 'N/P';
                       });

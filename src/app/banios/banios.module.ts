@@ -24,6 +24,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
 // Componentes
 import { BaniosComponent } from './banios.component';
+import { AsignarPeluqueraDialogComponent } from './asignar-peluquera-dialog.component';
 import { BanioRapidoComponent } from './banio-rapido.component';
 import { BanioDetalleComponent } from './banio-detalle.component';
 import { BanioDialogModule } from './banio-dialog.module';
@@ -40,7 +41,7 @@ import { CajaDialogModule } from '../finanzas/caja-dialog.module';
 import { VisitasDialogModule } from '../visitas/visitas-dialog.module';
 
 @NgModule({
-  declarations: [BaniosComponent, BanioDetalleComponent, BanioRapidoComponent],
+  declarations: [BaniosComponent, AsignarPeluqueraDialogComponent, BanioDetalleComponent, BanioRapidoComponent],
   imports: [
     CommonModule,
     ReactiveFormsModule,

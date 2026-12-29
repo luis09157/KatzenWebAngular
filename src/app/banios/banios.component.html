@@ -467,6 +467,9 @@
     <button mat-menu-item (click)="editarBanio(menuContext)" [disabled]="!menuContext">
       <mat-icon>edit</mat-icon> Editar
     </button>
+    <button mat-menu-item *ngIf="puedeAsignarPeluquera(menuContext)" (click)="asignarPeluquera(menuContext)">
+      <mat-icon>person</mat-icon> {{ tienePeluquera(menuContext) ? 'Cambiar peluquera' : 'Asignar peluquera' }}
+    </button>
     <button mat-menu-item (click)="eliminarBanio(menuContext)" [disabled]="!menuContext">
       <mat-icon>delete_outline</mat-icon> Borrar
     </button>

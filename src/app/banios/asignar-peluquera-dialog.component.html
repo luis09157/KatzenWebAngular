@@ -1,0 +1,48 @@
+<div class="admin-dialog-shell admin-dialog-shell--picker">
+  <header class="admin-dialog-header">
+    <div class="admin-dialog-header__text">
+      <h2 class="admin-dialog-title">¿Quién baña a {{ data.mascota }}?</h2>
+      <p class="admin-dialog-subtitle">{{ data.detalle }}</p>
+    </div>
+    <button mat-icon-button type="button" class="admin-dialog-close" aria-label="Cerrar" (click)="cerrar()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <div class="admin-dialog-body">
+    <p class="asg-vacio" *ngIf="!visibles.length">No hay personal activo. Agrégalo en Personal y portal.</p>
+    <div class="asg-lista">
+      <button
+        type="button"
+        class="asg-persona"
+        *ngFor="let o of visibles"
+        [class.asg-persona--actual]="esActual(o)"
+        [attr.aria-pressed]="esActual(o)"
+        (click)="elegir(o)"
+      >
+        <span class="asg-ini" aria-hidden="true">{{ inicial(o.nombre) }}</span>
+        <span class="asg-txt">
+          <strong>{{ o.nombre }}</strong>
+          <span class="asg-ocupada" *ngIf="o.ocupadaCon.length"
+            >A esa hora ya baña a {{ o.ocupadaCon.join(', ') }}</span
+          >
+          <span *ngIf="esActual(o)">Asignada ahora</span>
+        </span>
+      </button>
+    </div>
+    <button
+      mat-button
+      type="button"
+      color="primary"
+      *ngIf="!verTodas && data.opciones.otras.length"
+      (click)="verTodas = true"
+    >
+      Ver a todo el personal
+    </button>
+  </div>
+
+  <footer class="admin-dialog-actions">
+    <button mat-button type="button" *ngIf="data.actual" (click)="quitar()">Dejar sin asignar</button>
+    <button mat-button type="button" (click)="cerrar()">Cancelar</button>
+  </footer>
+</div>
