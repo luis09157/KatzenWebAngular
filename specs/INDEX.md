@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **140** specs · `done`: 87 · `sin`: 24 · `in_progress`: 20 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **141** specs · `done`: 87 · `sin`: 25 · `in_progress`: 20 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -148,3 +148,4 @@ Total: **140** specs · `done`: 87 · `sin`: 24 · `in_progress`: 20 · `impleme
 | 147 | [caja-completa](147-caja-completa/spec.md) | Spec 147 — Caja completa: descuentos, efectivo y corte | in_progress |
 | 148 | [landing-videos-fiestas](148-landing-videos-fiestas/spec.md) | Spec 148 — Página de inicio: videos de Navidad y Año Nuevo | in_progress |
 | 149 | [mensajes-claros](149-mensajes-claros/spec.md) | Spec 149 — Mensajes claros: todo en ventana y cada tipo distinto | in_progress |
+| 150 | [aviso-privacidad-y-telefonos](150-aviso-privacidad-y-telefonos/spec.md) | Spec 150 — Aviso de privacidad, teléfono para llamar y cita sin veterinario | sin Estado |

@@ -745,7 +745,6 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
         citaId: cita.id,
         fecha: fechaLocalCita(cita) || undefined,
       });
-      await this.citasService.guardarCita({ ...cita, visitaId });
       const visita = await this.visitasService.getVisita(visitaId);
       this.dialog.open(VisitaDialogComponent, {
         ...ADMIN_DIALOG_FORM,
@@ -843,7 +842,6 @@ export class CitasComponent implements OnInit, OnDestroy, AfterViewInit {
         historialId,
         fecha: fechaLocalCita(cita) || undefined,
       });
-      await this.citasService.guardarCita({ ...cita, visitaId });
       const visita = await this.visitasService.getVisita(visitaId);
       this.dialog.open(VisitaDialogComponent, {
         ...ADMIN_DIALOG_FORM,
