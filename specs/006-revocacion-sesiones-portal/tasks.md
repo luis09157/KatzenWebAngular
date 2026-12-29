@@ -140,3 +140,12 @@ ng serve → Angular Live Development Server is listening on localhost:4200
 - [x] `spec.md` estado → `done`
 - [ ] Commit / deploy — solo si el usuario lo pidió
 - [ ] **Pendiente:** `firebase deploy --only functions:deactivatePortalClient` con autorización Luis
+
+---
+
+## Ampliación 2026-12-28 — borrar un cliente también cierra su acceso
+
+- [x] `onClienteBaja`: al quedar `Cliente/{id}/activo` en `false`, da de baja el perfil, deshabilita la cuenta y cierra sesiones, sin importar el rol de quien borra. Antes solo pasaba si borraba un administrador y la llamada no fallaba; si fallaba, la pantalla no lo decía
+- [x] Si la cuenta también es del personal, conserva su entrada y pierde solo la parte de cliente
+- [x] Pruebas unitarias y en emuladores (Auth, base y functions)
+- [ ] **Pendiente:** `firebase deploy --only functions:onClienteBaja` con autorización de Luis. No corrige lo borrado antes

@@ -17,6 +17,7 @@ import {
   resolvePhoneMatch,
   type PhoneMatchCandidate
 } from './portal-phone-match.util';
+import { bajaPortalAlBorrarCliente, type PerfilPortal } from './portal-baja.util';
 import * as crypto from 'crypto';
 import { CALLABLE_IO_TIMEOUT_MS, withDeadline } from './callable-deadline.util';
 
@@ -208,6 +209,41 @@ export const onAuthPerfilWrite = onValueWritten(
     await syncClaimsForUid(uid);
   }
 );
+
+/**
+ * Spec 006 — al borrar un cliente se cierra su acceso al portal, sin importar quién lo borre.
+ * La pantalla lo pide con `deactivatePortalClient`, que solo acepta administradores: con otro rol, o si la
+ * llamada fallaba, el perfil quedaba activo.
+ */
+export const onClienteBaja = onValueWritten('/Katzen/Cliente/{clienteId}/activo', async (event) => {
+  if (event.data.after.val() !== false || event.data.before.val() === false) return;
+  const clienteId = event.params.clienteId;
+
+  const cliente = (await db.ref(`Katzen/Cliente/${clienteId}`).once('value')).val() as Record<string, unknown> | null;
+  const uid = String(cliente?.['authUid'] || '').trim();
+  // Pudo reactivarse mientras llegaba el aviso.
+  if (!uid || cliente?.['activo'] !== false) return;
+
+  const perfilRef = db.ref(`Katzen/AuthPerfiles/${uid}`);
+  const baja = bajaPortalAlBorrarCliente((await perfilRef.once('value')).val() as PerfilPortal | null, clienteId);
+  if (baja.tipo === 'nada') return;
+
+  await perfilRef.update(baja.cambios);
+  try {
+    if (baja.tipo === 'cerrar') await admin.auth().updateUser(uid, { disabled: true });
+    await syncClaimsForUid(uid);
+    await admin.auth().revokeRefreshTokens(uid);
+  } catch (err: unknown) {
+    if ((err as { code?: string }).code !== 'auth/user-not-found') throw err;
+  }
+  await db.ref('Katzen/PortalProvisionLog').push({
+    action: 'deactivate',
+    clienteId,
+    uid,
+    createdAt: new Date().toISOString(),
+    createdBy: 'onClienteBaja'
+  });
+});
 
 interface ProvisionStaffInput {
   email: string;
