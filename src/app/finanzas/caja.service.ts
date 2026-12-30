@@ -12,6 +12,7 @@ import {
   CAJA_CATEGORIA_LABELS,
   CAJA_CATEGORIAS_INGRESO,
   CajaCategoria,
+  conceptoConfirmado,
   CajaChartBar,
   CajaDiaKpis,
   CajaEgresoDesglose,
@@ -153,6 +154,15 @@ export class CajaService {
   async bajaLogicaMovimiento(id: string): Promise<void> {
     await this.db.object(`${this.movimientosPath}/${id}`).update({
       activo: false,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  /** Pone la categoría correcta a un gasto que entró como «por revisar». */
+  async confirmarCategoria(mov: CajaMovimiento, categoria: CajaCategoria): Promise<void> {
+    await this.db.object(`${this.movimientosPath}/${mov.id}`).update({
+      categoria,
+      concepto: conceptoConfirmado(mov.concepto),
       updatedAt: new Date().toISOString(),
     });
   }

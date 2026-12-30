@@ -16,6 +16,7 @@ export type CajaCategoria =
   | 'publicidad'
   | 'proveedores'
   | 'sueldos'
+  | 'por_revisar'
   | 'gasolina'
   | 'operativo'
   | 'otro';
@@ -32,6 +33,7 @@ export const CAJA_CATEGORIA_LABELS: Record<CajaCategoria, string> = {
   publicidad: 'Publicidad',
   proveedores: 'Proveedores',
   sueldos: 'Sueldos',
+  por_revisar: '⚠ Por revisar',
   gasolina: 'Gasolina',
   operativo: 'Operativo / generales',
   otro: 'Otro',
@@ -58,7 +60,16 @@ export const CAJA_CATEGORIAS_EGRESO: CajaCategoria[] = [
   'gasolina',
   'operativo',
   'otro',
+  'por_revisar',
 ];
+
+/** Al confirmar un gasto «por revisar» se quita el aviso del concepto; la marca de fecha estimada se queda. */
+export function conceptoConfirmado(concepto: string): string {
+  const aviso = /^⚠ POR REVISAR \([^)]*\) · /i.exec(concepto || '')?.[0];
+  if (!aviso) return concepto;
+  const resto = concepto.slice(aviso.length);
+  return /fecha estimada/i.test(aviso) ? `${resto} (fecha estimada)` : resto;
+}
 
 export interface CajaMovimiento {
   id?: string;

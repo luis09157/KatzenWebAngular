@@ -1,4 +1,5 @@
 import { CajaService } from './caja.service';
+import { conceptoConfirmado } from './caja.models';
 import { BanioIngresoRefuerzo } from './caja.models';
 
 describe('CajaService desgloseIngresosPorServicio (spec 039)', () => {
@@ -65,5 +66,15 @@ describe('CajaService periodo año y Desde–Hasta', () => {
       hasta: '2025-03-31',
     });
     expect(service.rangoPeriodo('rango', '2025-03-31|')).toBeNull();
+  });
+});
+
+describe('Gasto por revisar', () => {
+  it('al confirmarlo se quita el aviso y se conserva la fecha estimada', () => {
+    expect(conceptoConfirmado('⚠ POR REVISAR (Sin concepto claro) · Excel: x')).toBe('Excel: x');
+    expect(conceptoConfirmado('⚠ POR REVISAR (Sin fecha válida, fecha estimada) · Excel: y')).toBe(
+      'Excel: y (fecha estimada)'
+    );
+    expect(conceptoConfirmado('Renta')).toBe('Renta');
   });
 });

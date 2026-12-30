@@ -35,6 +35,7 @@ import {
 import {
   CAJA_CATEGORIA_LABELS,
   CajaCategoria,
+  CAJA_CATEGORIAS_EGRESO,
   CajaMovimiento,
   CajaPeriodoModo,
   BanioIngresoRefuerzo,
@@ -99,7 +100,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly columnasCajaMovil = ['concepto', 'monto', 'acciones'];
   esAngosto = typeof window !== 'undefined' && window.innerWidth < 700;
   /** Pestaña «Cobros y gastos»: qué mostrar (2026-10-26, fase 2). */
-  filtroTipoCaja: 'todos' | 'ingreso' | 'egreso' = 'todos';
+  filtroTipoCaja: 'todos' | 'ingreso' | 'egreso' | 'por_revisar' = 'todos';
   readonly tiposCaja: ReadonlyArray<{ id: 'todos' | 'ingreso' | 'egreso'; label: string }> = [
     { id: 'todos', label: 'Todo' },
     { id: 'ingreso', label: 'Lo que entró' },
@@ -120,13 +121,50 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     return tipo === 'todos' ? this.cajaPeriodo.length : this.cajaPeriodo.filter((m) => m.tipo === tipo).length;
   }
 
-  setFiltroTipoCaja(tipo: 'todos' | 'ingreso' | 'egreso'): void {
+  /** Gastos sin confirmar, de cualquier fecha: el más nuevo primero. */
+  get porRevisar(): CajaMovimiento[] {
+    return (this.todos || [])
+      .filter((m) => m.activo !== false && m.categoria === 'por_revisar')
+      .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  }
+
+  get totalPorRevisar(): number {
+    return this.porRevisar.reduce((s, m) => s + (Number(m.monto) || 0), 0);
+  }
+
+  async confirmar(mov: CajaMovimiento): Promise<void> {
+    const opciones = CAJA_CATEGORIAS_EGRESO.filter((c) => c !== 'por_revisar');
+    const r = await Swal.fire({
+      title: '¿Qué gasto es?',
+      text: `${mov.concepto} · ${this.formatMoney(mov.monto)}`,
+      input: 'select',
+      inputOptions: Object.fromEntries(opciones.map((c) => [c, this.categoriaLabels[c]])),
+      inputPlaceholder: 'Elige la categoría',
+      inputValidator: (v) => (v ? null : 'Elige una categoría'),
+      showCancelButton: true,
+      confirmButtonText: 'Confirmar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!r.isConfirmed || !r.value) return;
+    try {
+      await this.cajaService.confirmarCategoria(mov, r.value as CajaCategoria);
+    } catch (error) {
+      this.logger.error('Error al confirmar el gasto:', error);
+      mostrarFalla(error, 'confirmar el gasto');
+    }
+  }
+
+  setFiltroTipoCaja(tipo: 'todos' | 'ingreso' | 'egreso' | 'por_revisar'): void {
     this.filtroTipoCaja = tipo;
     this.dataSource.data = this.filtrarTipoCaja(this.cajaPeriodo);
     this.dataSource.paginator?.firstPage();
   }
 
   private filtrarTipoCaja(rows: CajaMovimiento[]): CajaMovimiento[] {
+    if (this.filtroTipoCaja === 'por_revisar') {
+      if (this.porRevisar.length) return this.porRevisar;
+      this.filtroTipoCaja = 'todos';
+    }
     return this.filtroTipoCaja === 'todos' ? rows : rows.filter((m) => m.tipo === this.filtroTipoCaja);
   }
   dataSource = new MatTableDataSource<CajaMovimiento>([]);

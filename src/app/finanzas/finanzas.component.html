@@ -277,7 +277,22 @@
             >
               {{ t.label }} <span class="caja-tipo-chips__n">{{ cuentaTipoCaja(t.id) }}</span>
             </button>
+            <button
+              mat-stroked-button
+              type="button"
+              *ngIf="porRevisar.length"
+              [class.periodo-activo]="filtroTipoCaja === 'por_revisar'"
+              [attr.aria-pressed]="filtroTipoCaja === 'por_revisar'"
+              (click)="setFiltroTipoCaja('por_revisar')"
+            >
+              ⚠ Por revisar <span class="caja-tipo-chips__n">{{ porRevisar.length }}</span>
+            </button>
           </div>
+
+          <p class="caja-revisar" *ngIf="filtroTipoCaja === 'por_revisar'" role="status">
+            {{ porRevisar.length }} {{ porRevisar.length === 1 ? 'gasto' : 'gastos' }} sin confirmar, de todas las
+            fechas, por {{ formatMoney(totalPorRevisar) }}. Toca ✓ para elegir su categoría.
+          </p>
 
           <mat-form-field
             appearance="outline"
@@ -322,7 +337,11 @@
               <ng-container matColumnDef="categoria">
                 <th mat-header-cell *matHeaderCellDef>Categoría</th>
                 <td mat-cell *matCellDef="let row">
-                  <span class="estado-badge estado-badge--muted">{{ labelCategoria(row.categoria) }}</span>
+                  <span
+                    class="estado-badge"
+                    [ngClass]="row.categoria === 'por_revisar' ? 'estado-badge--pending' : 'estado-badge--muted'"
+                    >{{ labelCategoria(row.categoria) }}</span
+                  >
                 </td>
               </ng-container>
 
@@ -383,6 +402,16 @@
                 <th mat-header-cell *matHeaderCellDef>Acciones</th>
                 <td mat-cell *matCellDef="let row">
                   <div class="row-actions">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      matTooltip="Confirmar categoría"
+                      aria-label="Confirmar categoría"
+                      *ngIf="row.categoria === 'por_revisar'"
+                      (click)="confirmar(row)"
+                    >
+                      <mat-icon>check_circle</mat-icon>
+                    </button>
                     <button mat-icon-button type="button" matTooltip="Borrar" (click)="borrar(row)">
                       <mat-icon>delete_outline</mat-icon>
                     </button>
