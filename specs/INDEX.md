@@ -4,7 +4,7 @@
 >
 > Memoria / proceso: [`agent-guardrails`](memory/agent-guardrails.md) · [`module-map`](memory/module-map.md) · specs vivas **[078](078-plan-automatizacion-y-specs-vivas/spec.md)** · [`PLAN-UX`](PLAN-UX-VETERINARIAS.md) · [`ROADMAP`](ROADMAP.md)
 
-Total: **151** specs · `done`: 87 · `in_progress`: 29 · `sin`: 26 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
+Total: **152** specs · `done`: 87 · `in_progress`: 29 · `sin`: 27 · `implementado`: 4 · `superseded`: 3 · `código`: 1 · `implementado,`: 1
 
 | # | Carpeta | Título | Estado |
 |---|---------|--------|--------|
@@ -159,3 +159,4 @@ Total: **151** specs · `done`: 87 · `in_progress`: 29 · `sin`: 26 · `impleme
 | 158 | [veterinaria-tambien-bana](158-veterinaria-tambien-bana/spec.md) | Spec 158 — La veterinaria también baña; Peluquero solo hace baños | in_progress |
 | 159 | [mobiliario-y-equipo](159-mobiliario-y-equipo/spec.md) | Spec 159 — Mobiliario y equipo (activo fijo) | in_progress |
 | 160 | [finanzas-del-mes-y-tickets](160-finanzas-del-mes-y-tickets/spec.md) | 160 — Finanzas del mes y historial de tickets | sin Estado |
+| 161 | [bordes-del-diseno](161-bordes-del-diseno/spec.md) | 161 — Bordes del diseño | sin Estado |

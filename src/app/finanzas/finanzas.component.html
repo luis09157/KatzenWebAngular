@@ -197,21 +197,23 @@
           [meta]="cxcDeudores + ' con deuda'"
           [showLegend]="false"
         >
-          <p class="cxc-resumen">
-            Total por cobrar: <strong>{{ formatMoney(cxcTotal) }}</strong> · {{ cxcDeudores }} cliente{{
-              cxcDeudores === 1 ? '' : 's'
-            }}
-          </p>
-          <a
-            mat-raised-button
-            color="primary"
-            class="btn-primary-teal"
-            routerLink="/admin/clientes"
-            [queryParams]="{ deuda: '1' }"
-          >
-            <mat-icon>account_balance_wallet</mat-icon>
-            Ver cuentas por cobrar
-          </a>
+          <div class="cxc-cuerpo">
+            <p class="cxc-resumen">
+              Total por cobrar: <strong>{{ formatMoney(cxcTotal) }}</strong> · {{ cxcDeudores }} cliente{{
+                cxcDeudores === 1 ? '' : 's'
+              }}
+            </p>
+            <a
+              mat-raised-button
+              color="primary"
+              class="btn-primary-teal"
+              routerLink="/admin/clientes"
+              [queryParams]="{ deuda: '1' }"
+            >
+              <mat-icon>account_balance_wallet</mat-icon>
+              Ver cuentas por cobrar
+            </a>
+          </div>
         </app-admin-data-panel>
       </mat-tab>
 

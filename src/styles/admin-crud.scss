@@ -503,3 +503,15 @@
     margin-bottom: 12px;
   }
 }
+
+/* Spec 161 — el cuerpo del panel va a sangre por las tablas; avisos y «sin datos» no deben tocar el borde. */
+app-admin-data-panel .data-panel-body {
+  app-admin-empty-state {
+    display: block;
+    padding: 0 16px;
+  }
+
+  .listado-hint {
+    padding: 0 22px;
+  }
+}
