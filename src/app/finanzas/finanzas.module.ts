@@ -22,10 +22,21 @@ import { PlantillaCostoDialogComponent } from './plantilla-costo-dialog.componen
 
 import { EquipoComponent } from './equipo/equipo.component';
 import { EquipoDialogComponent } from './equipo/equipo-dialog.component';
+import { AnaliticasComponent } from './analiticas/analiticas.component';
+import { HistorialTicketsComponent } from './analiticas/historial-tickets.component';
+import { CuentaArribaDirective } from './analiticas/cuenta-arriba.directive';
 import { DomiciliosAdminModule } from '../domicilios/domicilios-admin.module';
 
 @NgModule({
-  declarations: [FinanzasComponent, PlantillaCostoDialogComponent, EquipoComponent, EquipoDialogComponent],
+  declarations: [
+    FinanzasComponent,
+    PlantillaCostoDialogComponent,
+    EquipoComponent,
+    EquipoDialogComponent,
+    AnaliticasComponent,
+    CuentaArribaDirective,
+    HistorialTicketsComponent,
+  ],
   imports: [
     DomiciliosAdminModule,
     CommonModule,

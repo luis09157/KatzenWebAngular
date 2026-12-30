@@ -1,0 +1,171 @@
+<div class="an" *ngIf="datos as d">
+  <section class="an-cifras" [attr.aria-label]="'Dinero de ' + titulo">
+    <article class="an-tarjeta an-cifra an-cifra--entro">
+      <span class="an-rotulo">Entró</span>
+      <strong [appCuentaArriba]="d.entro"></strong>
+      <span class="an-nota" *ngIf="d.anterior as a">
+        <b [class.an-sube]="a.cambioEntro >= 0" [class.an-baja]="a.cambioEntro < 0">
+          {{ a.cambioEntro >= 0 ? '▲' : '▼' }} {{ absoluto(a.cambioEntro) }}%
+        </b>
+        contra {{ a.etiqueta }} ({{ dinero(a.entro) }})
+      </span>
+      <span class="an-nota" *ngIf="!d.anterior">{{ d.cobros }} cobros</span>
+    </article>
+    <article class="an-tarjeta an-cifra an-cifra--gastos">
+      <span class="an-rotulo">Gastos registrados</span>
+      <strong [appCuentaArriba]="d.gastos"></strong>
+      <span class="an-nota">Solo lo que se anotó en caja</span>
+    </article>
+    <article class="an-tarjeta an-cifra an-cifra--quedo" [class.an-cifra--negativa]="d.quedo < 0">
+      <span class="an-rotulo">Quedó (entró − gastos)</span>
+      <strong [appCuentaArriba]="d.quedo"></strong>
+      <span class="an-nota">No es la ganancia: falta restar lo que costó lo vendido</span>
+    </article>
+  </section>
+
+  <section class="an-mini">
+    <article class="an-tarjeta">
+      <span class="an-rotulo">Cobros</span>
+      <strong [appCuentaArriba]="d.cobros" [cuentaDinero]="false"></strong>
+      <span class="an-nota">{{ dinero(d.promedio) }} en promedio</span>
+    </article>
+    <article class="an-tarjeta">
+      <span class="an-rotulo">Baños cobrados</span>
+      <strong [appCuentaArriba]="d.banios" [cuentaDinero]="false"></strong>
+      <span class="an-nota">Según los tickets</span>
+    </article>
+    <article class="an-tarjeta">
+      <span class="an-rotulo">Pensiones cobradas</span>
+      <strong [appCuentaArriba]="d.pensiones" [cuentaDinero]="false"></strong>
+      <span class="an-nota" *ngIf="d.diasPension">{{ d.diasPension }} días en total</span>
+    </article>
+    <article class="an-tarjeta" *ngIf="modo !== 'dia' && d.mejorDia as m">
+      <span class="an-rotulo">Mejor día</span>
+      <strong>{{ m.etiqueta }}</strong>
+      <span class="an-nota">{{ dinero(m.total) }}</span>
+    </article>
+  </section>
+
+  <p class="an-vacio" *ngIf="!d.cobros && !d.gastos">No hay cobros ni gastos en {{ titulo }}.</p>
+
+  <section class="an-tarjeta" *ngIf="d.cobros">
+    <h3>¿Cuánto dejó lo vendido?</h3>
+    <p class="an-explica" *ngIf="d.costo.vendido">
+      De lo que tiene costo capturado se vendieron <b>{{ dinero(d.costo.vendido) }}</b
+      >, costaron <b>{{ dinero(d.costo.costo) }}</b> y dejaron <b class="an-sube">{{ dinero(d.costo.dejo) }}</b> ({{
+        d.costo.margenPct
+      }}%).
+    </p>
+    <div class="an-apilada" role="img" aria-label="Costo, lo que dejó y ventas sin costo" *ngIf="d.entro">
+      <span class="an-apilada__costo" [style.width.%]="(d.costo.costo / d.entro) * 100"></span>
+      <span class="an-apilada__dejo" [style.width.%]="(d.costo.dejo / d.entro) * 100"></span>
+    </div>
+    <p class="an-leyenda">
+      <span class="an-punto an-punto--costo">Costo</span>
+      <span class="an-punto an-punto--dejo">Dejó</span>
+      <span class="an-punto an-punto--sin">Sin costo capturado: {{ dinero(d.costo.sinCosto) }}</span>
+    </p>
+    <p class="an-nota">
+      De lo que no tiene costo no se sabe cuánto dejó. Algunos tickets traen costo solo en parte, así que tómalo como un
+      máximo.
+    </p>
+  </section>
+
+  <section class="an-tarjeta" *ngIf="modo !== 'dia' && d.cobros">
+    <h3>Día a día</h3>
+    <div class="an-dias">
+      <div class="an-dia" *ngFor="let x of d.dias; trackBy: porClave; let i = index" [style.--i]="i">
+        <div
+          class="an-dia__barras"
+          [matTooltip]="x.etiqueta + ': entró ' + dinero(x.total) + ', gastos ' + dinero(x.gastos)"
+        >
+          <span class="an-barra" [style.height.%]="x.pct"></span>
+          <span class="an-barra an-barra--gasto" *ngIf="x.gastos" [style.height.%]="x.pctGastos"></span>
+        </div>
+        <span class="an-dia__num">{{ x.fecha.slice(8) }}</span>
+      </div>
+    </div>
+    <p class="an-leyenda">
+      <span class="an-punto an-punto--dejo">Entró</span>
+      <span class="an-punto an-punto--costo">Gastos</span>
+    </p>
+  </section>
+
+  <div class="an-dos" *ngIf="d.cobros || d.gastos">
+    <section class="an-tarjeta" *ngIf="d.servicios.length">
+      <h3>¿De qué entró?</h3>
+      <div class="an-fila" *ngFor="let x of d.servicios; trackBy: porClave; let i = index" [style.--i]="i">
+        <div class="an-fila__texto">
+          <span>{{ x.etiqueta }}</span>
+          <b>{{ dinero(x.total) }}</b>
+        </div>
+        <div class="an-pista"><span [style.width.%]="x.pct"></span></div>
+      </div>
+    </section>
+
+    <section class="an-tarjeta" *ngIf="d.meses.length > 1">
+      <h3>Mes con mes</h3>
+      <div class="an-meses">
+        <div class="an-mes" *ngFor="let x of d.meses; trackBy: porClave; let i = index" [style.--i]="i">
+          <b>{{ dinero(x.total) }}</b>
+          <div class="an-mes__pista">
+            <span class="an-barra" [class.an-barra--suave]="!x.actual" [style.height.%]="x.pct"></span>
+          </div>
+          <span>{{ x.etiqueta }}</span>
+          <small>quedó {{ dinero(x.quedo) }}</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="an-tarjeta" *ngIf="modo === 'mes' && d.cobros">
+      <h3>¿Qué día de la semana entra más?</h3>
+      <div class="an-fila" *ngFor="let x of d.semana; trackBy: porClave; let i = index" [style.--i]="i">
+        <div class="an-fila__texto">
+          <span>{{ x.etiqueta }}</span>
+          <b>{{ dinero(x.total) }}</b>
+        </div>
+        <div class="an-pista"><span [style.width.%]="x.pct"></span></div>
+      </div>
+    </section>
+
+    <section class="an-tarjeta" *ngIf="d.metodos.length">
+      <h3>¿Cómo pagaron?</h3>
+      <div class="an-fila" *ngFor="let x of d.metodos; trackBy: porClave; let i = index" [style.--i]="i">
+        <div class="an-fila__texto">
+          <span>{{ x.etiqueta }}</span>
+          <b>{{ dinero(x.total) }}</b>
+        </div>
+        <div class="an-pista"><span [style.width.%]="x.pct"></span></div>
+      </div>
+    </section>
+
+    <section class="an-tarjeta" *ngIf="d.gastosPor.length">
+      <h3>¿En qué se gastó?</h3>
+      <div
+        class="an-fila an-fila--gasto"
+        *ngFor="let x of d.gastosPor; trackBy: porClave; let i = index"
+        [style.--i]="i"
+      >
+        <div class="an-fila__texto">
+          <span>{{ categoria(x.clave) }}</span>
+          <b>{{ dinero(x.total) }}</b>
+        </div>
+        <div class="an-pista"><span [style.width.%]="x.pct"></span></div>
+      </div>
+    </section>
+
+    <section class="an-tarjeta" *ngIf="d.top.length">
+      <h3>Lo que más dinero trajo</h3>
+      <p class="an-nota">Según los tickets de Eleventa.</p>
+      <div class="an-fila" *ngFor="let x of d.top; trackBy: porClave; let i = index" [style.--i]="i">
+        <div class="an-fila__texto">
+          <span
+            >{{ x.etiqueta }} <small>· {{ x.veces }} {{ x.veces === 1 ? 'vez' : 'veces' }}</small></span
+          >
+          <b>{{ dinero(x.total) }}</b>
+        </div>
+        <div class="an-pista"><span [style.width.%]="x.pct"></span></div>
+      </div>
+    </section>
+  </div>
+</div>

@@ -77,6 +77,8 @@ export interface CajaMovimiento {
   margenEstimado?: number;
   /** Spec 022 — salidas de inventario ligadas al cobro. */
   movimientoInventarioIds?: string[];
+  /** Spec 160 — cobro traído del historial de Eleventa (solo lectura). */
+  origenPdv?: 'eleventa';
   activo: boolean;
   createdAt: string;
   updatedAt?: string;

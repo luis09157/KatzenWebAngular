@@ -1,0 +1,150 @@
+:host {
+  display: block;
+}
+
+.ht {
+  background: var(--admin-surface, #fff);
+  border: 1px solid var(--admin-border, #e5e7eb);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.ht-filtros,
+.ht-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ht-campos {
+  margin-top: 10px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  input {
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--admin-border, #d1d5db);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    color: #1f2937;
+  }
+
+  .ht-buscar {
+    flex: 1 1 200px;
+  }
+}
+
+.ht-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--admin-border, #d1d5db);
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+
+  &--activo {
+    background: var(--katzen-verde-soft, #e0f7f8);
+    border-color: var(--katzen-verde, #0a969b);
+    color: var(--katzen-verde-fuerte, #065d60);
+    font-weight: 600;
+  }
+}
+
+.ht-suma {
+  margin: 14px 0 8px;
+}
+
+.ht-vacio {
+  color: #64748b;
+}
+
+.ht-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    border-top: 1px solid var(--admin-border, #e5e7eb);
+  }
+}
+
+.ht-ticket {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--admin-bg, #f9fafb);
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  small {
+    color: #6b7280;
+  }
+
+  .ht-resumen {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ht-total {
+    align-items: flex-end;
+  }
+}
+
+.ht-detalle {
+  padding: 4px 4px 12px 108px;
+  font-size: 13px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+  }
+
+  small {
+    color: #6b7280;
+  }
+}
+
+.ht-mas {
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .ht-ticket {
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .ht-detalle {
+    padding-left: 4px;
+  }
+}

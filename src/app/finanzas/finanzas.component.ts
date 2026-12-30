@@ -35,10 +35,6 @@ import {
 import {
   CAJA_CATEGORIA_LABELS,
   CajaCategoria,
-  CajaChartBar,
-  CajaDiaKpis,
-  CajaEgresoDesglose,
-  CajaIngresoDesglose,
   CajaMovimiento,
   CajaPeriodoModo,
   BanioIngresoRefuerzo,
@@ -49,6 +45,7 @@ import { BaniosService } from '../banios/banios.service';
 import { Banio } from '../shared/banio.model';
 import { PensionService } from '../pension/pension.service';
 import { AuthProfileService } from '../core/services/auth-profile.service';
+import { Visita } from '../visitas/visitas.models';
 import { VisitasService } from '../visitas/visitas.service';
 import { ClientesService } from '../clientes/clientes.service';
 import { agruparVentasPorVeterinaria, resumenCxcClientes, VentaPorVeterinaria } from './ventas-por-veterinaria.util';
@@ -72,16 +69,19 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly pageSize = 50;
 
   selectedTab = 0;
-  periodoModo: CajaPeriodoModo = 'dia';
+  periodoModo: CajaPeriodoModo = 'mes';
+  /** Spec 160 — fechas del periodo que se ve. */
+  rangoVisto: { desde: string; hasta: string } | null = null;
+  hoy = '';
   fechaFiltro = '';
   mesFiltro = '';
 
+  todasVisitas: Visita[] = [];
   ventasVetHoy: VentaPorVeterinaria[] = [];
   ventasVetColumns = ['nombre', 'tickets', 'pagado', 'total'];
   cxcTotal = 0;
   cxcDeudores = 0;
 
-  ingresosServicioColumns = ['label', 'count', 'total', 'pct'];
   displayedColumns = ['fecha', 'concepto', 'categoria', 'tipo', 'metodo', 'iva', 'monto', 'margen', 'acciones'];
   /** Celular: concepto (con fecha, categoría y método) · monto · acciones. */
   readonly columnasCajaMovil = ['concepto', 'monto', 'acciones'];
@@ -131,15 +131,6 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly filaTarifaPeluLabels = FILA_TARIFA_PELUQUERIA_LABELS;
   savingDefaultsPension = false;
   isAdmin = false;
-  kpis: CajaDiaKpis = this.emptyKpis();
-  chartResumen: CajaChartBar[] = [];
-  chartEgresos: CajaEgresoDesglose[] = [];
-  chartIngresosServicio: CajaIngresoDesglose[] = [];
-  totalIngresosServicio = 0;
-  ingresosServicioMax = 1;
-  chartSerie: { fecha: string; ingresos: number; egresos: number; ganancia: number }[] = [];
-  chartMax = 1;
-  serieMax = 1;
 
   defaultsForm: FormGroup;
   defaultsPensionForm: FormGroup;
@@ -148,7 +139,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly tamanosPension = TAMANOS_PENSION_ORDEN;
   readonly tamanoPensionLabels = TAMANO_PENSION_DEFAULT_LABELS;
 
-  private todos: CajaMovimiento[] = [];
+  todos: CajaMovimiento[] = [];
   private todosBanios: Banio[] = [];
   /** Baños/pensiones del periodo que no pasaron por caja (se muestran aparte, no como ingreso). */
   serviciosSinCaja: ServiciosSinCajaResumen = {
@@ -220,30 +211,13 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private emptyKpis(): CajaDiaKpis {
-    return {
-      totalIngresos: 0,
-      totalEgresos: 0,
-      neto: 0,
-      efectivo: 0,
-      tarjeta: 0,
-      transferencia: 0,
-      ivaDeclarado: 0,
-      ivaNoDeclarado: 0,
-      movimientosActivos: 0,
-      totalCostosAsociados: 0,
-      margenEstimado: 0,
-      ingresosConCosto: 0,
-      ingresosSinCosto: 0,
-    };
-  }
-
   cargarVentasHoy(): void {
     this.visitasService
       .getVisitas()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (rows) => {
+          this.todasVisitas = rows || [];
           this.ventasVetHoy = agruparVentasPorVeterinaria(rows || [], this.cajaService.hoyLocalIsoDate());
         },
         error: (error) => {
@@ -403,27 +377,15 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     const valor = this.periodoValor || this.cajaService.hoyLocalIsoDate();
     const filtrados = this.cajaService.filtrarPorPeriodo(this.todos, this.periodoModo, valor);
     this.cajaPeriodo = filtrados;
+    this.rangoVisto = this.cajaService.rangoPeriodo(this.periodoModo, valor);
+    this.hoy = this.cajaService.hoyLocalIsoDate();
     this.dataSource.data = this.filtrarTipoCaja(filtrados);
-    this.kpis = this.cajaService.calcularKpisPeriodo(this.todos, this.periodoModo, valor);
-    this.chartResumen = this.cajaService.chartResumen(this.kpis);
-    this.chartEgresos = this.cajaService.desgloseEgresos(this.todos, this.periodoModo, valor);
-    // Solo lo que entró por caja (2026-10-26). Baños/pensiones sin caja van aparte en `serviciosSinCaja`.
-    this.chartIngresosServicio = this.cajaService.desgloseIngresosPorServicio(this.todos, this.periodoModo, valor);
     this.serviciosSinCaja = this.cajaService.serviciosSinCajaDelPeriodo(
       this.periodoModo,
       valor,
       this.todosBanios as unknown as BanioIngresoRefuerzo[],
       this.todosPension
     );
-    this.totalIngresosServicio = this.chartIngresosServicio.reduce((acc, row) => acc + (Number(row.total) || 0), 0);
-    this.ingresosServicioMax = Math.max(1, ...this.chartIngresosServicio.map((row) => row.total));
-    this.chartSerie = this.cajaService.serieDiaria(this.todos, this.periodoModo, valor);
-    this.chartMax = Math.max(
-      1,
-      ...this.chartResumen.map((b) => Math.abs(b.value)),
-      ...this.chartEgresos.map((e) => e.total)
-    );
-    this.serieMax = Math.max(1, ...this.chartSerie.flatMap((d) => [d.ingresos, d.egresos, Math.abs(d.ganancia)]));
     // El paginador aparece con *ngIf cuando hay datos: enlazarlo en el siguiente tick (antes mostraba «0 of 0»).
     setTimeout(() => {
       if (this.paginator && this.dataSource.paginator !== this.paginator) {
@@ -443,6 +405,13 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     this.aplicarFiltroPeriodo();
   }
 
+  moverMes(paso: number): void {
+    const [y, m] = (this.mesFiltro || this.cajaService.mesLocalIso()).split('-').map(Number);
+    const d = new Date(y, m - 1 + paso, 1);
+    this.mesFiltro = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    this.aplicarFiltroPeriodo();
+  }
+
   onMesChange(event: Event): void {
     this.mesFiltro = (event.target as HTMLInputElement).value;
     this.aplicarFiltroPeriodo();
@@ -451,17 +420,6 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   applyFilter(event: Event): void {
     const value = (event.target as HTMLInputElement).value.trim().toLowerCase();
     this.dataSource.filter = value;
-  }
-
-  /** Altura relativa de barra (0–100%). */
-  barPct(value: number, max = this.chartMax): number {
-    if (!max) return 0;
-    return Math.min(100, Math.round((Math.abs(value) / max) * 100));
-  }
-
-  formatChartFecha(iso: string): string {
-    if (!iso || iso.length < 10) return iso;
-    return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
   }
 
   verCortesAnteriores(): void {

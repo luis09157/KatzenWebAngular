@@ -13,6 +13,6 @@ describe('Admin — Finanzas ingresos por servicio', () => {
     cy.get('.loading-container', { timeout: 30000 }).should('not.exist');
 
     cy.contains('.mat-mdc-tab, .mdc-tab', /Resumen/i).click({ force: true });
-    cy.contains(/Lo que entró por servicio|No entró dinero/i, { timeout: 15000 });
+    cy.contains(/¿De qué entró\?|No hay cobros ni gastos/i, { timeout: 15000 });
   });
 });

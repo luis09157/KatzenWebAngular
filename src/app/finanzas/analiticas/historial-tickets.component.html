@@ -1,0 +1,87 @@
+<section class="ht">
+  <div class="ht-filtros" role="group" aria-label="Fechas de los tickets">
+    <button
+      type="button"
+      class="ht-chip"
+      *ngFor="let f of filtros"
+      [class.ht-chip--activo]="filtro === f.id"
+      [attr.aria-pressed]="filtro === f.id"
+      (click)="elegir(f.id)"
+    >
+      {{ f.label }}
+    </button>
+  </div>
+
+  <div class="ht-campos">
+    <label *ngIf="filtro === 'fecha'">
+      Fecha
+      <input type="date" [(ngModel)]="fecha" (ngModelChange)="reiniciar()" />
+    </label>
+    <ng-container *ngIf="filtro === 'rango'">
+      <label>
+        Desde
+        <input type="date" [(ngModel)]="desde" (ngModelChange)="reiniciar()" />
+      </label>
+      <label>
+        Hasta
+        <input type="date" [(ngModel)]="hasta" (ngModelChange)="reiniciar()" />
+      </label>
+    </ng-container>
+    <label class="ht-buscar">
+      Buscar
+      <input
+        type="search"
+        [(ngModel)]="busqueda"
+        (ngModelChange)="reiniciar()"
+        placeholder="Producto, cliente o folio"
+      />
+    </label>
+  </div>
+
+  <p class="ht-suma" role="status">
+    <b>{{ tickets.length }}</b> {{ tickets.length === 1 ? 'ticket' : 'tickets' }} · <b>{{ dinero(total) }}</b>
+    <span *ngIf="porMetodo"> · {{ porMetodo }}</span>
+  </p>
+
+  <p class="ht-vacio" *ngIf="!tickets.length">No hay tickets cobrados en esas fechas.</p>
+
+  <ul class="ht-lista">
+    <li *ngFor="let t of tickets | slice: 0 : visibles; trackBy: porClave">
+      <button type="button" class="ht-ticket" [attr.aria-expanded]="abierto === t.clave" (click)="alternar(t.clave)">
+        <span class="ht-cuando">
+          <b>{{ dia(t.fecha) }}</b>
+          <small>{{ hora(t.momento) }}</small>
+        </span>
+        <span class="ht-que">
+          <span class="ht-resumen">{{ resumen(t) }}</span>
+          <small>
+            <ng-container *ngIf="t.folio">Folio {{ t.folio }} · </ng-container>{{ t.metodos
+            }}<ng-container *ngIf="t.cliente"> · {{ t.cliente }}</ng-container
+            ><ng-container *ngIf="t.origen === 'eleventa'"> · Eleventa</ng-container>
+          </small>
+        </span>
+        <span class="ht-total">
+          <b>{{ dinero(t.total) }}</b>
+          <small *ngIf="t.devuelto">devuelto {{ dinero(t.devuelto) }}</small>
+        </span>
+      </button>
+      <div class="ht-detalle" *ngIf="abierto === t.clave">
+        <div *ngFor="let r of t.renglones">
+          <span>{{ r.texto }}</span>
+          <span>{{ dinero(r.monto) }}</span>
+        </div>
+        <small *ngIf="t.atendio">Atendió: {{ t.atendio }}</small>
+      </div>
+    </li>
+  </ul>
+
+  <button
+    mat-stroked-button
+    type="button"
+    class="ht-mas"
+    *ngIf="tickets.length > visibles"
+    (click)="visibles = visibles + 50"
+  >
+    Ver más ({{ tickets.length - visibles }})
+  </button>
+</section>
