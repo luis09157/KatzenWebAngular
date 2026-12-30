@@ -5,6 +5,8 @@ import {
   inicioPeriodo,
   masUsados,
   movimientosDesde,
+  movimientosEntre,
+  periodoInforme,
   productosPorAtender,
   sinMoverse,
   textoCaducidad,
@@ -83,5 +85,22 @@ describe('Resumen de Inventario (spec 151)', () => {
       prod({ id: 'cero', stock_actual: 0 }),
     ];
     expect(sinMoverse(lista, [mov({})], inicioPeriodo(30, HOY)).map((p) => p.id)).toEqual(['grande', 'chico']);
+  });
+});
+
+describe('Informes: periodo (Todo, 1 año, Desde–Hasta)', () => {
+  const hoy = new Date(2026, 11, 29);
+  const mov = (created_at: string) => ({ created_at }) as Movimiento;
+  const movs = [mov('2023-08-02T12:00:00'), mov('2025-06-30T23:00:00'), mov('2026-12-29T09:00:00')];
+
+  it('«todo» arranca en el primer movimiento', () => {
+    const p = periodoInforme('todo', movs, undefined, hoy);
+    expect(movimientosEntre(movs, p.desde, p.hasta).length).toBe(3);
+  });
+
+  it('rango al revés y con el último día completo', () => {
+    const p = periodoInforme('rango', movs, { desde: new Date(2025, 5, 30), hasta: new Date(2025, 5, 1) }, hoy);
+    expect(p.dias).toBe(30);
+    expect(movimientosEntre(movs, p.desde, p.hasta).length).toBe(1);
   });
 });

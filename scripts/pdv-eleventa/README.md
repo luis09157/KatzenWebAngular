@@ -130,11 +130,42 @@ Compara por defecto; `--aplicar` escribe y `--deshacer=archivo` regresa todo. Se
 9. Lo que ya no está en Eleventa se da de baja (`activo: false`), sin borrarlo: `migracion-bajas.csv`. Clientes, mascotas y usuarios no se tocan: la herramienta se detiene si algo saldría de Inventario, Servicios o la tabla de Peluquería.
 10. No correr antes `import-emulator.mjs` ni `import-prod.mjs`: el primero reescribe `import-payload.json` y el segundo vuelve a poner +16%.
 
-### Día del cambio
+## Base nueva (día del cambio)
 
-1. Publicar antes el código que oculta insumos en Cobrar.
-2. Cerrar la caja y Eleventa. Copiar `PDVDATA.FDB` ya cerrado. Desde aquí nadie cobra en Eleventa ni en la web.
-3. `PDV_FDB_SRC=/ruta/PDVDATA.FDB bash scripts/pdv-eleventa/extract.sh`
-4. `npm run pdv:migrar -- --reemplazar-existencias` (lo vendido durante la prueba no cuenta) y leer `tmp/pdv-eleventa/migracion.csv` (columna «Revisar»). La última venta debe ser la de ese día.
-5. Con ok de Luis, `--aplicar --reemplazar-existencias` con las variables de producción de `conexion.mjs`. Guardar el archivo para deshacer.
-6. Vender y cancelar una prueba de producto, servicio con monto y paquete. Contar lo físico con Conteo.
+Los comandos se corren desde la carpeta del proyecto. Sin más variables trabajan contra el emulador. Para la base
+real (solo con ok de Luis) se antepone `CONFIRM_PROD=katzen-a0e3e PDV_RTDB_TARGET=prod` y, además, para escribir
+`PDV_CONFIRM_PROD=LUIS`.
+
+**No borrar ni sobrescribir** la copia del 31-ago / 1-sep (`tmp/pdv-eleventa/PDVDATA.FDB` en la carpeta principal,
+con duplicado en `tmp/revision/eleventa-1-sep/`): es la que tiene de agosto 2023 a agosto 2026. `extract.sh`
+aparta la copia anterior con su fecha antes de copiar la nueva, pero conviene guardar además una fuera del proyecto.
+
+1. Publicar antes el código que oculta insumos en Cobrar y muestra la categoría «Sueldos».
+2. Cerrar la caja y Eleventa. Copiar `PDVDATA.FDB` ya cerrado. Desde aquí nadie cobra en Eleventa.
+3. **Respaldo:** en la consola de Firebase, Realtime Database → Exportar JSON. Guardarlo fuera del proyecto.
+4. **Extraer:** `PDV_FDB_SRC=/ruta/PDVDATA.FDB bash scripts/pdv-eleventa/extract.sh`
+   (deja también `tmp/pdv-eleventa/historial.txt`). La última venta debe ser la del día del cierre.
+5. **Catálogo y existencias:** `npm run pdv:migrar -- --reemplazar-existencias` y leer
+   `tmp/pdv-eleventa/migracion.csv` (columna «Revisar»). Con ok, agregar `--aplicar`.
+6. **Historial:** `npm run pdv:historial` compara; con ok, `npm run pdv:historial -- --aplicar`.
+   - Va **sin** `--prefijo`: así solo entra lo que falta (del 29-dic-2026 en adelante) y no duplica lo ya cargado.
+   - **Nunca carga las ventas de hoy**, para no meterlas al efectivo ni al corte de la web. Las del día del cierre
+     entran corriendo este paso otra vez **al día siguiente** con la misma copia.
+7. **Cuadre por mes:**
+   `npm run pdv:cuadre -- --datos=tmp/pdv-eleventa/historial.txt --datos=ruta/historial-2023.txt:a-`
+   (`:a-` es la copia vieja, que se cargó con `--prefijo=a-`). Solo lee; muestra los meses que no cuadran.
+   Para incluir el último día, correrlo al día siguiente.
+8. Vender y cancelar una prueba de producto, servicio con monto y paquete. Contar lo físico con Conteo.
+
+### Deshacer
+
+- Historial: `npm run pdv:historial -- --deshacer=tmp/pdv-eleventa/historial-aplicado-….json` (borra solo lo que
+  puso esa carga).
+- Catálogo y existencias: `npm run pdv:migrar -- --deshacer=tmp/pdv-eleventa/migracion-aplicada-….json`.
+
+### Qué entra en el historial
+
+Ventas y salidas de dinero (Finanzas) y movimientos de inventario. **No** entran: tickets en cero, entradas de
+dinero (parecen el efectivo de apertura), ajustes de conteo ni movimientos de códigos sin producto en la web. Las
+salidas con «sueldo» o «nómina» quedan en la categoría Sueldos, igual que las que nombran a alguien de
+`tmp/pdv-eleventa/personal.txt` (un nombre por línea; no se sube porque el repositorio es público).

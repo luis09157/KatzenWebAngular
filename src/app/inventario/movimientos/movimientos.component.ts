@@ -32,19 +32,12 @@ import { AvisosService } from '../../core/avisos/avisos.service';
 @Component({
   selector: 'app-movimientos',
   templateUrl: './movimientos.component.html',
-  styleUrls: ['./movimientos.component.css']
+  styleUrls: ['./movimientos.component.css'],
 })
 export class MovimientosComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   readonly pageSize = 50;
-  displayedColumns: string[] = [
-    'fecha',
-    'producto',
-    'cantidad',
-    'motivo',
-    'usuario',
-    'acciones'
-  ];
+  displayedColumns: string[] = ['fecha', 'producto', 'cantidad', 'motivo', 'usuario', 'acciones'];
   /** Celular: 3 columnas (fecha, motivo y quién van dentro de la fila). */
   readonly columnasMovil = ['producto', 'cantidad', 'acciones'];
   esAngosto = typeof window !== 'undefined' && window.innerWidth < 700;
@@ -80,7 +73,7 @@ export class MovimientosComponent implements OnInit, OnDestroy {
     { valor: 'entrada', etiqueta: 'Lo que entró' },
     { valor: 'salida', etiqueta: 'Lo que salió' },
     { valor: 'merma', etiqueta: 'Mermas' },
-    { valor: 'ajuste', etiqueta: 'Correcciones de conteo' }
+    { valor: 'ajuste', etiqueta: 'Correcciones de conteo' },
   ];
 
   /** Aparecen cuando termina de cargar: se conectan en ese momento. */
@@ -108,10 +101,11 @@ export class MovimientosComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     void this.cargarPermisoAjuste();
     this.cargarNombresStaff();
-    // Desde Informes: ?tipo=salida · ?desde=2026-12-01
+    // Desde Informes: ?tipo=salida · ?desde=2026-12-01 · ?hasta=2026-12-31
     const params = this.route.snapshot.queryParamMap;
     this.filtroTipo = this.tiposMovimiento.find((t) => t.valor === params.get('tipo'))?.valor || 'todos';
     this.filtroFechaInicio = parseLocalDate(params.get('desde') || '');
+    this.filtroFechaFin = parseLocalDate(params.get('hasta') || '');
     this.cargarDatos();
   }
 
@@ -183,29 +177,35 @@ export class MovimientosComponent implements OnInit, OnDestroy {
 
   cargarDatos(): void {
     this.loading = true;
-    this.inventarioService.getProductos().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (productos) => {
-        this.productos.clear();
-        productos.forEach(p => {
-          if (p.id) this.productos.set(p.id, p);
-        });
-        this.inventarioService.getTodosLosMovimientos().pipe(takeUntil(this.destroy$)).subscribe({
-          next: (movimientos) => {
-            this.movimientos = movimientos;
-            this.aplicarFiltros();
-            this.loading = false;
-          },
-          error: (error) => {
-            this.logger.error('Error al cargar movimientos:', error);
-            this.loading = false;
-          }
-        });
-      },
-      error: (error) => {
-        this.logger.error('Error al cargar productos:', error);
-        this.loading = false;
-      }
-    });
+    this.inventarioService
+      .getProductos()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (productos) => {
+          this.productos.clear();
+          productos.forEach((p) => {
+            if (p.id) this.productos.set(p.id, p);
+          });
+          this.inventarioService
+            .getTodosLosMovimientos()
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+              next: (movimientos) => {
+                this.movimientos = movimientos;
+                this.aplicarFiltros();
+                this.loading = false;
+              },
+              error: (error) => {
+                this.logger.error('Error al cargar movimientos:', error);
+                this.loading = false;
+              },
+            });
+        },
+        error: (error) => {
+          this.logger.error('Error al cargar productos:', error);
+          this.loading = false;
+        },
+      });
   }
 
   aplicarFiltros(): void {
@@ -214,12 +214,18 @@ export class MovimientosComponent implements OnInit, OnDestroy {
     // Filtro por texto
     if (this.filtroTexto) {
       const texto = this.filtroTexto.toLowerCase();
-      movimientosFiltrados = movimientosFiltrados.filter(m => {
+      movimientosFiltrados = movimientosFiltrados.filter((m) => {
         const producto = this.productos.get(m.producto_id);
         return (
-          String(producto?.nombre || '').toLowerCase().includes(texto) ||
-          String(producto?.codigo_barras || '').toLowerCase().includes(texto) ||
-          String(m.motivo || '').toLowerCase().includes(texto) ||
+          String(producto?.nombre || '')
+            .toLowerCase()
+            .includes(texto) ||
+          String(producto?.codigo_barras || '')
+            .toLowerCase()
+            .includes(texto) ||
+          String(m.motivo || '')
+            .toLowerCase()
+            .includes(texto) ||
           this.getMotivo(m).toLowerCase().includes(texto) ||
           this.getResponsable(m).toLowerCase().includes(texto)
         );
@@ -228,14 +234,14 @@ export class MovimientosComponent implements OnInit, OnDestroy {
 
     // Filtro por tipo
     if (this.filtroTipo !== 'todos') {
-      movimientosFiltrados = movimientosFiltrados.filter(m => m.tipo === this.filtroTipo);
+      movimientosFiltrados = movimientosFiltrados.filter((m) => m.tipo === this.filtroTipo);
     }
 
     // Filtro por fecha inicio
     if (this.filtroFechaInicio) {
       const fechaInicio = new Date(this.filtroFechaInicio);
       fechaInicio.setHours(0, 0, 0, 0);
-      movimientosFiltrados = movimientosFiltrados.filter(m => {
+      movimientosFiltrados = movimientosFiltrados.filter((m) => {
         const fechaMov = new Date(m.created_at);
         return fechaMov >= fechaInicio;
       });
@@ -245,7 +251,7 @@ export class MovimientosComponent implements OnInit, OnDestroy {
     if (this.filtroFechaFin) {
       const fechaFin = new Date(this.filtroFechaFin);
       fechaFin.setHours(23, 59, 59, 999);
-      movimientosFiltrados = movimientosFiltrados.filter(m => {
+      movimientosFiltrados = movimientosFiltrados.filter((m) => {
         const fechaMov = new Date(m.created_at);
         return fechaMov <= fechaFin;
       });
@@ -275,31 +281,31 @@ export class MovimientosComponent implements OnInit, OnDestroy {
   }
 
   getTipoColor(tipo: string): string {
-    const colores: {[key: string]: string} = {
-      'entrada': '#4caf50',
-      'salida': '#f44336',
-      'merma': '#e65100',
-      'ajuste': '#ff9800'
+    const colores: { [key: string]: string } = {
+      entrada: '#4caf50',
+      salida: '#f44336',
+      merma: '#e65100',
+      ajuste: '#ff9800',
     };
     return colores[tipo] || '#757575';
   }
 
   getTipoIcono(tipo: string): string {
-    const iconos: {[key: string]: string} = {
-      'entrada': 'arrow_downward',
-      'salida': 'arrow_upward',
-      'merma': 'report',
-      'ajuste': 'tune'
+    const iconos: { [key: string]: string } = {
+      entrada: 'arrow_downward',
+      salida: 'arrow_upward',
+      merma: 'report',
+      ajuste: 'tune',
     };
     return iconos[tipo] || 'help';
   }
 
   getTipoTexto(tipo: string): string {
-    const textos: {[key: string]: string} = {
-      'entrada': 'Entró',
-      'salida': 'Salió',
-      'merma': 'Merma',
-      'ajuste': 'Corrección'
+    const textos: { [key: string]: string } = {
+      entrada: 'Entró',
+      salida: 'Salió',
+      merma: 'Merma',
+      ajuste: 'Corrección',
     };
     return textos[tipo] || tipo;
   }
@@ -311,41 +317,50 @@ export class MovimientosComponent implements OnInit, OnDestroy {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
   }
 
   registrarEntrada(): void {
     const dialogRef = this.dialog.open(EntradaDialogComponent, {
       ...ADMIN_DIALOG_FORM,
-      disableClose: false
+      disableClose: false,
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarDatos();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarDatos();
+      });
   }
 
   registrarSalida(): void {
     const dialogRef = this.dialog.open(SalidaDialogComponent, {
       ...ADMIN_DIALOG_FORM,
-      disableClose: false
+      disableClose: false,
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarDatos();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarDatos();
+      });
   }
 
   registrarAjuste(): void {
     const dialogRef = this.dialog.open(AjusteDialogComponent, {
       ...ADMIN_DIALOG_FORM,
-      disableClose: false
+      disableClose: false,
     });
 
-    dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(result => {
-      if (result) this.cargarDatos();
-    });
+    dialogRef
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((result) => {
+        if (result) this.cargarDatos();
+      });
   }
 
   exportarExcel(): void {
@@ -355,14 +370,14 @@ export class MovimientosComponent implements OnInit, OnDestroy {
       return;
     }
     exportToCsv(`movimientos_${Date.now()}`, rows, [
-      { header: 'Fecha', value: row => this.formatearFecha(row.created_at) },
-      { header: 'Producto', value: row => this.getProductoNombre(row.producto_id) },
-      { header: 'Tipo', value: row => row.tipo },
-      { header: 'Cantidad', value: row => row.cantidad },
-      { header: 'Stock anterior', value: row => row.cantidad_anterior },
-      { header: 'Stock nuevo', value: row => row.cantidad_nueva },
-      { header: 'Motivo', value: row => this.getMotivo(row) },
-      { header: 'Usuario', value: row => this.getResponsable(row) }
+      { header: 'Fecha', value: (row) => this.formatearFecha(row.created_at) },
+      { header: 'Producto', value: (row) => this.getProductoNombre(row.producto_id) },
+      { header: 'Tipo', value: (row) => row.tipo },
+      { header: 'Cantidad', value: (row) => row.cantidad },
+      { header: 'Stock anterior', value: (row) => row.cantidad_anterior },
+      { header: 'Stock nuevo', value: (row) => row.cantidad_nueva },
+      { header: 'Motivo', value: (row) => this.getMotivo(row) },
+      { header: 'Usuario', value: (row) => this.getResponsable(row) },
     ]);
   }
 
@@ -371,8 +386,8 @@ export class MovimientosComponent implements OnInit, OnDestroy {
       ...ADMIN_DIALOG_DETAIL,
       data: {
         movimiento,
-        producto: this.productos.get(movimiento.producto_id)
-      }
+        producto: this.productos.get(movimiento.producto_id),
+      },
     });
   }
 
@@ -380,4 +395,3 @@ export class MovimientosComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/admin/visitas'], { queryParams: { ticket: visitaId } });
   }
 }
-

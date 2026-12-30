@@ -58,6 +58,13 @@ import {
   TarifasPeluqueria,
   tarifasPeluqueriaVacias,
 } from './tarifas-peluqueria.util';
+/** Años que se pueden elegir: del primer movimiento al actual, el más nuevo primero. */
+function aniosConMovimientos(rows: CajaMovimiento[], hoy: string): string[] {
+  const actual = Number(hoy.slice(0, 4));
+  const primero = rows.reduce((min, m) => Math.min(min, Number(String(m.fecha || '').slice(0, 4)) || min), actual);
+  return Array.from({ length: actual - Math.max(primero, 2000) + 1 }, (_, i) => String(actual - i));
+}
+
 @Component({
   selector: 'app-finanzas',
   templateUrl: './finanzas.component.html',
@@ -75,6 +82,11 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   hoy = '';
   fechaFiltro = '';
   mesFiltro = '';
+  anioFiltro = '';
+  desdeFiltro = '';
+  hastaFiltro = '';
+  /** Del primer año con movimientos al actual, el más nuevo primero. */
+  anios: string[] = [];
 
   todasVisitas: Visita[] = [];
   ventasVetHoy: VentaPorVeterinaria[] = [];
@@ -182,6 +194,10 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {
     this.fechaFiltro = this.cajaService.hoyLocalIsoDate();
     this.mesFiltro = this.cajaService.mesLocalIso();
+    this.anioFiltro = this.fechaFiltro.slice(0, 4);
+    this.desdeFiltro = `${this.anioFiltro}-01-01`;
+    this.hastaFiltro = this.fechaFiltro;
+    this.anios = [this.anioFiltro];
     this.defaultsForm = this.buildDefaultsForm(emptyDefaultsBanio());
     this.tarifasPeluForm = this.buildTarifasPeluForm(tarifasPeluqueriaVacias());
     this.defaultsPensionForm = this.buildDefaultsPensionForm(emptyDefaultsPension());
@@ -285,6 +301,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe({
         next: (rows) => {
           this.todos = rows;
+          this.anios = aniosConMovimientos(rows, this.cajaService.hoyLocalIsoDate());
           this.aplicarFiltroPeriodo();
           this.loading = false;
           setTimeout(() => {
@@ -321,6 +338,8 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get periodoValor(): string {
     if (this.periodoModo === 'mes') return this.mesFiltro;
+    if (this.periodoModo === 'anio') return this.anioFiltro;
+    if (this.periodoModo === 'rango') return `${this.desdeFiltro}|${this.hastaFiltro}`;
     return this.fechaFiltro;
   }
 
@@ -347,6 +366,14 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
         .map(Number);
       return y && m && d ? new Date(y, m - 1, d) : null;
     };
+    if (this.periodoModo === 'anio') return `Año ${this.anioFiltro}`;
+    if (this.periodoModo === 'rango') {
+      const r = this.cajaService.rangoPeriodo('rango', this.periodoValor);
+      const a = r ? parse(r.desde) : null;
+      const b = r ? parse(r.hasta) : null;
+      const texto = (x: Date) => `${x.getDate()} de ${MESES.at(x.getMonth())} de ${x.getFullYear()}`;
+      return a && b ? `Del ${texto(a)} al ${texto(b)}` : 'Elige las dos fechas';
+    }
     if (this.periodoModo === 'mes') {
       const [y, m] = String(this.mesFiltro || '')
         .split('-')
@@ -393,6 +420,21 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
       }
       this.dataSource.paginator?.firstPage();
     });
+  }
+
+  onAnioChange(anio: string): void {
+    this.anioFiltro = anio;
+    this.aplicarFiltroPeriodo();
+  }
+
+  onDesdeChange(iso: string | null): void {
+    this.desdeFiltro = String(iso || '').trim() || this.desdeFiltro;
+    this.aplicarFiltroPeriodo();
+  }
+
+  onHastaChange(iso: string | null): void {
+    this.hastaFiltro = String(iso || '').trim() || this.cajaService.hoyLocalIsoDate();
+    this.aplicarFiltroPeriodo();
   }
 
   onPeriodoModoChange(modo: CajaPeriodoModo): void {
@@ -529,7 +571,7 @@ export class FinanzasComponent implements OnInit, AfterViewInit, OnDestroy {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `caja-${this.periodoValor || 'periodo'}.csv`;
+    a.download = `caja-${this.periodoValor.replace('|', '_a_') || 'periodo'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

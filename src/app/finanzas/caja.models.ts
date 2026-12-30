@@ -15,6 +15,7 @@ export type CajaCategoria =
   | 'domicilio'
   | 'publicidad'
   | 'proveedores'
+  | 'sueldos'
   | 'gasolina'
   | 'operativo'
   | 'otro';
@@ -30,6 +31,7 @@ export const CAJA_CATEGORIA_LABELS: Record<CajaCategoria, string> = {
   domicilio: 'Domicilio',
   publicidad: 'Publicidad',
   proveedores: 'Proveedores',
+  sueldos: 'Sueldos',
   gasolina: 'Gasolina',
   operativo: 'Operativo / generales',
   otro: 'Otro',
@@ -49,7 +51,14 @@ export const CAJA_CATEGORIAS_INGRESO: CajaCategoria[] = [
 ];
 
 /** Categorías tipificadas de egreso (022 Fase D — sin módulo Gastos). */
-export const CAJA_CATEGORIAS_EGRESO: CajaCategoria[] = ['publicidad', 'proveedores', 'gasolina', 'operativo', 'otro'];
+export const CAJA_CATEGORIAS_EGRESO: CajaCategoria[] = [
+  'publicidad',
+  'proveedores',
+  'sueldos',
+  'gasolina',
+  'operativo',
+  'otro',
+];
 
 export interface CajaMovimiento {
   id?: string;
@@ -203,8 +212,8 @@ export interface CajaDiaKpis {
   ingresosSinCosto: number;
 }
 
-/** Día | semana (lun–dom de la fecha) | mes. Spec 022 C. */
-export type CajaPeriodoModo = 'dia' | 'semana' | 'mes';
+/** Día | semana (lun–dom de la fecha) | mes | año | rango libre. Spec 022 C. */
+export type CajaPeriodoModo = 'dia' | 'semana' | 'mes' | 'anio' | 'rango';
 
 /** Punto para gráficas de rentabilidad (CSS, sin librería). */
 export interface CajaChartBar {

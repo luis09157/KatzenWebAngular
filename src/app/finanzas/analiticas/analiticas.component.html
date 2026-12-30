@@ -41,7 +41,7 @@
     </article>
     <article class="an-tarjeta" *ngIf="modo !== 'dia' && d.mejorDia as m">
       <span class="an-rotulo">Mejor día</span>
-      <strong>{{ m.etiqueta }}</strong>
+      <strong>{{ modo === 'anio' || modo === 'rango' ? fechaCorta(m.fecha) : m.etiqueta }}</strong>
       <span class="an-nota">{{ dinero(m.total) }}</span>
     </article>
   </section>
@@ -71,7 +71,7 @@
     </p>
   </section>
 
-  <section class="an-tarjeta" *ngIf="modo !== 'dia' && d.cobros">
+  <section class="an-tarjeta" *ngIf="modo !== 'dia' && d.cobros && d.dias.length <= maxDias">
     <h3>Día a día</h3>
     <div class="an-dias">
       <div class="an-dia" *ngFor="let x of d.dias; trackBy: porClave; let i = index" [style.--i]="i">
@@ -117,7 +117,7 @@
       </div>
     </section>
 
-    <section class="an-tarjeta" *ngIf="modo === 'mes' && d.cobros">
+    <section class="an-tarjeta" *ngIf="(modo === 'mes' || d.dias.length > 27) && d.cobros">
       <h3>¿Qué día de la semana entra más?</h3>
       <div class="an-fila" *ngFor="let x of d.semana; trackBy: porClave; let i = index" [style.--i]="i">
         <div class="an-fila__texto">

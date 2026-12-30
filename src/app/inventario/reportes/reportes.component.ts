@@ -6,15 +6,18 @@ import { takeUntil } from 'rxjs/operators';
 import { AvisosService } from '../../core/avisos/avisos.service';
 import { ADMIN_DIALOG_FORM } from '../../core/config/admin-ui.config';
 import { exportToCsv } from '../../core/utils/csv-export.util';
-import { formatLocalDate, formatMoneyMx } from '../../core/utils/periodo-filtro.util';
+import { formatLocalDate, formatMoneyMx, parseLocalDate } from '../../core/utils/periodo-filtro.util';
 import { Movimiento, Producto } from '../../shared/inventario.models';
 import {
   DineroInventario,
+  EleccionPeriodo,
+  PeriodoInforme,
   ProductoUsado,
   dineroEnInventario,
   inicioPeriodo,
   masUsados,
-  movimientosDesde,
+  movimientosEntre,
+  periodoInforme,
   sinMoverse,
 } from '../inventario-resumen.util';
 import { textoExistencia } from '../inventario-unidades.util';
@@ -35,7 +38,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
   private readonly paso = 20;
   loading = true;
   ver: Informe = 'dinero';
-  dias = 30;
+  dias: EleccionPeriodo = 30;
+  desdeElegido = '';
+  hastaElegido = '';
+  periodo: PeriodoInforme = periodoInforme(30, []);
   limite = this.paso;
 
   dinero: DineroInventario = dineroEnInventario([]);
@@ -49,10 +55,13 @@ export class ReportesComponent implements OnInit, OnDestroy {
     { valor: 'quietos', etiqueta: '¿Qué no se mueve?' },
     { valor: 'movimientos', etiqueta: '¿Cuánto entró y salió?' },
   ];
-  readonly periodos: ReadonlyArray<{ dias: number; etiqueta: string }> = [
+  readonly periodos: ReadonlyArray<{ dias: EleccionPeriodo; etiqueta: string }> = [
     { dias: 7, etiqueta: '7 días' },
     { dias: 30, etiqueta: '30 días' },
     { dias: 90, etiqueta: '90 días' },
+    { dias: 365, etiqueta: '1 año' },
+    { dias: 'todo', etiqueta: 'Todo' },
+    { dias: 'rango', etiqueta: 'Desde–Hasta' },
   ];
   readonly dineroTexto = (n: number): string => formatMoneyMx(n, 0);
 
@@ -68,13 +77,28 @@ export class ReportesComponent implements OnInit, OnDestroy {
   ) {}
 
   get desde(): string {
-    return formatLocalDate(inicioPeriodo(this.dias));
+    return formatLocalDate(this.periodo.desde);
+  }
+
+  get hasta(): string {
+    return formatLocalDate(this.periodo.hasta);
+  }
+
+  /** «en los últimos 30 días», «desde el principio», «del 01/01/2025 al 31/03/2025». */
+  get periodoTexto(): string {
+    const corta = (d: Date): string =>
+      d.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (this.dias === 'todo') return 'desde el principio';
+    if (this.dias === 'rango') return `del ${corta(this.periodo.desde)} al ${corta(this.periodo.hasta)}`;
+    return this.dias === 365 ? 'en el último año' : `en los últimos ${this.dias} días`;
   }
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.ver = this.informes.find((i) => i.valor === params.get('ver'))?.valor || 'dinero';
       this.dias = this.periodos.find((p) => String(p.dias) === params.get('dias'))?.dias || 30;
+      this.desdeElegido = params.get('desde') || this.desdeElegido || formatLocalDate(inicioPeriodo(30));
+      this.hastaElegido = params.get('hasta') || this.hastaElegido || formatLocalDate(new Date());
       this.limite = this.paso;
       this.calcular();
     });
@@ -100,7 +124,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
   }
 
   /** Queda en la dirección, para que «Atrás» regrese al mismo informe. */
-  cambiar(cambio: { ver?: Informe; dias?: number }): void {
+  cambiar(cambio: { ver?: Informe; dias?: EleccionPeriodo; desde?: string; hasta?: string }): void {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: cambio,
@@ -155,7 +179,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
       ]);
     } else {
       const nombres = new Map(this.productos.map((p) => [p.id, p.nombre]));
-      exportToCsv(nombre, movimientosDesde(this.movimientos, this.dias), [
+      exportToCsv(nombre, movimientosEntre(this.movimientos, this.periodo.desde, this.periodo.hasta), [
         { header: 'Fecha', value: (m) => m.created_at },
         { header: 'Tipo', value: (m) => m.tipo },
         { header: 'Producto', value: (m) => nombres.get(m.producto_id) || 'Producto borrado' },
@@ -165,11 +189,15 @@ export class ReportesComponent implements OnInit, OnDestroy {
   }
 
   private calcular(): void {
-    const recientes = movimientosDesde(this.movimientos, this.dias);
+    const rango = { desde: parseLocalDate(this.desdeElegido), hasta: parseLocalDate(this.hastaElegido) };
+    this.periodo = periodoInforme(this.dias, this.movimientos, rango);
+    const recientes = movimientosEntre(this.movimientos, this.periodo.desde, this.periodo.hasta);
     const cuantos = (tipo: Movimiento['tipo']): number => recientes.filter((m) => m.tipo === tipo).length;
     this.dinero = dineroEnInventario(this.productos);
-    this.usados = masUsados(this.productos, recientes, this.dias);
-    this.quietos = sinMoverse(this.productos, recientes, inicioPeriodo(this.dias));
+    this.usados = masUsados(this.productos, recientes, this.periodo.dias);
+    // En periodos largos, «recién dado de alta» sigue siendo de los últimos 90 días, no de todo el periodo.
+    const nuevosDesde = new Date(Math.max(this.periodo.desde.getTime(), inicioPeriodo(90).getTime()));
+    this.quietos = sinMoverse(this.productos, recientes, nuevosDesde);
     this.tipos = [
       { tipo: 'entrada', etiqueta: 'Entradas', total: cuantos('entrada') },
       { tipo: 'salida', etiqueta: 'Salidas', total: cuantos('salida') },

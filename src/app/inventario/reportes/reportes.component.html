@@ -37,6 +37,19 @@
     </button>
   </div>
 
+  <div class="alm-fechas" *ngIf="ver !== 'dinero' && dias === 'rango'">
+    <app-datepicker-field
+      label="Desde"
+      [ngModel]="desdeElegido"
+      (ngModelChange)="$event && cambiar({ desde: $event })"
+    ></app-datepicker-field>
+    <app-datepicker-field
+      label="Hasta"
+      [ngModel]="hastaElegido"
+      (ngModelChange)="$event && cambiar({ hasta: $event })"
+    ></app-datepicker-field>
+  </div>
+
   <app-cargando-seccion *ngIf="loading" tipo="panel" etiqueta="Preparando el informe"></app-cargando-seccion>
 
   <ng-container *ngIf="!loading" [ngSwitch]="ver">
@@ -76,7 +89,7 @@
     </section>
 
     <section class="invp-caja" *ngSwitchCase="'usados'">
-      <h2>Lo que más salió en {{ dias }} días</h2>
+      <h2>Lo que más salió {{ periodoTexto }}</h2>
       <p class="invp-nada" *ngIf="!usados.length">No salió ningún producto en estos días.</p>
       <button
         type="button"
@@ -104,7 +117,7 @@
     </section>
 
     <section class="invp-caja" *ngSwitchCase="'quietos'">
-      <h2>Hay existencias y no salió nada en {{ dias }} días</h2>
+      <h2>Hay existencias y no salió nada {{ periodoTexto }}</h2>
       <p class="invp-nada" *ngIf="!quietos.length">Todo lo que tienes se está moviendo.</p>
       <button type="button" class="invp-fila" *ngFor="let p of quietos | slice: 0 : limite" (click)="verHistorial(p)">
         <span class="invp-fila__texto">
@@ -120,12 +133,12 @@
     </section>
 
     <section class="invp-caja" *ngSwitchCase="'movimientos'">
-      <h2>Movimientos de los últimos {{ dias }} días</h2>
+      <h2>Movimientos {{ periodoTexto }}</h2>
       <a
         class="invp-fila"
         *ngFor="let t of tipos"
         routerLink="/admin/inventario/movimientos"
-        [queryParams]="{ tipo: t.tipo, desde: desde }"
+        [queryParams]="{ tipo: t.tipo, desde: desde, hasta: hasta }"
       >
         <span class="invp-fila__n">{{ t.total }}</span>
         <span class="invp-fila__texto"

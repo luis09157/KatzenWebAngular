@@ -66,7 +66,48 @@
           >
             Mes
           </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [class.periodo-activo]="periodoModo === 'anio'"
+            (click)="onPeriodoModoChange('anio')"
+          >
+            Año
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            [class.periodo-activo]="periodoModo === 'rango'"
+            (click)="onPeriodoModoChange('rango')"
+          >
+            Desde–Hasta
+          </button>
         </div>
+        <mat-form-field
+          *ngIf="periodoModo === 'anio'"
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="fecha-filtro"
+        >
+          <mat-label>Año</mat-label>
+          <mat-select [value]="anioFiltro" (selectionChange)="onAnioChange($event.value)">
+            <mat-option *ngFor="let a of anios" [value]="a">{{ a }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <ng-container *ngIf="periodoModo === 'rango'">
+          <app-datepicker-field
+            class="fecha-filtro"
+            label="Desde"
+            [ngModel]="desdeFiltro"
+            (ngModelChange)="onDesdeChange($event)"
+          ></app-datepicker-field>
+          <app-datepicker-field
+            class="fecha-filtro"
+            label="Hasta"
+            [ngModel]="hastaFiltro"
+            (ngModelChange)="onHastaChange($event)"
+          ></app-datepicker-field>
+        </ng-container>
         <app-datepicker-field
           *ngIf="periodoModo === 'dia' || periodoModo === 'semana'"
           class="fecha-filtro"

@@ -13,6 +13,7 @@ OUT="$ROOT/scripts/pdv-eleventa/out"
 QUERIES="$ROOT/scripts/pdv-eleventa/queries.sql"
 EXPORT_SQL="$ROOT/scripts/pdv-eleventa/export-productos.sql"
 VENTA_SQL="$ROOT/scripts/pdv-eleventa/ultima-venta.sql"
+HISTORIAL_SQL="$ROOT/scripts/pdv-eleventa/historial.sql"
 IMAGE="${FIREBIRD_IMAGE:-katzenvet/firebird-2.5-i386:local}"
 CONTAINER="${FIREBIRD_CONTAINER:-fb32}"
 
@@ -55,6 +56,12 @@ if [[ ! -f "$SRC_DEFAULT" ]]; then
 fi
 
 if [[ -f "$SRC_DEFAULT" ]]; then
+  # La copia anterior puede ser la única con ciertas fechas (p. ej. 2023 a ago-2026): se aparta, no se pisa.
+  if [[ -f "$WORK/PDVDATA.FDB" ]] && ! cmp -s "$SRC_DEFAULT" "$WORK/PDVDATA.FDB"; then
+    APARTE="$WORK/PDVDATA-$(date -r "$WORK/PDVDATA.FDB" +%Y%m%d-%H%M%S).FDB"
+    [[ -e "$APARTE" ]] || cp -p "$WORK/PDVDATA.FDB" "$APARTE"
+    echo "La copia anterior quedó en $APARTE"
+  fi
   echo "Copiando FDB a tmp (el original no se monta)…"
   chmod u+w "$SRC_DEFAULT" 2>/dev/null || true
   cp "$SRC_DEFAULT" "$WORK/PDVDATA.FDB"
@@ -93,6 +100,7 @@ docker cp "$WORK/PDVDATA.FDB" "$CONTAINER:/tmp/PDVDATA.FDB"
 docker cp "$QUERIES" "$CONTAINER:/tmp/queries.sql"
 docker cp "$EXPORT_SQL" "$CONTAINER:/tmp/export-productos.sql"
 docker cp "$VENTA_SQL" "$CONTAINER:/tmp/ultima-venta.sql"
+docker cp "$HISTORIAL_SQL" "$CONTAINER:/tmp/historial.sql"
 docker exec "$CONTAINER" chmod 666 /tmp/PDVDATA.FDB
 
 echo "isql-fb (32-bit) contra ODS 10.1…"
@@ -108,6 +116,11 @@ docker exec "$CONTAINER" isql-fb -q /tmp/PDVDATA.FDB -user SYSDBA -password mast
   -i /tmp/ultima-venta.sql -o /tmp/ultima-venta.txt
 rm -f "$WORK/ultima-venta.txt"
 docker cp "$CONTAINER:/tmp/ultima-venta.txt" "$WORK/ultima-venta.txt"
+docker exec "$CONTAINER" rm -f /tmp/historial.txt
+docker exec "$CONTAINER" isql-fb -q /tmp/PDVDATA.FDB -user SYSDBA -password masterkey \
+  -i /tmp/historial.sql -o /tmp/historial.txt
+rm -f "$WORK/historial.txt"
+docker cp "$CONTAINER:/tmp/historial.txt" "$WORK/historial.txt"
 set -e
 
 docker cp "$CONTAINER:/tmp/isql-out.txt" "$WORK/isql-out.txt"

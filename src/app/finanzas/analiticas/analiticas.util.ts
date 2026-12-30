@@ -89,6 +89,13 @@ const sumarDias = (iso: string, n: number) => {
   return isoLocal(d);
 };
 
+/** Días de un rango, contando las dos puntas. */
+const diasEntre = (desde: string, hasta: string) =>
+  Math.round((fechaLocal(hasta).getTime() - fechaLocal(desde).getTime()) / 86400000) + 1;
+
+/** Con más días que esto, las barras por día no se leen: se ve mes con mes. */
+export const MAX_DIAS_EN_GRAFICA = 62;
+
 /** Clasifica un renglón de Eleventa por su nombre (el historial no guarda la mascota). */
 export function servicioDeLinea(nombre: string): ServicioId {
   const n = String(nombre || '')
@@ -166,6 +173,23 @@ export function rangoAnterior(
   hoy: string
 ): { desde: string; hasta: string; etiqueta: string } {
   const enCurso = hoy >= rango.desde && hoy < rango.hasta;
+  if (modo === 'anio') {
+    const y = Number(rango.desde.slice(0, 4)) - 1;
+    const corte = enCurso ? hoy.slice(4) : '-12-31';
+    return {
+      desde: `${y}-01-01`,
+      hasta: `${y}${corte}`,
+      etiqueta: enCurso ? `las mismas fechas de ${y}` : `${y}`,
+    };
+  }
+  if (modo === 'rango') {
+    const largo = diasEntre(rango.desde, rango.hasta);
+    return {
+      desde: sumarDias(rango.desde, -largo),
+      hasta: sumarDias(rango.desde, -1),
+      etiqueta: `los ${largo} días anteriores`,
+    };
+  }
   if (modo === 'dia') {
     const d = sumarDias(rango.desde, -7);
     return { desde: d, hasta: d, etiqueta: 'el mismo día de la semana pasada' };
@@ -277,21 +301,26 @@ export function calcularAnaliticas(
   });
   const mejorDia = dias.reduce<BarraDia | null>((mejor, d) => (d.total > (mejor?.total || 0) ? d : mejor), null);
 
-  // Seis meses hasta el periodo que se está viendo; los meses vacíos del principio no se muestran.
-  const base = fechaLocal(rango.desde);
+  // En año o rango, los meses de ese periodo; si no, seis meses hasta el que se está viendo.
+  // Los meses vacíos del principio no se muestran.
+  const largo = modo === 'anio' || modo === 'rango';
+  const base = fechaLocal(largo ? fin : rango.desde);
+  const inicio = fechaLocal(rango.desde);
+  const atras = largo ? (base.getFullYear() - inicio.getFullYear()) * 12 + base.getMonth() - inicio.getMonth() : 5;
   const meses: Analiticas['meses'] = [];
-  for (let i = 5; i >= 0; i--) {
+  for (let i = atras; i >= 0; i--) {
     const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
     const clave = isoLocal(d).slice(0, 7);
-    const tm = totales(activos.filter((m) => m.fecha.startsWith(clave)));
+    const delMes = activos.filter((m) => m.fecha.startsWith(clave));
+    const tm = totales(largo ? delMes.filter((m) => m.fecha >= rango.desde && m.fecha <= rango.hasta) : delMes);
     if (!meses.length && !tm.entro && !tm.gastos) continue;
     meses.push({
       clave,
-      etiqueta: MESES[d.getMonth()].slice(0, 3),
+      etiqueta: MESES[d.getMonth()].slice(0, 3) + (atras > 11 ? ` ${clave.slice(2, 4)}` : ''),
       total: tm.entro,
       gastos: tm.gastos,
       quedo: tm.quedo,
-      actual: clave === rango.desde.slice(0, 7),
+      actual: largo || clave === rango.desde.slice(0, 7),
       pct: 0,
     });
   }

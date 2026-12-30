@@ -159,12 +159,22 @@ export class CajaService {
 
   /**
    * Rango inclusivo YYYY-MM-DD para el modo (día / semana lun–dom / mes).
-   * `valor`: día → YYYY-MM-DD; semana → cualquier día de la semana; mes → YYYY-MM.
+   * `valor`: día → YYYY-MM-DD; semana → cualquier día de la semana; mes → YYYY-MM;
+   * año → YYYY; rango → `desde|hasta` (en cualquier orden).
    */
   rangoPeriodo(modo: CajaPeriodoModo, valor: string): { desde: string; hasta: string } | null {
     if (!valor) return null;
     if (modo === 'dia') {
       return { desde: valor, hasta: valor };
+    }
+    if (modo === 'anio') {
+      const y = valor.slice(0, 4);
+      return /^\d{4}$/.test(y) ? { desde: `${y}-01-01`, hasta: `${y}-12-31` } : null;
+    }
+    if (modo === 'rango') {
+      const [a, b] = valor.split('|');
+      if (!a || !b) return null;
+      return a <= b ? { desde: a, hasta: b } : { desde: b, hasta: a };
     }
     if (modo === 'mes') {
       const prefix = valor.length >= 7 ? valor.slice(0, 7) : valor;

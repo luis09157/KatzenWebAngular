@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { CAJA_CATEGORIA_LABELS, CajaCategoria, CajaPeriodoModo } from '../caja.models';
-import { Analiticas, MovimientoAnalitico, calcularAnaliticas } from './analiticas.util';
+import { Analiticas, MAX_DIAS_EN_GRAFICA, MovimientoAnalitico, calcularAnaliticas } from './analiticas.util';
 
 @Component({
   selector: 'app-finanzas-analiticas',
@@ -16,6 +16,11 @@ export class AnaliticasComponent implements OnChanges {
   @Input() titulo = '';
 
   datos: Analiticas | null = null;
+  readonly maxDias = MAX_DIAS_EN_GRAFICA;
+
+  fechaCorta(iso: string): string {
+    return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  }
 
   ngOnChanges(): void {
     this.datos = this.rango ? calcularAnaliticas(this.movimientos, this.modo, this.rango, this.hoy) : null;

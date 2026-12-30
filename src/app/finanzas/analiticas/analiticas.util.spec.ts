@@ -93,3 +93,20 @@ describe('analíticas de Finanzas (spec 160)', () => {
     );
   });
 });
+
+describe('Analíticas de año y rango', () => {
+  const mov = (fecha: string, monto: number) =>
+    ({ tipo: 'ingreso', monto, fecha, metodoPago: 'efectivo', activo: true }) as any;
+  const movs = [mov('2024-03-01', 100), mov('2025-03-01', 200), mov('2025-07-10', 300)];
+
+  it('el año muestra sus meses y se compara con el anterior', () => {
+    const d = calcularAnaliticas(movs, 'anio', { desde: '2025-01-01', hasta: '2025-12-31' }, '2026-12-29');
+    expect(d.entro).toBe(500);
+    expect(d.meses.map((m) => m.clave)[0]).toBe('2025-03');
+    expect(d.meses.length).toBe(10);
+  });
+
+  it('un rango se compara contra los mismos días anteriores', () => {
+    expect(rangoAnterior('rango', { desde: '2025-03-01', hasta: '2025-03-10' }, '2026-12-29').desde).toBe('2025-02-19');
+  });
+});

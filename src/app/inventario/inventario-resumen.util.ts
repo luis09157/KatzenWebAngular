@@ -102,6 +102,50 @@ export function inicioPeriodo(dias: number, hoy: Date = new Date()): Date {
   return new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dias + 1);
 }
 
+export type EleccionPeriodo = number | 'todo' | 'rango';
+
+export interface PeriodoInforme {
+  desde: Date;
+  hasta: Date;
+  /** Días que abarca, contando las dos puntas. */
+  dias: number;
+}
+
+/**
+ * Fechas de un informe: los últimos N días, todo lo que hay o de una fecha a otra (en cualquier orden).
+ * Con «rango» a medias se usan los últimos 30 días.
+ */
+export function periodoInforme(
+  eleccion: EleccionPeriodo,
+  movimientos: Movimiento[],
+  rango: { desde: Date | null; hasta: Date | null } = { desde: null, hasta: null },
+  hoy: Date = new Date()
+): PeriodoInforme {
+  const dia = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  let desde = inicioPeriodo(typeof eleccion === 'number' ? eleccion : 30, hoy);
+  let hasta = dia(hoy);
+  if (eleccion === 'todo') {
+    const primero = movimientos.reduce(
+      (min, m) => Math.min(min, new Date(m.created_at).getTime() || min),
+      hasta.getTime()
+    );
+    desde = dia(new Date(primero));
+  } else if (eleccion === 'rango' && rango.desde && rango.hasta) {
+    [desde, hasta] = [dia(rango.desde), dia(rango.hasta)].sort((a, b) => a.getTime() - b.getTime());
+  }
+  return { desde, hasta, dias: Math.round((hasta.getTime() - desde.getTime()) / 86400000) + 1 };
+}
+
+/** Movimientos entre dos días, incluidos completos. */
+export function movimientosEntre(movimientos: Movimiento[], desde: Date, hasta: Date): Movimiento[] {
+  const ini = desde.getTime();
+  const fin = new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate() + 1).getTime();
+  return movimientos.filter((m) => {
+    const t = new Date(m.created_at).getTime();
+    return t >= ini && t < fin;
+  });
+}
+
 export interface ProductoUsado {
   producto: Producto;
   cantidad: number;
